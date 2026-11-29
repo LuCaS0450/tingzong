@@ -32,6 +32,7 @@ import org.json.JSONObject
 @Composable internal fun RoomPlaceCommunity(
     place:Place,vm:PlaceViewModel,session:SessionViewModel,onLogin:()->Unit,
     onForm:(String,String,ContentItem?)->Unit,onProfile:(String)->Unit,
+    listState:LazyListState=rememberLazyListState(),
     archive:@Composable ()->Unit
 ) {
     val owner by session.signedIn.collectAsState()
@@ -47,7 +48,7 @@ import org.json.JSONObject
     val visit=own.firstOrNull{it.kind=="visit"&&it.owner==owner}
     RoomCommunityFeedContent(owner,rows,loaded,busy,error,notice,tab,{tab=it},
         {onForm("message",place.id,own.firstOrNull{it.kind=="message"&&it.owner==owner})},
-        visit,{onForm("visit",place.id,it)},onLogin,{vm.load(place.id,loaded&&error==null)},archive) {row->
+        visit,{onForm("visit",place.id,it)},onLogin,{vm.load(place.id,loaded&&error==null)},listState,archive) {row->
         RoomContentCard(row,session,vm,{onForm(it.kind,if(it.kind=="recreation")it.sceneId else place.id,it)},onProfile)
     }
 }
@@ -55,22 +56,22 @@ import org.json.JSONObject
 @Composable internal fun RoomCommunityFeedContent(
     owner:String?,rows:List<ContentItem>,loaded:Boolean,busy:Boolean,error:String?,notice:String?,tab:Int,onTab:(Int)->Unit,
     onMessage:()->Unit,visit:ContentItem?,onVisit:(ContentItem?)->Unit,onLogin:()->Unit,onMore:()->Unit,
+    list:LazyListState=rememberLazyListState(),
     archive:@Composable ()->Unit,card:@Composable (ContentItem)->Unit
 ) {
-    val list=rememberLazyListState()
     val motion=LocalPhysicalMotion.current
     val filtered=rows.filter{RecordDraftRules.publiclyVisible(it)&&(if(tab==0)it.kind=="message"else it.kind in listOf("visit","recreation"))}.sortedByDescending{it.raw.optString("created_at")}
-    val inset=Modifier.padding(horizontal=25.dp)
-    LazyColumn(Modifier.fillMaxSize().testTag("room-community"),state=list,contentPadding=PaddingValues(bottom=24.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) {
+    val inset=Modifier.padding(horizontal=SwissTokens.ContentInset)
+    LazyColumn(Modifier.fillMaxSize().testTag("room-community"),state=list,contentPadding=PaddingValues(bottom=36.dp),verticalArrangement=Arrangement.spacedBy(16.dp)) {
         item("archive"){archive()}
         item("community-heading") {
-            Column(Modifier.fillMaxWidth().then(inset)) {
-                HorizontalDivider(color = RoomColors.Line)
+            Column(Modifier.fillMaxWidth().then(inset).padding(top=12.dp)) {
+                HorizontalDivider(thickness=0.5.dp,color=RoomColors.Line)
                 PlaceCommunityHeading(owner != null, loaded && !busy, onMessage, visit, onVisit)
                 if (owner != null) PlaceCommunityTabs(tab, onTab)
             }
         }
-        if(owner==null)item("login"){SwissTextButton(onLogin,inset){Text("登录后查看社区")}}
+        if(owner==null)item("login"){SwissInlineLink("登录后查看社区",onLogin,inset,color=RoomColors.Ink)}
         else {
             if ((!loaded && busy) || error != null || notice != null) item("status") {
                 Column(inset, verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -101,37 +102,40 @@ private fun PlaceCommunityHeading(
     onVisit: (ContentItem?) -> Unit,
 ) {
     FlowRow(
-        Modifier.fillMaxWidth().padding(top = 9.dp),
+        Modifier.fillMaxWidth().padding(top = 14.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Text(
             "地点社区",
             Modifier.align(Alignment.CenterVertically).padding(vertical = 8.dp).semantics { heading() },
             color = RoomColors.Ink,
-            fontSize = 22.sp,
+            fontSize = 20.sp,
+            lineHeight = 26.sp,
             fontWeight = FontWeight.Medium,
         )
-        if (showActions) Row(Modifier.align(Alignment.CenterVertically)) {
+        if (showActions) Row(
+            Modifier.align(Alignment.CenterVertically),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
             val colors = ButtonDefaults.textButtonColors(contentColor = RoomColors.Ink)
-            val padding = PaddingValues(horizontal = 8.dp)
-            val iconColor = if (actionsEnabled) RoomColors.Red else RoomColors.Muted.copy(alpha = .55f)
+            val iconColor = if (actionsEnabled) RoomColors.Ink else RoomColors.Muted.copy(alpha = .55f)
             SwissTextButton(
                 onMessage, Modifier.heightIn(min = 48.dp).testTag("place-community-message"),
-                enabled = actionsEnabled, colors = colors, contentPadding = padding,
+                enabled = actionsEnabled, colors = colors, contentPadding = PaddingValues(horizontal = 8.dp),
             ) {
-                Icon(painterResource(R.drawable.ic_place_community_message), null, Modifier.size(20.dp), tint = iconColor)
+                Icon(painterResource(R.drawable.ic_place_community_message), null, Modifier.size(19.dp), tint = iconColor)
                 Spacer(Modifier.width(5.dp))
-                Text("留言")
+                Text("留言", fontSize = 14.sp)
             }
             SwissTextButton(
                 { onVisit(visit) },
                 Modifier.heightIn(min = 48.dp).testTag("place-community-visit")
                     .semantics { if (visit != null) stateDescription = "已记录" },
-                enabled = actionsEnabled, colors = colors, contentPadding = padding,
+                enabled = actionsEnabled, colors = colors, contentPadding = PaddingValues(start = 8.dp, end = 0.dp),
             ) {
-                Icon(painterResource(R.drawable.ic_place_community_visit), null, Modifier.size(20.dp), tint = iconColor)
+                Icon(painterResource(R.drawable.ic_place_community_visit), null, Modifier.size(19.dp), tint = iconColor)
                 Spacer(Modifier.width(5.dp))
-                Text("到访")
+                Text("到访", fontSize = 14.sp)
             }
         }
     }
@@ -212,7 +216,7 @@ private fun PlaceCommunityTabs(selected: Int, onSelect: (Int) -> Unit) {
     val name=ownerName?:profile?.optString("nickname","听众")
     Column(Modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxWidth().weight(1f).testTag("room-profile"),state=list,
-            contentPadding=PaddingValues(18.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) {
+            contentPadding=PaddingValues(horizontal=SwissTokens.ContentInset,vertical=20.dp),verticalArrangement=Arrangement.spacedBy(18.dp)) {
             if(name!=null)item("identity") {
                 RoomPaper(Modifier.fillMaxWidth()) {
                     Row(Modifier.padding(16.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(14.dp)) {

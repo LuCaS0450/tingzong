@@ -33,27 +33,56 @@ import org.json.JSONObject
 @Composable internal fun SwissPersonalWall(
     profile:JSONObject?,signedIn:Boolean,avatar:String?,onLogin:()->Unit,onTrips:()->Unit,onRoute:(String)->Unit
 ) {
-    LazyColumn(Modifier.fillMaxSize().testTag("swiss-personal-wall"),contentPadding=PaddingValues(bottom=16.dp)) {
-        item("identity") {
-            Row(Modifier.fillMaxWidth().padding(horizontal=26.dp).clickable(role=Role.Button,
-                onClickLabel=if(signedIn)"编辑头像和昵称" else "登录") {
-                if(signedIn)onRoute("edit-profile") else onLogin()
-            }.padding(bottom=12.dp).testTag("personal-identity"),
-                verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(14.dp)) {
-                RoomAccountAvatar(avatar,Modifier.size(49.dp))
-                val name=if(signedIn)profile?.optString("nickname")?.takeIf(String::isNotBlank)?:"音乐旅人" else "欢迎来到听踪"
-                Text(name,Modifier.weight(1f),fontSize=19.sp,fontWeight=FontWeight.Medium,color=RoomColors.Ink,
-                    maxLines=1,overflow=TextOverflow.Ellipsis)
-                Icon(Icons.Outlined.ChevronRight,null,tint=RoomColors.Ink)
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val linksCount = if (signedIn) 3 else 2
+        val reservedChrome = 66.dp + (52.dp * linksCount) + 28.dp
+        val maxCabinetHeight = (maxHeight - reservedChrome).coerceIn(280.dp, 388.dp)
+        LazyColumn(
+            Modifier.fillMaxSize().testTag("swiss-personal-wall"),
+            contentPadding = PaddingValues(bottom = 12.dp),
+        ) {
+            item("identity") {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = SwissTokens.ContentInset)
+                        .clickable(
+                            role = Role.Button,
+                            onClickLabel = if (signedIn) "编辑头像和昵称" else "登录",
+                        ) {
+                            if (signedIn) onRoute("edit-profile") else onLogin()
+                        }
+                        .padding(top = 2.dp, bottom = 12.dp)
+                        .testTag("personal-identity"),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    RoomAccountAvatar(avatar, Modifier.size(46.dp))
+                    val name = if (signedIn) profile?.optString("nickname")?.takeIf(String::isNotBlank) ?: "音乐旅人" else "欢迎来到听踪"
+                    Text(
+                        name,
+                        Modifier.weight(1f),
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = RoomColors.Ink,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Icon(Icons.Outlined.ChevronRight, null, Modifier.size(20.dp), tint = RoomColors.Muted)
+                }
+                HorizontalDivider(
+                    Modifier.padding(horizontal = SwissTokens.ContentInset),
+                    thickness = 0.5.dp,
+                    color = RoomColors.Line,
+                )
             }
-            HorizontalDivider(Modifier.padding(horizontal=26.dp),color=RoomColors.Line)
-        }
-        item("cabinet") {PersonalCabinet(onRoute)}
-        item("actions") {
-            Column(Modifier.padding(horizontal=26.dp)) {
-                AccountLink("我的行程",Icons.Outlined.Route,onClick=onTrips)
-                if(signedIn)AccountLink("投稿",Icons.Outlined.EditLocationAlt){onRoute("submissions")}
-                AccountLink("设置",Icons.Outlined.Settings,last=true){onRoute("settings")}
+            item("cabinet") { PersonalCabinet(maxCabinetHeight, onRoute) }
+            item("actions") {
+                Column(Modifier.padding(horizontal = SwissTokens.ContentInset, vertical = 4.dp)) {
+                    AccountLink("我的行程", Icons.Outlined.Route, last = true, compact = true, onClick = onTrips)
+                    if (signedIn) AccountLink("投稿", Icons.Outlined.EditLocationAlt, last = true, compact = true) { onRoute("submissions") }
+                    AccountLink("设置", Icons.Outlined.Settings, last = true, compact = true) { onRoute("settings") }
+                }
             }
         }
     }
@@ -68,7 +97,7 @@ private val personalDrawers=listOf(
     PersonalDrawer("footprints","足迹","archive/footprints",990,211)
 )
 
-@Composable private fun PersonalCabinet(onRoute:(String)->Unit) {
+@Composable private fun PersonalCabinet(maxCabinetHeight:Dp, onRoute:(String)->Unit) {
     val context=LocalContext.current
     val bitmap=remember(context) {
         runCatching {
@@ -76,10 +105,10 @@ private val personalDrawers=listOf(
         }.getOrNull()
     }
     if(bitmap==null) {
-        Column(Modifier.padding(horizontal=26.dp,vertical=12.dp)) {
+        Column(Modifier.padding(horizontal=SwissTokens.ContentInset,vertical=12.dp)) {
             personalDrawers.forEach { drawer->
                 Box(Modifier.testTag("room-drawer-${drawer.id}")) {
-                    AccountLink(drawer.label,Icons.Outlined.Inventory2){onRoute(drawer.route)}
+                    AccountLink(drawer.label,Icons.Outlined.Inventory2,last=true){onRoute(drawer.route)}
                 }
             }
         }
@@ -96,9 +125,17 @@ private val personalDrawers=listOf(
             selected=null
         }
     }
-    BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal=12.dp)) {
-        val scale=maxWidth/1155f
-        Box(Modifier.fillMaxWidth().height(scale*1362f)) {
+    BoxWithConstraints(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = SwissTokens.ObjectRailInset)
+            .padding(top = 6.dp, bottom = 4.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        val widthFromHeight = maxCabinetHeight * (1155f / 1362f)
+        val cabinetWidth = minOf(maxWidth, widthFromHeight)
+        val scale = cabinetWidth / 1155f
+        Box(Modifier.width(cabinetWidth).height(scale * 1362f)) {
             Image(bitmap,null,Modifier.matchParentSize(),contentScale=ContentScale.FillBounds)
             personalDrawers.forEach { drawer->
                 val amount=if(selected==drawer.id)pull.value else 0f
@@ -115,8 +152,8 @@ private val personalDrawers=listOf(
                         drawImage(bitmap,srcOffset=IntOffset(68,drawer.top),srcSize=IntSize(1020,drawer.height),
                             dstSize=IntSize(size.width.toInt(),size.height.toInt()))
                     }
-                    Text(drawer.label,Modifier.align(Alignment.CenterStart).padding(start=30.dp),color=RoomColors.Ink,
-                        fontSize=20.sp,fontWeight=FontWeight.SemiBold)
+                    Text(drawer.label,Modifier.align(Alignment.CenterStart).padding(start=26.dp),color=RoomColors.Ink,
+                        fontSize=19.sp,fontWeight=FontWeight.SemiBold)
                 }
             }
         }

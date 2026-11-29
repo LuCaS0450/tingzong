@@ -100,49 +100,58 @@ internal fun WorldPlaceChooser(
             focus.clearFocus(force = true)
             keyboard?.hide()
         }
-        Column(Modifier.fillMaxWidth().testTag("world-place-chooser").padding(horizontal = 23.dp).padding(bottom = 12.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(title, Modifier.weight(1f), fontSize = 23.sp, fontWeight = FontWeight.Medium, color = RoomColors.Ink)
+        Column(Modifier.fillMaxWidth().testTag("world-place-chooser").padding(bottom = 16.dp)) {
+            Row(
+                Modifier.fillMaxWidth().padding(start = SwissTokens.ContentInset, end = SwissTokens.IconButtonOpticalInset),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(title, Modifier.weight(1f), fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.SemiBold, color = RoomColors.Ink)
                 IconButton({
                     closeKeyboard()
                     onDismiss()
-                }, Modifier.testTag("world-chooser-close")) {
-                    Icon(Icons.Outlined.Close, "关闭地点列表", tint = RoomColors.Ink)
+                }, Modifier.size(48.dp).testTag("world-chooser-close")) {
+                    Icon(Icons.Outlined.Close, "关闭地点列表", Modifier.size(22.dp), tint = RoomColors.Ink)
                 }
             }
             OutlinedTextField(
                 query, { query = it.take(100) },
-                Modifier.fillMaxWidth().testTag("world-place-query"),
+                Modifier.fillMaxWidth().padding(horizontal = SwissTokens.ContentInset).testTag("world-place-query"),
                 singleLine = true, label = { Text("搜索地点、城市、作品") },
+                shape = SwissTokens.SharpShape,
+                colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = RoomColors.Paper, unfocusedContainerColor = RoomColors.Paper),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { closeKeyboard() }),
                 trailingIcon = if (query.isNotEmpty()) ({
                     IconButton({ query = "" }) { Icon(Icons.Outlined.Close, "清空搜索", tint = RoomColors.Muted) }
                 }) else null,
             )
-            Spacer(Modifier.height(8.dp))
-            LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false), state = list) {
+            Spacer(Modifier.height(12.dp))
+            LazyColumn(
+                Modifier.fillMaxWidth().weight(1f, fill = false),
+                state = list,
+                contentPadding = PaddingValues(horizontal = SwissTokens.ContentInset, vertical = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
                 if (matches.isEmpty()) item {
                     Text(if (query.isBlank()) "暂时没有可浏览的地点" else "没有找到匹配的地点",
-                        Modifier.padding(vertical = 20.dp), color = RoomColors.Muted, fontSize = 14.sp)
+                        Modifier.padding(vertical = 24.dp), color = RoomColors.Muted, fontSize = 14.sp)
                 }
                 items(matches, key = { it.place.id }) { entry ->
                     Row(
-                        Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("world-place-option-${entry.place.id}")
+                        Modifier.fillMaxWidth().heightIn(min = 60.dp).testTag("world-place-option-${entry.place.id}")
                             .clickable(role = Role.Button) {
                                 closeKeyboard()
                                 onSelect(entry.place.id)
-                            }.padding(vertical = 9.dp),
+                            }.padding(vertical = 11.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(entry.name, color = RoomColors.Ink, fontSize = 16.sp, fontWeight = FontWeight.Medium)
                             val subtitle = listOf(entry.location, entry.scene?.work.orEmpty()).filter(String::isNotBlank).joinToString(" · ")
                             if (subtitle.isNotBlank()) Text(subtitle, color = RoomColors.Muted, fontSize = 12.sp)
                         }
-                        Icon(Icons.Outlined.ChevronRight, null, Modifier.size(17.dp), tint = RoomColors.Muted)
+                        Icon(Icons.Outlined.ChevronRight, null, Modifier.size(18.dp), tint = RoomColors.Muted)
                     }
-                    HorizontalDivider(color = RoomColors.Line)
                 }
             }
         }
@@ -247,12 +256,15 @@ internal fun WorldPlaceSummary(
                 height = it.height
                 if (active) onMeasure(presented.place.id, it.height)
             }) {
-                HorizontalDivider(color = RoomColors.Line)
-                Column(Modifier.fillMaxWidth().padding(horizontal = 23.dp).padding(bottom = 13.dp)) {
+                HorizontalDivider(color = RoomColors.Line, thickness = 0.5.dp)
+                Column(Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
                     Box(Modifier.fillMaxWidth().height(16.dp).testTag("world-summary-handle"), contentAlignment = Alignment.Center) {
-                        Box(Modifier.size(width = 32.dp, height = 3.dp).background(RoomColors.Muted.copy(alpha = .34f)))
+                        Box(Modifier.size(width = 32.dp, height = 3.dp).background(RoomColors.Muted.copy(alpha = .32f)))
                     }
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(start = SwissTokens.ContentInset, end = SwissTokens.IconButtonOpticalInset),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
                         Column(Modifier.weight(1f).padding(vertical = 5.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                             if (!songArtwork) SwissEyebrow(relation)
                             Text(presented.name, Modifier.testTag("world-summary-title"),
@@ -272,26 +284,28 @@ internal fun WorldPlaceSummary(
                                 Text(presented.location, color = RoomColors.Muted, fontSize = 14.sp)
                             }
                         }
-                        IconButton(onDismiss, Modifier.testTag("world-summary-close"), enabled = actionsEnabled) {
-                            Icon(Icons.Outlined.Close, "收起地点摘要", tint = RoomColors.Muted)
+                        IconButton(onDismiss, Modifier.size(48.dp).testTag("world-summary-close"), enabled = actionsEnabled) {
+                            Icon(Icons.Outlined.Close, "收起地点摘要", Modifier.size(22.dp), tint = RoomColors.Muted)
                         }
                     }
-                    WorldSummaryPreview(presented, songArtwork)
-                    HorizontalDivider(color = RoomColors.Line)
-                    Spacer(Modifier.height(10.dp))
-                    val id = presented.place.id
-                    val favorite = id in favorites
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        IconButton({ onFavorite(id) }, Modifier.size(48.dp).border(1.dp, RoomColors.Line)
-                            .testTag("world-summary-favorite").semantics { stateDescription = if (favorite) "已收藏" else "未收藏" },
-                            enabled = actionsEnabled && !favoriteBusy) {
-                            ArchiveFavoriteIcon(favorite,
-                                if (favorite) "取消收藏地点" else "收藏地点",
-                                Modifier.size(19.dp))
+                    Column(Modifier.fillMaxWidth().padding(horizontal = SwissTokens.ContentInset)) {
+                        WorldSummaryPreview(presented, songArtwork)
+                        HorizontalDivider(color = RoomColors.Line, thickness = 0.5.dp)
+                        Spacer(Modifier.height(12.dp))
+                        val id = presented.place.id
+                        val favorite = id in favorites
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            IconButton({ onFavorite(id) }, Modifier.size(48.dp).border(0.75.dp, RoomColors.Line)
+                                .testTag("world-summary-favorite").semantics { stateDescription = if (favorite) "已收藏" else "未收藏" },
+                                enabled = actionsEnabled && !favoriteBusy) {
+                                ArchiveFavoriteIcon(favorite,
+                                    if (favorite) "取消收藏地点" else "收藏地点",
+                                    Modifier.size(19.dp))
+                            }
+                            WorldSummaryAction("查看周边", Modifier.weight(1f).testTag("world-summary-around"), actionsEnabled) { onAround(id) }
+                            WorldSummaryAction("＋ 加入行程", Modifier.weight(1.1f).testTag("world-summary-add"), actionsEnabled) { onAdd(presented.place) }
+                            WorldSummaryAction("查看详情", Modifier.weight(1.1f).testTag("world-summary-detail"), actionsEnabled, primary = true) { onDetail(id) }
                         }
-                        WorldSummaryAction("查看周边", Modifier.weight(1f).testTag("world-summary-around"), actionsEnabled) { onAround(id) }
-                        WorldSummaryAction("＋ 加入行程", Modifier.weight(1.1f).testTag("world-summary-add"), actionsEnabled) { onAdd(presented.place) }
-                        WorldSummaryAction("查看详情", Modifier.weight(1.1f).testTag("world-summary-detail"), actionsEnabled, primary = true) { onDetail(id) }
                     }
                 }
             }

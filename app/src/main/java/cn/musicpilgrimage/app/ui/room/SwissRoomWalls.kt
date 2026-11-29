@@ -120,8 +120,8 @@ internal val SwissWallMuted=cn.musicpilgrimage.app.design.AppArt.WallMuted
     fun play(index:Int,offset:Int){playIndex=index;playOffset=offset;prefs.edit().putInt("play-index",index).putInt("play-offset",offset).apply()}
 }
 
-internal val SwissWallStartInset = 26.dp
-internal val SwissWallEndInset = 16.dp
+internal val SwissWallStartInset = SwissTokens.ContentInset
+internal val SwissWallEndInset = SwissTokens.IconButtonOpticalInset
 
 @Composable internal fun SwissWallHeader(
     section: Int,
@@ -130,13 +130,40 @@ internal val SwissWallEndInset = 16.dp
     searchTag: String = "room-search-button",
     beforeSearch: @Composable () -> Unit = {},
 ) {
-    Row(Modifier.fillMaxWidth().height(112.dp).padding(start=SwissWallStartInset,end=SwissWallEndInset),verticalAlignment=Alignment.CenterVertically) {
-        Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(9.dp)) {
-            Text(listOf("01 / MUSIC","02 / WORLD","03 / PLAY","04 / PERSONAL")[section],color=SwissRed,fontSize=11.sp,letterSpacing=1.8.sp,fontWeight=FontWeight.Medium)
-            Text(listOf("唱片架","地图与旅行","演奏","我的空间")[section],fontSize=32.sp,lineHeight=38.sp,fontWeight=FontWeight.Bold,letterSpacing=(-.45).sp,color=SwissInk)
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 18.dp, bottom = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(
+            listOf("01 / MUSIC", "02 / WORLD", "03 / PLAY", "04 / PERSONAL")[section],
+            Modifier.padding(horizontal = SwissWallStartInset),
+            color = SwissRed,
+            fontSize = 11.sp,
+            lineHeight = 16.sp,
+            letterSpacing = 1.8.sp,
+            fontWeight = FontWeight.Medium,
+        )
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .padding(start = SwissWallStartInset, end = SwissWallEndInset),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                listOf("唱片架", "地图与旅行", "演奏", "我的空间")[section],
+                Modifier.weight(1f),
+                fontSize = 32.sp,
+                lineHeight = 38.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = (-0.45).sp,
+                color = SwissInk,
+            )
+            beforeSearch()
+            SwissWallSearchButton(onSearch, searchEnabled, searchTag)
         }
-        beforeSearch()
-        SwissWallSearchButton(onSearch, searchEnabled, searchTag)
     }
 }
 
@@ -366,7 +393,7 @@ private fun SwissWallTabIcon(index: Int, tint: Color, focused: Boolean, modifier
             }) {
                 val u=min(maxWidth.value/360f,(maxHeight.value-8f)/542f).dp
                 Box(Modifier.width(u*360f).height(u*539f).align(Alignment.Center)) {
-                    RoomRecordRack(Modifier.offset(x=u*11f).width(u*338f).height(u*539f),listOf(151f,336f,521f))
+                    RoomRecordRack(Modifier.offset(x=u*14f).width(u*332f).height(u*539f),listOf(151f,336f,521f))
                     catalog.releases.drop(page*6).take(6).forEachIndexed{index,release->
                         val coverKey="release:${release.id}"
                         val coverModel=remember(release.artwork){releaseCoverModel(context,release.artwork)}

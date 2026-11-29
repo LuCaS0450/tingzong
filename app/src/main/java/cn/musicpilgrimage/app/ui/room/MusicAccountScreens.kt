@@ -90,15 +90,15 @@ import org.json.JSONObject
     }
     val introduction=if(state.help)"检查邮箱地址、垃圾邮件与收件箱空间。" else null
     Column(Modifier.fillMaxSize().testTag("room-email-login")) {
-        if(onBack!=null||state.help)Row(Modifier.fillMaxWidth().height(54.dp).padding(horizontal=12.dp),verticalAlignment=Alignment.CenterVertically){IconButton({if(state.help)onHelp(false)else onBack?.invoke()},enabled=!busy){Icon(Icons.AutoMirrored.Outlined.ArrowBack,"返回登录")}}
-        Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(horizontal=24.dp)) {
-            Spacer(Modifier.height(if(onBack==null&&!state.help)30.dp else 8.dp))
+        if(onBack!=null||state.help) RoomHeader("", onBack = { if(state.help) onHelp(false) else onBack?.invoke() }, enabled = !busy)
+        Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(horizontal=SwissTokens.ContentInset)) {
+            Spacer(Modifier.height(if(onBack==null&&!state.help)36.dp else 12.dp))
             Column(verticalArrangement=Arrangement.spacedBy(10.dp)) {
                 SwissEyebrow("TINGZONG / ACCOUNT")
-                Text(title,fontSize=34.sp,lineHeight=42.sp,fontWeight=FontWeight.SemiBold,color=RoomColors.Ink)
+                Text(title,fontSize=30.sp,lineHeight=38.sp,fontWeight=FontWeight.SemiBold,color=RoomColors.Ink)
                 if(introduction!=null)Text(introduction,fontSize=14.sp,color=RoomColors.Muted,lineHeight=23.sp)
             }
-            HorizontalDivider(Modifier.padding(top=18.dp,bottom=16.dp),color=RoomColors.Line)
+            HorizontalDivider(Modifier.padding(top=22.dp,bottom=20.dp),thickness=0.5.dp,color=RoomColors.Line)
             OutlinedTextField(state.email,onEmail,Modifier.fillMaxWidth().focusRequester(emailFocus).testTag("account-email"),label={Text("邮箱")},singleLine=true,enabled=!busy,isError=state.emailError!=null,
                 supportingText={Text(state.emailError.orEmpty(),fontSize=12.sp)},shape=androidx.compose.ui.graphics.RectangleShape,
                 keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Email,imeAction=ImeAction.Next),keyboardActions=KeyboardActions(onNext={if(!state.help)codeFocus.requestFocus()}),
@@ -154,9 +154,15 @@ import org.json.JSONObject
 
 @Composable internal fun RoomAccountAvatar(value:String?,modifier:Modifier=Modifier) {
     val bitmap=remember(value){AccountAvatar.bitmap(value)?.asImageBitmap()}
-    Box(modifier.clip(CircleShape).background(RoomColors.Wall),contentAlignment=Alignment.Center) {
+    Box(
+        modifier
+            .clip(CircleShape)
+            .background(RoomColors.Paper)
+            .border(0.5.dp, RoomColors.Line, CircleShape),
+        contentAlignment=Alignment.Center,
+    ) {
         if(bitmap!=null)Image(bitmap,"个人头像",Modifier.fillMaxSize(),contentScale=ContentScale.Crop)
-        else Icon(Icons.Outlined.PersonOutline,"个人头像",Modifier.fillMaxSize().padding(12.dp),tint=RoomColors.Muted)
+        else Icon(Icons.Outlined.PersonOutline,"个人头像",Modifier.fillMaxSize().padding(11.dp),tint=RoomColors.Muted)
     }
 }
 
@@ -165,8 +171,8 @@ import org.json.JSONObject
     onEdit:()->Unit,onRoute:(String)->Unit,error:String?,onRetry:()->Unit
 ) {
     var expanded by remember {mutableStateOf(false)}
-    RoomPaper(Modifier.fillMaxWidth().padding(start=18.dp,end=18.dp,bottom=8.dp)) {
-        Box(Modifier.padding(horizontal=14.dp).testTag("account-profile-management")) {
+    RoomPaper(Modifier.fillMaxWidth().padding(start=SwissTokens.ContentInset,end=SwissTokens.ContentInset,bottom=12.dp)) {
+        Box(Modifier.padding(horizontal=16.dp).testTag("account-profile-management")) {
             AccountLink("本人管理",Icons.Outlined.PersonOutline,last=true){expanded=true}
         }
     }
@@ -197,13 +203,23 @@ import org.json.JSONObject
     }
 }
 
-@Composable internal fun AccountLink(title:String,icon:ImageVector,subtitle:String?=null,last:Boolean=false,onClick:()->Unit) {
-    Row(Modifier.fillMaxWidth().clickable(onClick=onClick).heightIn(min=58.dp).padding(vertical=12.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(13.dp)) {
-        Icon(icon,null,Modifier.size(21.dp),tint=RoomColors.Ink)
-        Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(3.dp)){Text(title,fontSize=15.sp,color=RoomColors.Ink);if(subtitle!=null)Text(subtitle,fontSize=12.sp,color=RoomColors.Muted)}
-        Icon(Icons.Outlined.ChevronRight,null,Modifier.size(21.dp),tint=RoomColors.Muted)
+@Composable internal fun AccountLink(title:String,icon:ImageVector,subtitle:String?=null,last:Boolean=false,compact:Boolean=false,onClick:()->Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .heightIn(min = if (compact) 52.dp else 56.dp)
+            .padding(vertical = if (compact) 10.dp else 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Icon(icon, null, Modifier.size(20.dp), tint = RoomColors.Ink)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(title, fontSize = 15.sp, color = RoomColors.Ink)
+            if (subtitle != null) Text(subtitle, fontSize = 12.sp, color = RoomColors.Muted)
+        }
+        Icon(Icons.Outlined.ChevronRight, null, Modifier.size(20.dp), tint = RoomColors.Muted)
     }
-    if(!last)HorizontalDivider(color=RoomColors.Line.copy(alpha=.65f),thickness=.5.dp)
 }
 
 @Composable internal fun RoomProfileEditor(draft:MusicProfileDraft,onNickname:(String)->Unit,onPhoto:(android.net.Uri)->Unit,onRemovePhoto:()->Unit,onSave:()->Unit,onRetry:()->Unit) {
@@ -284,15 +300,14 @@ import org.json.JSONObject
 }
 
 @Composable private fun SettingToggle(title:String,checked:Boolean,onChange:(Boolean)->Unit,tag:String) {
-    Row(Modifier.fillMaxWidth().heightIn(min=63.dp),verticalAlignment=Alignment.CenterVertically){Text(title,Modifier.weight(1f),fontSize=15.sp,color=RoomColors.Ink);Switch(checked,onChange,Modifier.testTag(tag),colors=SwitchDefaults.colors(checkedTrackColor=RoomColors.Navy))}
-    HorizontalDivider(color=RoomColors.Line.copy(alpha=.65f),thickness=.5.dp)
+    Row(Modifier.fillMaxWidth().heightIn(min=56.dp),verticalAlignment=Alignment.CenterVertically){Text(title,Modifier.weight(1f),fontSize=15.sp,color=RoomColors.Ink);Switch(checked,onChange,Modifier.testTag(tag),colors=SwitchDefaults.colors(checkedTrackColor=RoomColors.Navy))}
 }
 
 @Composable private fun AccountSection(number:String,title:String,content:@Composable ColumnScope.()->Unit) {
-    Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement=Arrangement.spacedBy(10.dp)) {
         SwissNumberedHeading(number,title)
-        HorizontalDivider(color=RoomColors.Line)
-        Column(content=content)
+        HorizontalDivider(thickness=0.5.dp,color=RoomColors.Line)
+        Column(verticalArrangement=Arrangement.spacedBy(2.dp),content=content)
     }
 }
 
@@ -355,17 +370,13 @@ import org.json.JSONObject
                 }
                 AccountSection("01","地图与许可") {
                     AboutSource("Mapbox","世界地图引擎、街道数据与署名","https://docs.mapbox.com/help/dive-deeper/attribution/")
-                    HorizontalDivider(color=RoomColors.Line)
                     AboutSource("MapTiler","底图服务与版权说明","https://www.maptiler.com/copyright/")
-                    HorizontalDivider(color=RoomColors.Line)
                     AboutSource("OpenStreetMap","地图数据许可说明","https://www.openstreetmap.org/copyright")
-                    HorizontalDivider(color=RoomColors.Line)
                     AboutSource("OpenMapTiles","街区地图矢量数据处理 · 由 OpenFreeMap 提供","https://openmaptiles.org/about/")
                 }
                 AccountSection("02","地球影像与海洋数据") {
                     AboutSource("NASA Earth Observatory","地球影像 · Blue Marble Next Generation",
                         "https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-map/")
-                    HorizontalDivider(color=RoomColors.Line)
                     AboutSource("NOAA NCEI","海洋水深 · ETOPO 2022","https://www.ncei.noaa.gov/products/etopo-global-relief-model")
                 }
             }

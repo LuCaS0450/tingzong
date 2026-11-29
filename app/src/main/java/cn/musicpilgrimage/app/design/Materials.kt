@@ -19,9 +19,10 @@ internal object AppArt {
     val Blue=Ink
     val Muted=Color(0xFF686E67)
     val WallMuted=Color(0xFF5C625C)
-    val Base=Color(0xFFF7F6F2)
-    val Paper=Base
-    val Line=Color(0xFFD8D8D0)
+    val Base=Color(0xFFF5F4EF)
+    val Paper=Color(0xFFFCFBF8)
+    val Subtle=Color(0xFFEFECE5)
+    val Line=Color(0xFFD8D6CE)
     val Edge=Color(0xFF9DABAB)
     val Green=Color(0xFF286257)
     val Sand=Color(0xFFE9E9DF)
@@ -41,7 +42,7 @@ internal object AppArt {
     Box(modifier.clip(RoundedCornerShape(radius.dp)).background(materialBrush(name)),content=content)
 }
 
-internal val ArchivalPaperShape:Shape=RoundedCornerShape(5.dp)
+internal val ArchivalPaperShape:Shape=RectangleShape
 
 @Composable internal fun PaperStack(modifier:Modifier=Modifier,shape:Shape=ArchivalPaperShape,
     layered:Boolean=true,selected:Boolean=false,clipped:Boolean=false,content:@Composable BoxScope.()->Unit) {

@@ -182,7 +182,7 @@ private enum class StopSwipePosition { Closed, Remove }
                                     Icons.Outlined.Place,
                                     contentDescription = null,
                                     modifier = Modifier.size(13.dp),
-                                    tint = RoomColors.Red.copy(alpha = 0.72f),
+                                    tint = RoomColors.Muted,
                                 )
                             }
                             Text(subtitle, fontSize = 12.sp, lineHeight = 18.sp, color = RoomColors.Muted)

@@ -45,17 +45,22 @@ import cn.musicpilgrimage.app.data.*
     var referenceReady by remember(recreation?.id){mutableStateOf(false)}
     val targets=remember(catalog,place.id){catalog.placeArchiveTargets(place.id)}
     val archivePlace=remember(place,photo,entryScenes,targets){media.placeArchive(place,photo,entryScenes,targets)}
-    BoxWithConstraints(Modifier.fillMaxSize().background(RoomColors.Paper)
-        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal+WindowInsetsSides.Bottom))
+    val placeTitle=remember(archivePlace,place){archivePlace.optString("name").ifBlank{place.name}}
+    val listState=rememberLazyListState()
+    val scrolled by remember(listState){derivedStateOf{listState.firstVisibleItemIndex>0||listState.firstVisibleItemScrollOffset>0}}
+    val collapsed by remember(listState){derivedStateOf{listState.firstVisibleItemIndex>0||listState.firstVisibleItemScrollOffset>420}}
+    Box(Modifier.fillMaxSize().background(RoomColors.Wall)
+        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top+WindowInsetsSides.Horizontal+WindowInsetsSides.Bottom))
         .testTag("room-place-detail")) {
-        // Match the inset and header height of the 360-unit archive layout.
-        val archiveUnit=maxWidth/360f
         Column(Modifier.fillMaxSize()) {
-            Spacer(Modifier.height(archiveUnit*32))
-            RoomHeader("地点档案",onBack=onBack,onSpace={},modifier=Modifier.height(archiveUnit*56))
-            HorizontalDivider(color=RoomColors.Line)
+            RoomHeader(
+                if(collapsed) placeTitle else "地点档案",
+                onBack=onBack,
+                onSpace={},
+                showDivider=scrolled,
+            )
             Box(Modifier.weight(1f)) {
-                RoomPlaceCommunity(place,vm,session,onLogin,onForm,onProfile) {
+                RoomPlaceCommunity(place,vm,session,onLogin,onForm,onProfile,listState=listState) {
                     NativePlaceArchive(place,archivePlace,photo,targets,media.fallbacks,favorite,favoriteBusy,
                         onFavorite,onAdd,onMap,onMusicArchive,{sources=true})
                 }
@@ -63,9 +68,11 @@ import cn.musicpilgrimage.app.data.*
         }
     }
     if(sources)AppMotionDialog({sources=false},properties=androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth=false)) {
+        val sourcesList=rememberLazyListState()
+        val sourcesScrolled by remember(sourcesList){derivedStateOf{sourcesList.firstVisibleItemIndex>0||sourcesList.firstVisibleItemScrollOffset>0}}
         RoomWall(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {Column {
-            RoomHeader("资料来源",onBack={sources=false},onSpace={})
-            LazyColumn(Modifier.fillMaxSize(),contentPadding=PaddingValues(25.dp),verticalArrangement=Arrangement.spacedBy(18.dp)) {
+            RoomHeader("资料来源",onBack={sources=false},onSpace={},showDivider=sourcesScrolled)
+            LazyColumn(Modifier.fillMaxSize(),state=sourcesList,contentPadding=PaddingValues(SwissTokens.ContentInset),verticalArrangement=Arrangement.spacedBy(22.dp)) {
                 item {
                     Text(PlaceEditorialCopy.name(context,place),fontSize=25.sp,lineHeight=34.sp,color=RoomColors.Ink)
                 }

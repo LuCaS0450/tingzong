@@ -72,112 +72,122 @@ internal fun NativeTripArchive(
             stiffness = Spring.StiffnessMediumLow,
         ) else snap()
     }
+    val scrolled by remember(list) { derivedStateOf { list.firstVisibleItemIndex > 0 || list.firstVisibleItemScrollOffset > 0 } }
+    val collapsed by remember(list) { derivedStateOf { list.firstVisibleItemIndex > 0 || list.firstVisibleItemScrollOffset > 140 } }
     RoomWall(Modifier.fillMaxSize().testTag("native-trip-archive")) {
-        BoxWithConstraints(Modifier.fillMaxSize()) {
-            val unit = maxWidth / 360
-            Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
-                Row(
-                    Modifier.fillMaxWidth().height(56.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    RoomHeader("行程档案", onBack = onBack, onSpace = {}, modifier = Modifier.weight(1f))
+        Column(
+            Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
+        ) {
+            RoomHeader(
+                if (collapsed) trip.displayName else "行程档案",
+                onBack = onBack,
+                onSpace = {},
+                showDivider = scrolled,
+                trailing = {
                     IconButton(
                         onClick = { revealedStopId = null; onSettings() },
-                        modifier = Modifier.padding(end = 8.dp).testTag("trip-archive-settings"),
+                        modifier = Modifier.size(48.dp).testTag("trip-archive-settings"),
                         enabled = !busy,
                     ) {
                         Icon(
                             Icons.Outlined.Tune,
                             contentDescription = "行程设置",
+                            modifier = Modifier.size(22.dp),
                             tint = RoomColors.Ink,
                         )
                     }
+                },
+            )
+            RoomTripDragSurface(trip, owner, list, busy, onReorder, Modifier.testTag("room-trip-detail")) { drag ->
+                LaunchedEffect(drag.active) {
+                    if (drag.active) revealedStopId = null
                 }
-                RoomTripDragSurface(trip, owner, list, busy, onReorder, Modifier.testTag("room-trip-detail")) { drag ->
-                    LaunchedEffect(drag.active) {
-                        if (drag.active) revealedStopId = null
-                    }
-                    val activeStops = remember(trip, scheduled, drag.source, drag.previewTarget) {
-                        if (drag.source == null) scheduled
-                        else drag.previewTrip(trip).stops.filter { it.day != null }
-                    }
-                    val days = remember(activeStops) { activeStops.groupBy { it.day } }
-                    LazyColumn(
-                        Modifier.fillMaxSize().testTag("trip-archive-scroll"),
-                        state = list,
-                        contentPadding = PaddingValues(start = unit * 22, end = unit * 22, top = 16.dp, bottom = 44.dp),
-                    ) {
-                        item("itinerary") {
-                            Column(
-                                Modifier.padding(bottom = 12.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                val activeStops = remember(trip, scheduled, drag.source, drag.previewTarget) {
+                    if (drag.source == null) scheduled
+                    else drag.previewTrip(trip).stops.filter { it.day != null }
+                }
+                val days = remember(activeStops) { activeStops.groupBy { it.day } }
+                LazyColumn(
+                    Modifier
+                        .fillMaxSize()
+                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
+                        .testTag("trip-archive-scroll"),
+                    state = list,
+                    contentPadding = PaddingValues(start = SwissTokens.ContentInset, end = SwissTokens.ContentInset, top = 20.dp, bottom = 48.dp),
+                ) {
+                    item("itinerary") {
+                        Column(
+                            Modifier.padding(bottom = 14.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Row(
-                                    Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
+                                Text(
+                                    trip.displayName,
+                                    Modifier.weight(1f).testTag("trip-archive-title"),
+                                    color = RoomColors.Ink,
+                                    fontSize = 28.sp,
+                                    lineHeight = 36.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    letterSpacing = (-0.4).sp,
+                                )
+                                Box(
+                                    Modifier
+                                        .clip(TripDaysBadgeShape)
+                                        .background(RoomColors.Subtle)
+                                        .padding(horizontal = 10.dp, vertical = 5.dp),
                                 ) {
                                     Text(
-                                        trip.displayName,
-                                        Modifier.weight(1f).testTag("trip-archive-title"),
+                                        "${trip.days} 天",
                                         color = RoomColors.Ink,
-                                        fontSize = 27.sp,
-                                        lineHeight = 34.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        letterSpacing = (-0.4).sp,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Medium,
                                     )
-                                    Box(
-                                        Modifier
-                                            .clip(TripDaysBadgeShape)
-                                            .background(RoomColors.Red.copy(alpha = 0.09f))
-                                            .padding(horizontal = 10.dp, vertical = 5.dp),
-                                    ) {
-                                        Text(
-                                            "${trip.days} 天",
-                                            color = RoomColors.Red,
-                                            fontSize = 12.sp,
-                                            fontWeight = FontWeight.SemiBold,
-                                        )
-                                    }
                                 }
+                            }
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Icon(
+                                    Icons.Outlined.CalendarToday,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(13.dp),
+                                    tint = RoomColors.Muted.copy(alpha = 0.78f),
+                                )
+                                Text(
+                                    "${trip.start} — ${trip.end}",
+                                    color = RoomColors.Muted,
+                                    fontSize = 13.sp,
+                                    letterSpacing = 0.2.sp,
+                                )
+                            }
+                            if (destinations.isNotBlank()) {
                                 Row(
                                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     Icon(
-                                        Icons.Outlined.CalendarToday,
+                                        Icons.Outlined.Place,
                                         contentDescription = null,
-                                        modifier = Modifier.size(13.dp),
-                                        tint = RoomColors.Muted.copy(alpha = 0.75f),
+                                        modifier = Modifier.size(14.dp),
+                                        tint = RoomColors.Muted,
                                     )
                                     Text(
-                                        "${trip.start} — ${trip.end}",
-                                        color = RoomColors.Muted,
-                                        fontSize = 13.sp,
-                                        letterSpacing = 0.2.sp,
+                                        destinations,
+                                        color = RoomColors.Ink.copy(alpha = 0.86f),
+                                        fontSize = 14.sp,
+                                        lineHeight = 20.sp,
                                     )
-                                }
-                                if (destinations.isNotBlank()) {
-                                    Row(
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        Icon(
-                                            Icons.Outlined.Place,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(14.dp),
-                                            tint = RoomColors.Red.copy(alpha = 0.74f),
-                                        )
-                                        Text(
-                                            destinations,
-                                            color = RoomColors.Ink.copy(alpha = 0.86f),
-                                            fontSize = 14.sp,
-                                            lineHeight = 20.sp,
-                                        )
-                                    }
                                 }
                             }
                         }
+                    }
                         if (error != null || drag.notice != null) {
                             item("itinerary-error") {
                                 Box(Modifier.padding(top = 8.dp)) {
@@ -334,4 +344,3 @@ internal fun NativeTripArchive(
             }
         }
     }
-}

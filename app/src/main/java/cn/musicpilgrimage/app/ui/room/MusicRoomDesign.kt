@@ -2,8 +2,11 @@ package cn.musicpilgrimage.app.ui.room
 
 import cn.musicpilgrimage.app.design.AppArt
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import android.graphics.BitmapFactory
 import android.graphics.drawable.BitmapDrawable
 import androidx.compose.ui.draw.drawBehind
@@ -31,21 +34,42 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cn.musicpilgrimage.app.data.ReleaseArtwork
+import cn.musicpilgrimage.app.ui.LocalPhysicalMotion
 import coil.compose.AsyncImage
 import org.json.JSONObject
 
 internal val LocalRoomSpaceAction = staticCompositionLocalOf<(() -> Unit)?> { null }
 internal val LocalRoomSpaceOrigin = staticCompositionLocalOf<(Offset) -> Unit> { {} }
 
+/** Shared Swiss editorial layout, corner, and spacing tokens across the entire app. */
+internal object SwissTokens {
+    val ContentInset = 24.dp
+    val ObjectRailInset = 14.dp
+    // 48dp IconButton leaves 12dp around a 24dp icon -> 12dp outer inset places icon ink right on 24dp.
+    val IconButtonOpticalInset = 12.dp
+    val HeaderHeight = 56.dp
+
+    val GapIntra = 8.dp
+    val GapBlock = 20.dp
+    val GapSection = 32.dp
+
+    val SharpShape = RectangleShape
+    val InteractiveCardShape = RoundedCornerShape(8.dp)
+    val SheetTopShape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
+    val DialogShape = RoundedCornerShape(8.dp)
+}
+
 internal object RoomColors {
     val Wall = AppArt.Base
     val Paper = AppArt.Paper
+    val Subtle = AppArt.Subtle
     val Ink = AppArt.Ink
     val Muted = AppArt.Muted
     val Navy = Ink
@@ -72,26 +96,81 @@ internal fun releaseCoverModel(context:android.content.Context,art:ReleaseArtwor
 
 @Composable internal fun RoomHeader(
     title:String, onBack:(()->Unit)?=null, onSearch:(()->Unit)?=null,
-    onSpace:()->Unit, onSpaceOrigin:(Offset)->Unit={}, modifier:Modifier=Modifier, enabled:Boolean=true, onTitleClick:(()->Unit)?=null,
+    onSpace:()->Unit={}, onSpaceOrigin:(Offset)->Unit={}, modifier:Modifier=Modifier, enabled:Boolean=true, onTitleClick:(()->Unit)?=null,
     titleAlpha:Float=1f, titleAccessibilityVisible:Boolean=true,
+    showDivider:Boolean=false,
+    trailing:(@Composable RowScope.()->Unit)?=null,
 ) {
+    val motion=LocalPhysicalMotion.current
+    val dividerAlpha by animateFloatAsState(
+        targetValue = if(showDivider) 1f else 0f,
+        animationSpec = tween(if(motion) 140 else 0),
+        label = "header-divider",
+    )
     val titleSemantics=if(titleAccessibilityVisible)Modifier else Modifier.clearAndSetSemantics{}
-    Row(modifier.fillMaxWidth().height(56.dp).padding(start=8.dp,end=16.dp), verticalAlignment=Alignment.CenterVertically) {
-        if(onBack!=null) IconButton(onBack,Modifier.testTag("room-back"),enabled=enabled) { Icon(Icons.AutoMirrored.Outlined.ArrowBack,"返回") }
-        if(onTitleClick!=null) Box(Modifier.weight(1f).graphicsLayer{alpha=titleAlpha}.then(titleSemantics)) {
-            SwissTextButton(onTitleClick,Modifier.testTag("room-open-catalogue"),enabled=enabled,contentPadding=PaddingValues(horizontal=8.dp,vertical=8.dp)) {
-                Text(title,fontSize=18.sp,fontWeight=FontWeight.Medium,color=RoomColors.Ink)
-                Icon(Icons.Outlined.ChevronRight,null,tint=RoomColors.Ink)
+    val startPad=if(onBack!=null) SwissTokens.IconButtonOpticalInset else SwissTokens.ContentInset
+    val endPad=if(onSearch!=null||trailing!=null) SwissTokens.IconButtonOpticalInset else SwissTokens.ContentInset
+    Column(modifier.fillMaxWidth()) {
+        Row(
+            Modifier.fillMaxWidth().height(SwissTokens.HeaderHeight).padding(start=startPad,end=endPad),
+            verticalAlignment=Alignment.CenterVertically,
+        ) {
+            if(onBack!=null) IconButton(onBack,Modifier.size(48.dp).testTag("room-back"),enabled=enabled) {
+                Icon(Icons.AutoMirrored.Outlined.ArrowBack,"返回",Modifier.size(24.dp),tint=RoomColors.Ink)
             }
+            if(onTitleClick!=null) Box(Modifier.weight(1f).graphicsLayer{alpha=titleAlpha}.then(titleSemantics)) {
+                SwissTextButton(onTitleClick,Modifier.testTag("room-open-catalogue"),enabled=enabled,contentPadding=PaddingValues(horizontal=4.dp,vertical=8.dp)) {
+                    Text(title,fontSize=18.sp,fontWeight=FontWeight.Medium,color=RoomColors.Ink)
+                    Icon(Icons.Outlined.ChevronRight,null,tint=RoomColors.Ink)
+                }
+            }
+            else Text(
+                title,
+                Modifier.weight(1f).padding(start=if(onBack==null) 0.dp else 4.dp).graphicsLayer{alpha=titleAlpha}.then(titleSemantics),
+                fontSize=18.sp,lineHeight=24.sp,fontWeight=FontWeight.Medium,color=RoomColors.Ink,
+                maxLines=1,overflow=TextOverflow.Ellipsis,
+            )
+            if(onSearch!=null) IconButton(onSearch,Modifier.size(48.dp).testTag("room-search-button"),enabled=enabled) {
+                Icon(Icons.Outlined.Search,"搜索歌曲",Modifier.size(24.dp),tint=RoomColors.Ink)
+            }
+            trailing?.invoke(this)
         }
-        else Text(title,Modifier.weight(1f).padding(start=if(onBack==null)8.dp else 2.dp).graphicsLayer{alpha=titleAlpha}.then(titleSemantics),
-            fontSize=18.sp,fontWeight=FontWeight.Medium,color=RoomColors.Ink,maxLines=1,overflow=TextOverflow.Ellipsis)
-        if(onSearch!=null) IconButton(onSearch,Modifier.testTag("room-search-button"),enabled=enabled) { Icon(Icons.Outlined.Search,"搜索歌曲") }
+        if(dividerAlpha>0.01f) {
+            HorizontalDivider(
+                Modifier.fillMaxWidth().graphicsLayer { alpha = dividerAlpha },
+                thickness = 0.5.dp,
+                color = RoomColors.Line,
+            )
+        }
     }
 }
 
-@Composable internal fun RoomPaper(modifier:Modifier=Modifier, woodEdge:Boolean=false, content:@Composable BoxScope.()->Unit) {
-    Box(modifier.background(RoomColors.Paper),content=content)
+@Composable internal fun RoomPaper(modifier:Modifier=Modifier, woodEdge:Boolean=false, bordered:Boolean=true, content:@Composable BoxScope.()->Unit) {
+    Box(
+        modifier
+            .background(RoomColors.Paper)
+            .then(if(bordered) Modifier.border(0.5.dp, RoomColors.Line.copy(alpha = 0.72f), RectangleShape) else Modifier),
+        content=content,
+    )
+}
+
+/** Flush-aligned Swiss text link without TextButton horizontal inset drift while keeping a 48dp touch height. */
+@Composable internal fun SwissInlineLink(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    color: androidx.compose.ui.graphics.Color = RoomColors.Muted,
+    enabled: Boolean = true,
+) {
+    Box(
+        modifier
+            .heightIn(min = 48.dp)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .padding(vertical = 12.dp),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Text(label, fontSize = 13.sp, lineHeight = 18.sp, color = color, fontWeight = FontWeight.Normal)
+    }
 }
 
 @Composable internal fun RoomCover(

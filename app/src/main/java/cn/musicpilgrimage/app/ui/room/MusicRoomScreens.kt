@@ -76,17 +76,23 @@ import kotlinx.coroutines.flow.first
     }
     val hits=remember(catalog,query){catalog.search(query)}
     Column(Modifier.fillMaxSize().testTag("room-search")) {
-        OutlinedTextField(query,{query=it},Modifier.fillMaxWidth().padding(horizontal=24.dp).focusRequester(requester).testTag("room-search-input"),
+        OutlinedTextField(query,{query=it},Modifier.fillMaxWidth().padding(horizontal=SwissTokens.ContentInset,vertical=6.dp).focusRequester(requester).testTag("room-search-input"),
             placeholder={Text("歌名、歌手或专辑")},leadingIcon={Icon(Icons.Outlined.Search,null)},
             trailingIcon={if(query.isNotEmpty())IconButton({query=""}){Icon(Icons.Outlined.Close,"清空搜索")}},
-            singleLine=true,shape=androidx.compose.ui.graphics.RectangleShape,keyboardOptions=KeyboardOptions(imeAction=ImeAction.Search),
+            singleLine=true,shape=SwissTokens.SharpShape,keyboardOptions=KeyboardOptions(imeAction=ImeAction.Search),
             keyboardActions=KeyboardActions(onSearch={keyboard?.hide()}),colors=OutlinedTextFieldDefaults.colors(focusedContainerColor=RoomColors.Paper,unfocusedContainerColor=RoomColors.Paper))
-        LazyColumn(Modifier.fillMaxSize().imePadding(),state=rememberLazyListState(),contentPadding=PaddingValues(24.dp,24.dp,24.dp,24.dp)) {
-            if(query.isNotBlank())item { Text("歌曲",fontSize=19.sp,fontWeight=FontWeight.Medium,color=RoomColors.Ink);Spacer(Modifier.height(12.dp)) }
-            if(query.isNotBlank()&&hits.isEmpty()) item { Text("没有找到相关歌曲，试试其他关键词。",color=RoomColors.Muted) }
+        LazyColumn(Modifier.fillMaxSize().imePadding(),state=rememberLazyListState(),contentPadding=PaddingValues(horizontal=SwissTokens.ContentInset,vertical=20.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+            if(query.isNotBlank())item {
+                Column {
+                    Text("歌曲",fontSize=20.sp,fontWeight=FontWeight.Medium,color=RoomColors.Ink)
+                    Spacer(Modifier.height(10.dp))
+                    HorizontalDivider(thickness=0.5.dp,color=RoomColors.Line)
+                    Spacer(Modifier.height(6.dp))
+                }
+            }
+            if(query.isNotBlank()&&hits.isEmpty()) item { Text("没有找到相关歌曲，试试其他关键词。",color=RoomColors.Muted,fontSize=14.sp) }
             items(hits,key={it.id}) { work ->
                 RoomWorkRow(work,catalog.releases.find{it.id==work.releaseId}?.title.orEmpty()) {keyboard?.hide();onWork(work)}
-                HorizontalDivider(color=RoomColors.Line)
             }
         }
     }

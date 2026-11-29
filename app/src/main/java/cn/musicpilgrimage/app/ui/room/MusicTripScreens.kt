@@ -60,31 +60,32 @@ import java.time.format.DateTimeFormatter
     val deleting=state.trips.find{it.id==deleteId}
     LazyColumn(
         Modifier.fillMaxSize().testTag("room-trips"),
-        contentPadding = PaddingValues(start = 22.dp, top = 16.dp, end = 22.dp, bottom = 36.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp),
+        contentPadding = PaddingValues(start = SwissTokens.ContentInset, top = 16.dp, end = SwissTokens.ContentInset, bottom = 40.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
         item {
             Row(
-                Modifier.fillMaxWidth().padding(bottom = 6.dp),
+                Modifier.fillMaxWidth().padding(bottom = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
                     "出发的日子",
                     Modifier.weight(1f),
-                    fontSize = 26.sp,
+                    fontSize = 28.sp,
+                    lineHeight = 36.sp,
                     fontWeight = FontWeight.SemiBold,
                     letterSpacing = (-0.4).sp,
                     color = RoomColors.Ink,
                 )
                 SwissButton(
                     onClick = { vm.dismissError(); create = true; revealedId = null },
-                    modifier = Modifier.heightIn(min = 38.dp),
+                    modifier = Modifier.heightIn(min = 40.dp),
                     enabled = !state.busy,
-                    shape = RoundedCornerShape(10.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = RoomColors.Red, contentColor = RoomColors.Paper),
-                    elevation = ButtonDefaults.buttonElevation(defaultElevation = 2.dp, pressedElevation = 0.dp),
-                    contentPadding = PaddingValues(horizontal = 13.dp, vertical = 8.dp),
+                    shape = TripPrimaryButtonShape,
+                    colors = tripPrimaryButtonColors(),
+                    elevation = tripPrimaryButtonElevation(),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
                 ) {
                     Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(15.dp))
                     Spacer(Modifier.width(4.dp))
@@ -133,41 +134,41 @@ import java.time.format.DateTimeFormatter
 
 private enum class TripRowPosition { Closed, Delete }
 
-internal val TripCardShape = RoundedCornerShape(16.dp)
-internal val TripStopCardShape = RoundedCornerShape(14.dp)
-internal val TripPrimaryButtonShape = RoundedCornerShape(12.dp)
-internal val TripControlShape = RoundedCornerShape(12.dp)
-internal val TripDaysBadgeShape = RoundedCornerShape(8.dp)
+internal val TripCardShape = SwissTokens.InteractiveCardShape
+internal val TripStopCardShape = SwissTokens.InteractiveCardShape
+internal val TripPrimaryButtonShape = SwissTokens.SharpShape
+internal val TripControlShape = SwissTokens.SharpShape
+internal val TripDaysBadgeShape = SwissTokens.SharpShape
 internal val TripPillShape = RoundedCornerShape(99.dp)
 
 internal val tripBoardFace = Brush.verticalGradient(
-    listOf(lerp(RoomColors.Paper, Color.White, .88f), lerp(RoomColors.Paper, AppArt.Sand, .12f))
+    listOf(RoomColors.Paper, lerp(RoomColors.Paper, AppArt.Base, 0.22f))
 )
 
 internal val tripCardBorder = Brush.verticalGradient(
-    listOf(Color.White.copy(alpha = .94f), RoomColors.Line.copy(alpha = .85f))
+    listOf(Color.White.copy(alpha = .90f), RoomColors.Line.copy(alpha = .85f))
 )
 
 @Composable internal fun tripPrimaryButtonColors() = ButtonDefaults.buttonColors(
-    containerColor = RoomColors.Red,
+    containerColor = RoomColors.Ink,
     contentColor = RoomColors.Paper,
 )
 
 @Composable internal fun tripPrimaryButtonElevation() = ButtonDefaults.buttonElevation(
-    defaultElevation = 2.dp,
+    defaultElevation = 0.dp,
     pressedElevation = 0.dp,
     disabledElevation = 0.dp,
 )
 
 @Composable internal fun tripTextFieldColors() = OutlinedTextFieldDefaults.colors(
-    focusedContainerColor = lerp(RoomColors.Paper, Color.White, .76f),
-    unfocusedContainerColor = lerp(RoomColors.Paper, Color.White, .62f),
-    disabledContainerColor = lerp(RoomColors.Paper, AppArt.Sand, .28f),
-    focusedBorderColor = RoomColors.Red.copy(alpha = .78f),
-    unfocusedBorderColor = RoomColors.Line.copy(alpha = .9f),
-    focusedLabelColor = RoomColors.Red,
+    focusedContainerColor = RoomColors.Paper,
+    unfocusedContainerColor = RoomColors.Paper,
+    disabledContainerColor = RoomColors.Subtle.copy(alpha = .6f),
+    focusedBorderColor = RoomColors.Ink,
+    unfocusedBorderColor = RoomColors.Line,
+    focusedLabelColor = RoomColors.Ink,
     unfocusedLabelColor = RoomColors.Muted,
-    cursorColor = RoomColors.Red,
+    cursorColor = RoomColors.Ink,
 )
 
 @Composable private fun TripSwipeRow(
@@ -258,14 +259,14 @@ internal val tripCardBorder = Brush.verticalGradient(
                         Box(
                             Modifier
                                 .clip(TripDaysBadgeShape)
-                                .background(RoomColors.Red.copy(alpha = 0.09f))
+                                .background(RoomColors.Subtle)
                                 .padding(horizontal = 9.dp, vertical = 4.dp),
                         ) {
                             Text(
                                 "${trip.days} 天",
                                 fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = RoomColors.Red,
+                                fontWeight = FontWeight.Medium,
+                                color = RoomColors.Ink,
                             )
                         }
                     }
@@ -310,32 +311,32 @@ internal val tripCardBorder = Brush.verticalGradient(
     val compact=trip==null&&choices.isEmpty()
     val dateFormat=remember{DateTimeFormatter.ofPattern("M月d日")}
     AppBottomSheet(visible=true,busy=state.busy,onDismissRequest=onClose,allowExpandDetent=!compact) { _,_ ->
-        Column(Modifier.fillMaxWidth().padding(start=20.dp,end=20.dp,bottom=20.dp,top=2.dp),
-            verticalArrangement=Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.fillMaxWidth().padding(start=SwissTokens.ContentInset,end=SwissTokens.ContentInset,bottom=24.dp,top=2.dp),
+            verticalArrangement=Arrangement.spacedBy(14.dp)) {
             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
                 IconButton(
                     onClick={if(trip==null)onClose() else {selected=null;vm.dismissError()}},
-                    modifier=Modifier.offset(x=(-10).dp),enabled=!state.busy,
+                    modifier=Modifier.offset(x=(-12).dp),enabled=!state.busy,
                 ) {
                     if(trip==null)Icon(Icons.Outlined.Close,"关闭加入行程",tint=RoomColors.Ink)
                     else Icon(Icons.AutoMirrored.Outlined.ArrowBack,"返回选择行程",tint=RoomColors.Ink)
                 }
-                Text(if(trip==null)"加入行程" else "选择日期",fontSize=21.sp,
+                Text(if(trip==null)"加入行程" else "选择日期",fontSize=20.sp,
                     fontWeight=FontWeight.SemiBold,color=RoomColors.Ink)
             }
             when {
                 compact -> Box(
                     Modifier.fillMaxWidth()
                         .clip(TripControlShape)
-                        .background(lerp(RoomColors.Paper, Color.White, 0.56f))
-                        .border(0.8.dp, RoomColors.Line.copy(alpha = 0.72f), TripControlShape)
+                        .background(RoomColors.Paper)
+                        .border(0.5.dp, RoomColors.Line, TripControlShape)
                         .padding(horizontal = 16.dp, vertical = 14.dp),
                 ) {
                     Text("新建行程后，为这个地点选择日期。",fontSize=14.sp,color=RoomColors.Muted)
                 }
                 trip==null -> {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Outlined.Place, contentDescription = null, modifier = Modifier.size(15.dp), tint = RoomColors.Red.copy(alpha = 0.78f))
+                        Icon(Icons.Outlined.Place, contentDescription = null, modifier = Modifier.size(15.dp), tint = RoomColors.Muted)
                         Text(place.regionalTitle(place.name),fontSize=14.sp,color=RoomColors.Muted)
                     }
                     LazyColumn(

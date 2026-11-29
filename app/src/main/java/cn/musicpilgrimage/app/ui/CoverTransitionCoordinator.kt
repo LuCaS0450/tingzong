@@ -43,9 +43,9 @@ import kotlin.time.TimeSource
 
 internal const val DEFAULT_COVER_WAIT_TIMEOUT_MS = 1200L
 internal const val DEFAULT_COVER_REVEAL_CONFIRM_TIMEOUT_MS = 250L
-// Swiss archive CSS uses a 360px layout with a 32px top inset, 56px header and 16px hero gap.
-internal fun archiveCoverTopPx(viewportWidth:Float):Float = viewportWidth * (104f / 360f)
-internal const val RELEASE_COVER_SIDE_INSET = 16f
+// Match status bar (~36dp) + 56dp header + 20dp editorial hero top spacing on a 360dp reference width.
+internal fun archiveCoverTopPx(viewportWidth:Float):Float = viewportWidth * (112f / 360f)
+internal const val RELEASE_COVER_SIDE_INSET = 24f
 
 private val RectVectorConverter: TwoWayConverter<Rect, AnimationVector4D> = TwoWayConverter(
     convertToVector = { AnimationVector4D(it.left, it.top, it.right, it.bottom) },

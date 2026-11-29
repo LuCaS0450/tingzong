@@ -46,7 +46,7 @@ import kotlinx.coroutines.launch
     Column(Modifier.fillMaxSize().testTag("performance-loading")) {
         RoomHeader("正在准备音乐", onBack = onBack, onSpace = {})
         Column(
-            modifier = Modifier.fillMaxWidth().weight(1f).padding(26.dp),
+            modifier = Modifier.fillMaxWidth().weight(1f).padding(SwissTokens.ContentInset),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -82,7 +82,7 @@ import kotlinx.coroutines.launch
 @Composable internal fun RoomPerformancePreparation(entry:PerformanceEntry,artwork:ReleaseArtwork?,onStart:()->Unit,onImport:(()->Unit)?=null,
     importing:Boolean=false,importProgress:Float=0f,importMessage:String?=null) {
     val song=entry.song
-    LazyColumn(Modifier.fillMaxSize().testTag("performance-preparation"),contentPadding=PaddingValues(20.dp),verticalArrangement=Arrangement.spacedBy(22.dp)) {
+    LazyColumn(Modifier.fillMaxSize().testTag("performance-preparation"),contentPadding=PaddingValues(SwissTokens.ContentInset),verticalArrangement=Arrangement.spacedBy(24.dp)) {
         item("song") {RoomPaper(Modifier.fillMaxWidth(),woodEdge=true) {
             Row(Modifier.padding(16.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(16.dp)) {
                 RoomCover(artwork,song.title,Modifier.size(112.dp))
@@ -150,7 +150,7 @@ import kotlinx.coroutines.launch
             recordProgress.animateTo(1f,tween(190,easing=AppNavEasing))
         }
     }
-    LazyColumn(Modifier.fillMaxSize().testTag("performance-result"),contentPadding=PaddingValues(26.dp,20.dp,26.dp,32.dp),verticalArrangement=Arrangement.spacedBy(22.dp)) {
+    LazyColumn(Modifier.fillMaxSize().testTag("performance-result"),contentPadding=PaddingValues(SwissTokens.ContentInset,20.dp,SwissTokens.ContentInset,36.dp),verticalArrangement=Arrangement.spacedBy(24.dp)) {
         item("title") {Column(verticalArrangement=Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)) {
                 SwissEyebrow(if(ui.newRecord&&!preview)"PERFORMANCE / NEW RECORD" else "PERFORMANCE / WELL PLAYED")

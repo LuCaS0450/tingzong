@@ -61,22 +61,23 @@ import org.json.JSONObject
             }
         }
         items(submissions){submission->
-            Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(8.dp)) {
-                val status=when(submission.optString("status")){
-                    "pending"->"等待审核"
-                    "approved"->"已采纳"
-                    "rejected"->"未采纳"
-                    else->"状态未更新"
+            RoomPaper(Modifier.fillMaxWidth()) {
+                Column(Modifier.fillMaxWidth().padding(18.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                    val status=when(submission.optString("status")){
+                        "pending"->"等待审核"
+                        "approved"->"已采纳"
+                        "rejected"->"未采纳"
+                        else->"状态未更新"
+                    }
+                    SwissEyebrow(status)
+                    Text(submission.optString("place_name"),fontSize=18.sp,fontWeight=FontWeight.Medium,color=RoomColors.Ink)
+                    val description=submission.optString("description")
+                    if(description.isNotBlank())Text(description,fontSize=14.sp,lineHeight=23.sp,color=RoomColors.Ink)
+                    submission.stringOrNull("review_note")?.takeIf{it.isNotBlank()}?.let {
+                        Text("审核说明",fontSize=12.sp,fontWeight=FontWeight.Medium,color=RoomColors.Muted)
+                        Text(it,fontSize=14.sp,lineHeight=23.sp,color=RoomColors.Muted)
+                    }
                 }
-                SwissEyebrow(status)
-                Text(submission.optString("place_name"),fontSize=20.sp,fontWeight=FontWeight.Medium,color=RoomColors.Ink)
-                val description=submission.optString("description")
-                if(description.isNotBlank())Text(description,fontSize=14.sp,lineHeight=23.sp,color=RoomColors.Ink)
-                submission.stringOrNull("review_note")?.takeIf{it.isNotBlank()}?.let {
-                    Text("审核说明",fontSize=12.sp,fontWeight=FontWeight.Medium,color=RoomColors.Muted)
-                    Text(it,fontSize=14.sp,lineHeight=23.sp,color=RoomColors.Muted)
-                }
-                HorizontalDivider(Modifier.padding(top=6.dp),color=RoomColors.Line)
             }
         }
     }

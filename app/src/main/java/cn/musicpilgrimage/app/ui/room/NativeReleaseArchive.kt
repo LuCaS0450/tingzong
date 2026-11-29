@@ -101,23 +101,33 @@ internal fun NativeReleaseArchive(
 
     RoomWall(Modifier.fillMaxSize().testTag("native-release-archive")) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
-            val unit = maxWidth / 360
-            val inset = unit * RELEASE_COVER_SIDE_INSET
+            val inset = SwissTokens.ContentInset
             val collapseAfter = with(LocalDensity.current) {
-                (if (model == null) 60.dp else (maxWidth - inset * 2) / ratio + 110.dp).roundToPx()
+                (if (model == null) 60.dp else (maxWidth - inset * 2) / ratio + 118.dp).roundToPx()
             }
-            val collapsed by remember(scroll,collapseAfter) { derivedStateOf { scroll.value >= collapseAfter } }
-            Column(Modifier.fillMaxSize()) {
-                Spacer(Modifier.height(unit * 32))
+            val collapsed by remember(scroll, collapseAfter) { derivedStateOf { scroll.value >= collapseAfter } }
+            val scrolled by remember(scroll) { derivedStateOf { scroll.value > 0 } }
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
+            ) {
                 RoomHeader(
                     if (collapsed) release.title else "发行档案",
                     onBack = onBack,
                     onSpace = {},
-                    modifier = Modifier.height(unit * 56).testTag("release-archive-header"),
+                    showDivider = scrolled,
+                    modifier = Modifier.testTag("release-archive-header"),
                 )
-                Column(Modifier.fillMaxSize().verticalScroll(scroll).testTag("release-archive-scroll")) {
+                Column(
+                    Modifier
+                        .fillMaxSize()
+                        .verticalScroll(scroll)
+                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
+                        .testTag("release-archive-scroll"),
+                ) {
                     if (model != null) {
-                        Spacer(Modifier.height(unit * 16))
+                        Spacer(Modifier.height(20.dp))
                         Box(Modifier.padding(horizontal = inset).fillMaxWidth().aspectRatio(ratio)) {
                             key(retry) {
                                 RoomCover(
@@ -165,16 +175,16 @@ internal fun NativeReleaseArchive(
                             ) { Text("重试封面", color = RoomColors.Ink) }
                         }
                     }
-                    Column(Modifier.fillMaxWidth().padding(horizontal = unit * 22).padding(top = 22.dp, bottom = 30.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(horizontal = inset).padding(top = 28.dp, bottom = 44.dp)) {
                         val year = art?.releaseYear?.toString().orEmpty()
                         SwissEyebrow(if (year.isBlank()) "RELEASE" else "RELEASE / $year")
                         Text(
                             release.title,
-                            Modifier.padding(top = 8.dp,bottom = 4.dp).testTag("release-archive-title"),
-                            fontSize = 28.sp, lineHeight = 37.sp, fontWeight = FontWeight.SemiBold, color = RoomColors.Ink,
+                            Modifier.padding(top = 8.dp, bottom = 6.dp).testTag("release-archive-title"),
+                            fontSize = 28.sp, lineHeight = 36.sp, fontWeight = FontWeight.SemiBold, color = RoomColors.Ink,
                         )
-                        Text("${release.artist} · 发行封面",fontSize = 12.sp,color = RoomColors.Muted)
-                        Spacer(Modifier.height(14.dp))
+                        Text("${release.artist} · 发行封面", fontSize = 13.sp, lineHeight = 19.sp, color = RoomColors.Muted)
+                        Spacer(Modifier.height(18.dp))
                         Row(Modifier.fillMaxWidth()) {
                             ArchiveFavoriteAction(favorite, onFavorite, Modifier.testTag("release-archive-favorite"))
                             ArchiveSearchAction(onSearch, Modifier.testTag("release-archive-search"))
@@ -187,19 +197,28 @@ internal fun NativeReleaseArchive(
                             }
                         }
                         ReleaseSectionTitle("收录作品", "WORKS")
+                        Spacer(Modifier.height(6.dp))
                         release.works.forEachIndexed { index, work ->
                             ReleaseArchiveRow(work.title, "${work.places.size} 处音乐地点", { onWork(work) }) {
                                 SwissEyebrow((index + 1).toString().padStart(2, '0'))
                             }
                         }
-                        if (release.works.isEmpty()) Text("这张发行从封面出发，收录了下方地点。",color = RoomColors.Muted,fontSize = 13.sp)
+                        if (release.works.isEmpty()) Text(
+                            "这张发行从封面出发，收录了下方地点。",
+                            Modifier.padding(top = 12.dp),
+                            color = RoomColors.Muted,
+                            fontSize = 14.sp,
+                            lineHeight = 22.sp,
+                        )
                         ReleaseSectionTitle("关联地点", "PLACES")
+                        Spacer(Modifier.height(6.dp))
                         places.forEach { place ->
                             ReleaseArchiveRow(place.name, place.location, { onPlace(place.id) }) {
-                                place.photo?.let { PlacePhotoThumbnail(place.id, it, Modifier.size(46.dp).coverShadow()) }
+                                place.photo?.let { PlacePhotoThumbnail(place.id, it, Modifier.size(48.dp).coverShadow()) }
                             }
                         }
-                        TextButton({ sources = true }) { Text("资料来源 ↗",color = RoomColors.Muted) }
+                        Spacer(Modifier.height(16.dp))
+                        SwissInlineLink("资料来源 ↗", { sources = true })
                     }
                 }
             }
@@ -211,26 +230,25 @@ internal fun NativeReleaseArchive(
 
 @Composable
 internal fun ReleaseSectionTitle(title: String, label: String) {
-    Row(Modifier.fillMaxWidth().padding(top = 24.dp,bottom = 10.dp),verticalAlignment = Alignment.CenterVertically) {
-        Text(title,Modifier.weight(1f),fontSize = 20.sp,color = RoomColors.Ink)
+    Row(Modifier.fillMaxWidth().padding(top = SwissTokens.GapSection, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, Modifier.weight(1f), fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.Medium, color = RoomColors.Ink)
         SwissEyebrow(label)
     }
-    HorizontalDivider(color = RoomColors.Line)
+    HorizontalDivider(thickness = 0.5.dp, color = RoomColors.Line)
 }
 
 @Composable
 internal fun ReleaseArchiveRow(title: String, detail: String, onClick: () -> Unit, leading: @Composable () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 64.dp).clickable(role = Role.Button,onClick = onClick).padding(vertical = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        Modifier.fillMaxWidth().heightIn(min = 66.dp).clickable(role = Role.Button, onClick = onClick).padding(vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         leading()
-        Column(Modifier.weight(1f),verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(title,fontSize = 15.sp,color = RoomColors.Ink,fontWeight = FontWeight.Medium)
-            if (detail.isNotBlank()) Text(detail,fontSize = 12.sp,color = RoomColors.Muted)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(title, fontSize = 16.sp, lineHeight = 22.sp, color = RoomColors.Ink, fontWeight = FontWeight.Medium)
+            if (detail.isNotBlank()) Text(detail, fontSize = 12.sp, lineHeight = 18.sp, color = RoomColors.Muted)
         }
-        Icon(Icons.Outlined.ChevronRight,null,Modifier.size(17.dp),tint = RoomColors.Muted)
+        Icon(Icons.Outlined.ChevronRight, null, Modifier.size(18.dp), tint = RoomColors.Muted)
     }
-    HorizontalDivider(color = RoomColors.Line)
 }

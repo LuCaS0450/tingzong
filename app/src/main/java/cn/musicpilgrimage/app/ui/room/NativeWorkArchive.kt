@@ -44,20 +44,34 @@ internal fun NativeWorkArchive(
 
     RoomWall(Modifier.fillMaxSize().testTag("native-work-archive")) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
-            val unit = maxWidth / 360
-            val inset = unit * RELEASE_COVER_SIDE_INSET
+            val inset = SwissTokens.ContentInset
             val ratio = (art?.aspectRatio ?: 1f).coerceIn(.35f, 3f)
-            val coverHeight = if (cover.isBlank()) 0.dp else unit * 16 + (maxWidth - inset * 2) / ratio
-            val threshold = with(LocalDensity.current) { (coverHeight + 105.dp).roundToPx() }
+            val coverHeight = if (cover.isBlank()) 0.dp else 20.dp + (maxWidth - inset * 2) / ratio
+            val threshold = with(LocalDensity.current) { (coverHeight + 114.dp).roundToPx() }
             val collapsed by remember(scroll, threshold) { derivedStateOf { scroll.value >= threshold } }
-            Column(Modifier.fillMaxSize()) {
-                Spacer(Modifier.height(unit * 32))
-                RoomHeader(if (collapsed) work.title else "作品档案", onBack = onBack, onSpace = {}, modifier = Modifier.height(unit * 56))
-                Column(Modifier.fillMaxSize().verticalScroll(scroll).testTag("work-archive-scroll")) {
+            val scrolled by remember(scroll) { derivedStateOf { scroll.value > 0 } }
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
+            ) {
+                RoomHeader(
+                    if (collapsed) work.title else "作品档案",
+                    onBack = onBack,
+                    onSpace = {},
+                    showDivider = scrolled,
+                )
+                Column(
+                    Modifier
+                        .fillMaxSize()
+                        .verticalScroll(scroll)
+                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
+                        .testTag("work-archive-scroll"),
+                ) {
                     if (cover.isNotBlank()) {
                         ArchiveImage(
                             "$entryId:work:${work.id}", cover, "作品发行封面",
-                            Modifier.padding(start = inset, top = unit * 16, end = inset)
+                            Modifier.padding(start = inset, top = 20.dp, end = inset)
                                 .fillMaxWidth().aspectRatio(ratio).testTag("work-archive-cover"),
                             fallback = art?.imageUrl, credit = art?.imageCredit?.replace(Regex("https?://\\S+"), "")?.trim(' ', '·'),
                             onSources = { sources = true },
@@ -65,26 +79,26 @@ internal fun NativeWorkArchive(
                             sleeve = true,
                         )
                     }
-                    Column(Modifier.fillMaxWidth().padding(horizontal = unit * 22).padding(top = 22.dp, bottom = 30.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(horizontal = inset).padding(top = 28.dp, bottom = 44.dp)) {
                         SwissEyebrow("WORK / MUSIC & PLACES")
                         Text(
-                            work.title, Modifier.padding(top = 8.dp, bottom = 4.dp).testTag("work-archive-title"),
-                            fontSize = 28.sp, lineHeight = 37.sp, fontWeight = FontWeight.SemiBold, color = RoomColors.Ink,
+                            work.title, Modifier.padding(top = 8.dp, bottom = 6.dp).testTag("work-archive-title"),
+                            fontSize = 28.sp, lineHeight = 36.sp, fontWeight = FontWeight.SemiBold, color = RoomColors.Ink,
                         )
                         val artistLine = listOf(work.artist, releaseTitle).filter(String::isNotBlank).joinToString(" · ")
-                        if (artistLine.isNotEmpty()) Text(artistLine, fontSize = 12.sp, color = RoomColors.Muted)
+                        if (artistLine.isNotEmpty()) Text(artistLine, fontSize = 13.sp, lineHeight = 19.sp, color = RoomColors.Muted)
                         if (reason.isNotBlank()) {
                             Column(
-                                Modifier.fillMaxWidth().padding(top = 18.dp).drawBehind {
+                                Modifier.fillMaxWidth().padding(top = 22.dp).drawBehind {
                                     drawRect(RoomColors.Red, size = Size(2.dp.toPx(), size.height))
-                                }.padding(start = 12.dp, top = 3.dp, bottom = 3.dp),
-                                verticalArrangement = Arrangement.spacedBy(5.dp),
+                                }.padding(start = 14.dp, top = 3.dp, bottom = 3.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
                             ) {
                                 SwissEyebrow("收录原因")
-                                Text(reason, fontSize = 14.sp, lineHeight = 22.sp, color = RoomColors.Ink)
+                                Text(reason, fontSize = 14.sp, lineHeight = 23.sp, color = RoomColors.Ink)
                             }
                         }
-                        Spacer(Modifier.height(14.dp))
+                        Spacer(Modifier.height(18.dp))
                         Row(Modifier.fillMaxWidth()) {
                             ArchiveFavoriteAction(favorite, onFavorite, Modifier.testTag("work-archive-favorite"))
                             ArchiveSearchAction(onSearch, Modifier.testTag("work-archive-search"))
@@ -93,12 +107,14 @@ internal fun NativeWorkArchive(
                             }
                         }
                         ReleaseSectionTitle("关联地点", "PLACES")
+                        Spacer(Modifier.height(6.dp))
                         places.forEach { place ->
                             ReleaseArchiveRow(place.name, place.relations, { onPlace(place.id) }) {
-                                place.photo?.let { PlacePhotoThumbnail(place.id, it, Modifier.size(46.dp).coverShadow()) }
+                                place.photo?.let { PlacePhotoThumbnail(place.id, it, Modifier.size(48.dp).coverShadow()) }
                             }
                         }
-                        SwissTextButton({ sources = true }) { Text("资料来源 ↗", color = RoomColors.Muted) }
+                        Spacer(Modifier.height(16.dp))
+                        SwissInlineLink("资料来源 ↗", { sources = true })
                     }
                 }
             }

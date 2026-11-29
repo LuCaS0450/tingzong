@@ -4,9 +4,13 @@ import android.content.Context
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -131,9 +135,11 @@ internal fun Scene.archiveMediaLabel():String=when(referenceKind) {
 @Composable internal fun SwissArtworkSources(art:ReleaseArtwork?,title:String,links:List<MusicPlaceLink> = emptyList(),onClose:()->Unit) {
     val context=LocalContext.current
     AppMotionDialog(onClose,properties=androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth=false)) {
+        val listState = rememberLazyListState()
+        val scrolled by remember(listState) { derivedStateOf { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0 } }
         RoomWall(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {Column {
-            RoomHeader("资料来源",onBack=onClose,onSpace={})
-            LazyColumn(Modifier.fillMaxSize(),contentPadding=PaddingValues(25.dp),verticalArrangement=Arrangement.spacedBy(16.dp)) {
+            RoomHeader("资料来源",onBack=onClose,onSpace={},showDivider=scrolled)
+            LazyColumn(Modifier.fillMaxSize(),state=listState,contentPadding=PaddingValues(SwissTokens.ContentInset),verticalArrangement=Arrangement.spacedBy(20.dp)) {
                 item { Text(title,fontSize=25.sp,lineHeight=34.sp,color=RoomColors.Ink) }
                 if(art!=null)item {
                     Column(verticalArrangement=Arrangement.spacedBy(6.dp)) {

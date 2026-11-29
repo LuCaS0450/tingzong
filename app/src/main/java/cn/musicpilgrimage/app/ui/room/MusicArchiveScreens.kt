@@ -40,20 +40,35 @@ import cn.musicpilgrimage.app.ui.PrivatePhoto
 import kotlinx.coroutines.delay
 
 @Composable internal fun RoomDrawerFrame(modifier:Modifier=Modifier,content:@Composable BoxScope.()->Unit) {
-    Box(modifier.padding(horizontal=24.dp,vertical=8.dp),content=content)
+    Box(modifier.padding(horizontal=SwissTokens.ContentInset,vertical=8.dp),content=content)
 }
 
 @Composable private fun ArchiveTabs(selected:String,entries:List<Pair<String,String>>,onSelect:(String)->Unit) {
-    Row(Modifier.fillMaxWidth().padding(horizontal=24.dp),horizontalArrangement=Arrangement.spacedBy(12.dp)) {
-        entries.forEach{(id,title)->
-            val active=id==selected
-            Column(horizontalAlignment=Alignment.CenterHorizontally) {
-                SwissTextButton({onSelect(id)},Modifier.heightIn(min=44.dp).testTag("archive-tab-$id").semantics{this.selected=active}) {
-                    Text(title,color=if(active)RoomColors.Ink else RoomColors.Muted,fontSize=14.sp)
+    Column(Modifier.fillMaxWidth().padding(horizontal=SwissTokens.ContentInset)) {
+        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(24.dp)) {
+            entries.forEach{(id,title)->
+                val active=id==selected
+                Column(
+                    Modifier
+                        .heightIn(min = 44.dp)
+                        .testTag("archive-tab-$id")
+                        .semantics { this.selected = active }
+                        .clickable(role = Role.Tab) { onSelect(id) }
+                        .padding(top = 10.dp),
+                    horizontalAlignment = Alignment.Start,
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        title,
+                        color = if(active) RoomColors.Ink else RoomColors.Muted,
+                        fontSize = 14.sp,
+                        fontWeight = if(active) FontWeight.Medium else FontWeight.Normal,
+                    )
+                    Box(Modifier.width(24.dp).height(2.dp).background(if(active) RoomColors.Red else Color.Transparent))
                 }
-                Box(Modifier.width(22.dp).height(2.dp).background(if(active)RoomColors.Red else Color.Transparent))
             }
         }
+        HorizontalDivider(thickness = 0.5.dp, color = RoomColors.Line)
     }
 }
 
@@ -82,20 +97,22 @@ import kotlinx.coroutines.delay
     val motion=LocalPhysicalMotion.current
     Column(Modifier.fillMaxSize().testTag("room-music-favorites")) {
         if (ids.isNotEmpty()) Text(
-            "${ids.size} 项收藏", Modifier.padding(start = 31.dp, end = 31.dp, bottom = 6.dp),
-            fontSize = 13.sp, color = RoomColors.Muted,
+            "${ids.size} 项收藏",
+            Modifier.padding(start = SwissTokens.ContentInset, end = SwissTokens.ContentInset, top = 16.dp, bottom = 4.dp),
+            fontSize = 12.sp,
+            color = RoomColors.Muted,
         )
         RoomDrawerFrame(Modifier.weight(1f)) {
-            LazyColumn(Modifier.fillMaxSize().testTag("archive-music-list"),contentPadding=PaddingValues(7.dp,12.dp,7.dp,88.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
-                if(ids.isEmpty())item(key="empty"){Column(Modifier.padding(vertical=18.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){Text(if(release)"还没有收藏专辑"else "还没有收藏歌曲",color=RoomColors.Ink);SwissOutlinedButton(onDiscover,shape=androidx.compose.ui.graphics.RectangleShape){Text("浏览唱片架")}}}
+            LazyColumn(Modifier.fillMaxSize().testTag("archive-music-list"),contentPadding=PaddingValues(top=10.dp,bottom=88.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
+                if(ids.isEmpty())item(key="empty"){Column(Modifier.padding(vertical=24.dp),verticalArrangement=Arrangement.spacedBy(14.dp)){Text(if(release)"还没有收藏专辑"else "还没有收藏歌曲",fontSize=15.sp,color=RoomColors.Ink);SwissOutlinedButton(onDiscover,shape=SwissTokens.SharpShape){Text("浏览唱片架")}}}
                 items(ids,key={"$kind:$it"}) { id->
                     val work=if(release)null else catalog.works.find{it.id==id}
                     val album=if(release)catalog.releases.find{it.id==id} else catalog.releases.find{it.id==work?.releaseId}
                     RoomPaper(Modifier.fillMaxWidth().animateItem(fadeInSpec=tween(if(motion)140 else 0),placementSpec=tween(if(motion)180 else 0),fadeOutSpec=tween(if(motion)110 else 0)).testTag("archive-card-$id")) {
                         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
-                            Row(Modifier.weight(1f).clickable(role=Role.Button){if(release&&album!=null)onRelease(album)else if(work!=null)onWork(work)}.padding(start=11.dp,top=13.dp,bottom=13.dp),horizontalArrangement=Arrangement.spacedBy(12.dp),verticalAlignment=Alignment.CenterVertically) {
-                                if(work!=null)RoomWorkCover(work,Modifier.size(62.dp))
-                                else RoomCover(album?.artwork,album?.title.orEmpty(),Modifier.size(62.dp))
+                            Row(Modifier.weight(1f).clickable(role=Role.Button){if(release&&album!=null)onRelease(album)else if(work!=null)onWork(work)}.padding(start=14.dp,top=14.dp,bottom=14.dp),horizontalArrangement=Arrangement.spacedBy(14.dp),verticalAlignment=Alignment.CenterVertically) {
+                                if(work!=null)RoomWorkCover(work,Modifier.size(60.dp))
+                                else RoomCover(album?.artwork,album?.title.orEmpty(),Modifier.size(60.dp))
                                 Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(5.dp)) {
                                     Text(if(release)album?.title?:"作品暂未收录" else work?.title?:"作品暂未收录",fontSize=16.sp,fontWeight=FontWeight.Medium,color=RoomColors.Ink,maxLines=1,overflow=TextOverflow.Ellipsis)
                                     Text(if(release)album?.artist.orEmpty() else work?.artist.orEmpty(),fontSize=12.sp,color=RoomColors.Muted,maxLines=1,overflow=TextOverflow.Ellipsis)
@@ -117,8 +134,8 @@ import kotlinx.coroutines.delay
 ) {
     val context=LocalContext.current
     RoomDrawerFrame(Modifier.fillMaxSize().testTag("room-place-favorites")) {
-        LazyColumn(Modifier.fillMaxSize(),contentPadding=PaddingValues(7.dp,12.dp,7.dp,88.dp),
-            verticalArrangement=Arrangement.spacedBy(11.dp)) {
+        LazyColumn(Modifier.fillMaxSize(),contentPadding=PaddingValues(top=14.dp,bottom=88.dp),
+            verticalArrangement=Arrangement.spacedBy(12.dp)) {
             if(archive.owner==null)item {ArchiveLogin("地点收藏",onLogin)}
             else {
                 item {Text("${archive.places.size} 个收藏地点",fontSize=12.sp,color=RoomColors.Muted)}
@@ -170,8 +187,8 @@ import kotlinx.coroutines.delay
             if(tab!="visits")records(if(tab=="messages")"message" else "recreation")
             else RoomDrawerFrame(Modifier.weight(1f)) {
                 val grouped=archive.visits.groupBy{it.location}.entries.sortedByDescending{(_,rows)->rows.maxOf{visitDate(it)}}
-                LazyColumn(Modifier.fillMaxSize(),state=visitScroll,contentPadding=PaddingValues(7.dp,12.dp,7.dp,88.dp),
-                    verticalArrangement=Arrangement.spacedBy(11.dp)) {
+                LazyColumn(Modifier.fillMaxSize(),state=visitScroll,contentPadding=PaddingValues(top=14.dp,bottom=88.dp),
+                    verticalArrangement=Arrangement.spacedBy(12.dp)) {
                     item {Text("${grouped.size} 个到访地点",fontSize=12.sp,color=RoomColors.Muted)}
                     archiveStatus(archive,onReload)
                     if(grouped.isEmpty()&&!archive.loading&&archive.error==null)item {

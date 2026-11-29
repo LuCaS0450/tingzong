@@ -815,10 +815,10 @@ private fun AppBottomSheetHost(
                 }
                 .offset { IntOffset(0, currentOffsetPx.roundToInt()) }
                 .nestedScroll(sheetNestedScroll),
-            shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp),
-            color = lerp(RoomColors.Paper, Color.White, 0.45f),
-            border = BorderStroke(0.8.dp, Color.White.copy(alpha = 0.82f)),
-            shadowElevation = 14.dp,
+            shape = cn.musicpilgrimage.app.ui.room.SwissTokens.SheetTopShape,
+            color = RoomColors.Paper,
+            border = BorderStroke(0.5.dp, RoomColors.Line.copy(alpha = 0.72f)),
+            shadowElevation = 12.dp,
         ) {
             Column(
                 modifier = Modifier
@@ -914,7 +914,7 @@ internal fun AppCenterConfirmDialog(
                         if (dismissOnClickOutside) onDismissRequest()
                     }
                 }
-                .padding(horizontal = 28.dp),
+                .padding(horizontal = 24.dp),
             contentAlignment = Alignment.Center,
         ) {
             Surface(
@@ -928,12 +928,12 @@ internal fun AppCenterConfirmDialog(
                         alpha = progress
                     }
                     .pointerInput(Unit) { detectTapGestures { } },
-                shape = RoundedCornerShape(18.dp),
-                color = lerp(RoomColors.Paper, Color.White, 0.72f),
-                border = BorderStroke(0.8.dp, RoomColors.Line.copy(alpha = 0.75f)),
+                shape = cn.musicpilgrimage.app.ui.room.SwissTokens.DialogShape,
+                color = RoomColors.Paper,
+                border = BorderStroke(0.5.dp, RoomColors.Line.copy(alpha = 0.85f)),
                 shadowElevation = 12.dp,
             ) {
-                Box(Modifier.padding(22.dp)) {
+                Box(Modifier.padding(24.dp)) {
                     content()
                 }
             }
@@ -968,23 +968,22 @@ internal fun AppConfirmation(
                 Box(
                     Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(RoomColors.Red.copy(alpha = 0.08f))
-                        .border(0.8.dp, RoomColors.Red.copy(alpha = 0.22f), RoundedCornerShape(10.dp))
+                        .background(RoomColors.Red.copy(alpha = 0.07f))
+                        .border(0.5.dp, RoomColors.Red.copy(alpha = 0.25f))
                         .padding(horizontal = 12.dp, vertical = 9.dp),
                 ) {
                     Text(it, fontSize = 13.sp, color = MaterialTheme.colorScheme.error)
                 }
             }
             Row(
-                Modifier.fillMaxWidth().padding(top = 4.dp),
+                Modifier.fillMaxWidth().padding(top = 6.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 SwissTextButton(
                     onDismiss,
                     enabled = !busy,
-                    shape = RoundedCornerShape(10.dp),
+                    shape = cn.musicpilgrimage.app.ui.room.SwissTokens.SharpShape,
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
                 ) {
                     Text(cancelLabel, color = RoomColors.Muted)
@@ -992,12 +991,12 @@ internal fun AppConfirmation(
                 SwissButton(
                     onConfirm,
                     enabled = confirmEnabled && !busy,
-                    shape = RoundedCornerShape(10.dp),
+                    shape = cn.musicpilgrimage.app.ui.room.SwissTokens.SharpShape,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = if (destructive) RoomColors.Red else RoomColors.Ink,
                         contentColor = RoomColors.Paper,
                     ),
-                    elevation = ButtonDefaults.buttonElevation(defaultElevation = 2.dp, pressedElevation = 0.dp),
+                    elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp),
                     contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
                 ) { Text(confirmLabel, fontWeight = FontWeight.Medium) }
             }
@@ -1052,7 +1051,7 @@ internal fun AppSavedConfirmNotice(
     ) {
         Surface(
             color = RoomColors.Navy,
-            shape = RoundedCornerShape(6.dp),
+            shape = cn.musicpilgrimage.app.ui.room.SwissTokens.SharpShape,
             shadowElevation = 2.dp,
         ) {
             Row(

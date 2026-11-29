@@ -106,7 +106,7 @@ internal fun WorldHudOverlay(
                         .padding(
                             start = SwissWallStartInset + MiniGlobeSize + 12.dp,
                             top = WorldMapTopInset,
-                            end = SwissWallEndInset,
+                            end = SwissTokens.ContentInset,
                         ),
                 )
             }

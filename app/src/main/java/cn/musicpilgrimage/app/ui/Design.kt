@@ -45,9 +45,9 @@ internal val Line=AppArt.Line
 @Composable fun PilgrimageTheme(content:@Composable ()->Unit) {
  PhysicalMotionProvider {
  MaterialTheme(colorScheme=lightColorScheme(primary=Acid,onPrimary=Color.White,primaryContainer=Panel,onPrimaryContainer=Ink,
-  secondary=AppArt.Red,secondaryContainer=Panel,onSecondaryContainer=Ink,tertiary=Ink,tertiaryContainer=Panel,onTertiaryContainer=Ink,
-  background=Panel,surface=Panel,onSurface=Ink,onBackground=Ink,surfaceVariant=Panel,
-  surfaceContainer=Panel,surfaceContainerHigh=Panel,surfaceContainerHighest=Panel,surfaceContainerLow=Panel,surfaceContainerLowest=Panel,
+  secondary=AppArt.Red,secondaryContainer=AppArt.Subtle,onSecondaryContainer=Ink,tertiary=Ink,tertiaryContainer=Panel,onTertiaryContainer=Ink,
+  background=AppArt.Base,surface=AppArt.Base,onSurface=Ink,onBackground=Ink,surfaceVariant=AppArt.Subtle,
+  surfaceContainer=Panel,surfaceContainerHigh=Panel,surfaceContainerHighest=Panel,surfaceContainerLow=AppArt.Base,surfaceContainerLowest=AppArt.Base,
   onSurfaceVariant=Muted,outline=Line,outlineVariant=Line,error=Color(0xFF932119),surfaceTint=Color.Transparent),
   shapes=Shapes(RoundedCornerShape(0.dp),RoundedCornerShape(0.dp),RoundedCornerShape(0.dp),RoundedCornerShape(0.dp),RoundedCornerShape(0.dp)),
   typography=physicalTypography().let { t -> t.copy(
@@ -64,7 +64,7 @@ internal val Line=AppArt.Line
 @Composable internal fun PageTitle(title:String,subtitle:String?=null,action:(@Composable ()->Unit)?=null) {
  val space=LocalRoomSpaceAction.current
  val spaceOrigin=LocalRoomSpaceOrigin.current
- Column(Modifier.fillMaxWidth().padding(horizontal=20.dp,vertical=12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+ Column(Modifier.fillMaxWidth().padding(horizontal=24.dp,vertical=12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
   Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
    Text("听踪 / MUSIC ATLAS",Modifier.weight(1f),color=Acid,style=MaterialTheme.typography.labelMedium)
   }
@@ -163,8 +163,8 @@ internal val Line=AppArt.Line
 }
 
 @Composable internal fun Button(onClick:()->Unit,modifier:Modifier=Modifier,enabled:Boolean=true,content:@Composable RowScope.()->Unit) {
- androidx.compose.material3.Button(onClick,modifier,enabled=enabled,shape=RoundedCornerShape(5.dp),content=content)
+ androidx.compose.material3.Button(onClick,modifier,enabled=enabled,shape=androidx.compose.ui.graphics.RectangleShape,content=content)
 }
 @Composable internal fun OutlinedButton(onClick:()->Unit,modifier:Modifier=Modifier,enabled:Boolean=true,content:@Composable RowScope.()->Unit) {
- androidx.compose.material3.OutlinedButton(onClick,modifier,enabled=enabled,shape=RoundedCornerShape(5.dp),content=content)
+ androidx.compose.material3.OutlinedButton(onClick,modifier,enabled=enabled,shape=androidx.compose.ui.graphics.RectangleShape,content=content)
 }

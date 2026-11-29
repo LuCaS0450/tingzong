@@ -67,7 +67,7 @@ internal fun NativePlaceArchive(
         } else {
             val ratio = photo.width.toFloat().div(photo.height.coerceAtLeast(1)).coerceIn(.35f, 3f)
             Box(
-                Modifier.fillMaxWidth().padding(start = 25.dp, top = 18.dp, end = 25.dp),
+                Modifier.fillMaxWidth().padding(start = SwissTokens.ContentInset, top = 20.dp, end = SwissTokens.ContentInset),
                 contentAlignment = Alignment.Center,
             ) {
                 Box(
@@ -86,14 +86,14 @@ internal fun NativePlaceArchive(
                 }
             }
         }
-        Column(Modifier.fillMaxWidth().padding(horizontal = 25.dp).padding(top = 20.dp, bottom = 10.dp)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = SwissTokens.ContentInset).padding(top = 28.dp, bottom = 14.dp)) {
             val location = archive.optString("headerLocation")
             if (location.isNotBlank()) SwissEyebrow(location)
             Text(
-                name, Modifier.padding(top = 7.dp, bottom = 5.dp).testTag("place-archive-title"),
-                fontSize = 28.sp, lineHeight = 36.sp, fontWeight = FontWeight.Medium, color = RoomColors.Ink,
+                name, Modifier.padding(top = 8.dp, bottom = 6.dp).testTag("place-archive-title"),
+                fontSize = 28.sp, lineHeight = 36.sp, fontWeight = FontWeight.SemiBold, color = RoomColors.Ink,
             )
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(18.dp))
             Row(Modifier.fillMaxWidth()) {
                 ArchiveFavoriteAction(favorite, onFavorite, Modifier.testTag("place-archive-favorite"), enabled = !favoriteBusy)
                 ArchiveIconAction("加入行程", onAdd, Modifier.testTag("place-archive-add-trip")) {
@@ -108,13 +108,19 @@ internal fun NativePlaceArchive(
             if (groups != null) for (groupIndex in 0 until groups.length()) {
                 val group = groups.getJSONObject(groupIndex)
                 val rows = group.getJSONArray("rows")
-                if (groupIndex > 0) HorizontalDivider(color = RoomColors.Line)
-                Text(group.optString("label"), Modifier.padding(top = 12.dp, bottom = 5.dp),
-                    fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = RoomColors.Red)
+                if (groupIndex > 0) HorizontalDivider(Modifier.padding(top = 12.dp), thickness = 0.5.dp, color = RoomColors.Line)
+                Text(
+                    group.optString("label"),
+                    Modifier.padding(top = if (groupIndex == 0) 16.dp else 18.dp, bottom = 8.dp),
+                    fontSize = 11.sp,
+                    letterSpacing = 1.2.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = RoomColors.Red,
+                )
                 for (rowIndex in 0 until rows.length()) {
                     val row = rows.getJSONObject(rowIndex)
                     val target = targets[row.optString("actionId")]
-                    Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(14.dp),
                         verticalAlignment = Alignment.CenterVertically) {
                         val work = row.optString("work")
                         val media = row.optJSONObject("media")
@@ -139,10 +145,10 @@ internal fun NativePlaceArchive(
                                 .then(if (target != null) Modifier.clickable(role = Role.Button) { onConnection(target) } else Modifier),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Column(Modifier.weight(1f).padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                Text(work, fontSize = 15.sp, fontWeight = FontWeight.Medium, color = RoomColors.Ink)
-                                Text(row.optString("artist"), fontSize = 12.sp, color = RoomColors.Muted)
-                                if (media?.optBoolean("showLabel") == true) Text(media.optString("label"), fontSize = 12.sp, color = RoomColors.Muted)
+                            Column(Modifier.weight(1f).padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(work, fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium, color = RoomColors.Ink)
+                                Text(row.optString("artist"), fontSize = 12.sp, lineHeight = 18.sp, color = RoomColors.Muted)
+                                if (media?.optBoolean("showLabel") == true) Text(media.optString("label"), fontSize = 12.sp, lineHeight = 18.sp, color = RoomColors.Muted)
                             }
                             if (target != null) Icon(Icons.Outlined.ChevronRight, null, Modifier.size(18.dp), tint = RoomColors.Muted)
                         }

@@ -62,7 +62,7 @@ import cn.musicpilgrimage.app.ui.AppBottomSheet
         allowExpandDetent=animated,
     ) { _, _ ->
         Column(
-            Modifier.fillMaxWidth().padding(start=20.dp,end=20.dp,bottom=20.dp,top=2.dp),
+            Modifier.fillMaxWidth().padding(start = SwissTokens.ContentInset, end = SwissTokens.ContentInset, bottom = 24.dp, top = 2.dp),
             verticalArrangement=Arrangement.spacedBy(12.dp)
         ) {
             Text(
@@ -231,12 +231,12 @@ internal fun searchTripDestinations(options:List<MusicTripCity>,query:String,cat
                     Modifier.fillMaxWidth()
                         .clip(TripControlShape)
                         .background(
-                            if (checked) RoomColors.Red.copy(alpha = 0.08f)
-                            else lerp(RoomColors.Paper, Color.White, 0.72f)
+                            if (checked) RoomColors.Subtle
+                            else RoomColors.Paper
                         )
                         .border(
-                            0.8.dp,
-                            if (checked) RoomColors.Red.copy(alpha = 0.34f) else RoomColors.Line.copy(alpha = 0.78f),
+                            0.75.dp,
+                            if (checked) RoomColors.Ink else RoomColors.Line,
                             TripControlShape,
                         )
                         .toggleable(checked,enabled=enabled,role=Role.Checkbox) {
@@ -250,7 +250,7 @@ internal fun searchTripDestinations(options:List<MusicTripCity>,query:String,cat
                         onCheckedChange = null,
                         enabled = enabled,
                         colors = CheckboxDefaults.colors(
-                            checkedColor = RoomColors.Red,
+                            checkedColor = RoomColors.Ink,
                             checkmarkColor = RoomColors.Paper,
                         ),
                         modifier = Modifier.size(48.dp),
@@ -269,9 +269,9 @@ internal fun searchTripDestinations(options:List<MusicTripCity>,query:String,cat
                 SwissTextButton(
                     onClick = { manual = !manual },
                     enabled = !busy && (manual || selected.size < MusicTrip.MAX_DESTINATIONS),
-                    shape = RoundedCornerShape(10.dp),
-                    colors = ButtonDefaults.textButtonColors(contentColor = RoomColors.Red),
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                    shape = SwissTokens.SharpShape,
+                    colors = ButtonDefaults.textButtonColors(contentColor = RoomColors.Ink),
+                    contentPadding = PaddingValues(horizontal = 0.dp, vertical = 6.dp),
                 ) {
                     if (!manual) {
                         Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -504,7 +504,7 @@ internal fun searchTripDestinations(options:List<MusicTripCity>,query:String,cat
                                     Text("已安排", fontSize = 11.sp, color = RoomColors.Muted)
                                 }
                             } else {
-                                Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp), tint = RoomColors.Red)
+                                Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp), tint = RoomColors.Ink)
                             }
                         }
                     }
@@ -513,18 +513,11 @@ internal fun searchTripDestinations(options:List<MusicTripCity>,query:String,cat
         }
         Box(
             Modifier.fillMaxWidth()
-                .shadow(
-                    elevation = 2.dp,
-                    shape = TripControlShape,
-                    ambientColor = RoomColors.Ink.copy(alpha = 0.06f),
-                    spotColor = RoomColors.Ink.copy(alpha = 0.10f),
-                    clip = false,
-                )
                 .clip(TripControlShape)
-                .background(tripBoardFace)
-                .border(0.8.dp, tripCardBorder, TripControlShape)
+                .background(RoomColors.Paper)
+                .border(0.5.dp, RoomColors.Line, TripControlShape)
                 .clickable(enabled = !state.busy, role = Role.Button, onClick = onCustom)
-                .padding(horizontal = 15.dp, vertical = 14.dp),
+                .padding(horizontal = 16.dp, vertical = 14.dp),
         ) {
             Row(
                 Modifier.fillMaxWidth(),
@@ -533,11 +526,10 @@ internal fun searchTripDestinations(options:List<MusicTripCity>,query:String,cat
             ) {
                 Box(
                     Modifier.size(32.dp)
-                        .clip(RoundedCornerShape(9.dp))
-                        .background(RoomColors.Red.copy(alpha = 0.09f)),
+                        .background(RoomColors.Subtle),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp), tint = RoomColors.Red)
+                    Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp), tint = RoomColors.Ink)
                 }
                 Text("手动添加活动", Modifier.weight(1f), fontSize = 15.sp, fontWeight = FontWeight.Medium, color = RoomColors.Ink)
                 Icon(
@@ -553,7 +545,7 @@ internal fun searchTripDestinations(options:List<MusicTripCity>,query:String,cat
             onClick = onClose,
             modifier = Modifier.align(Alignment.End),
             enabled = !state.busy,
-            shape = RoundedCornerShape(10.dp),
+            shape = SwissTokens.SharpShape,
         ) { Text("完成", color = RoomColors.Muted) }
     }
 }

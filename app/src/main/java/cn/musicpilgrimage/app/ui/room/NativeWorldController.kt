@@ -638,7 +638,7 @@ internal class NativeWorldController(
     private fun positionMapCredits() {
         // The SDK wordmark and attribution icon are both 21dp tall.
         val ornamentSize = 21f
-        val end = SwissWallEndInset.value * density
+        val end = SwissTokens.ContentInset.value * density
         val bottom = if (summaryOpen && summaryHeight > 0) summaryHeight + 8 * density
             else WorldMapBottomInset.value * density
         mapView.logo.updateSettings {

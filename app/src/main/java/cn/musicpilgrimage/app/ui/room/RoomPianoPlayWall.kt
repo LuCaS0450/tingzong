@@ -213,7 +213,7 @@ internal fun RoomBauhausPianoWall(
     Column(
         Modifier
             .fillMaxSize()
-            .padding(start = 15.dp, top = 2.dp, end = 15.dp, bottom = 14.dp)
+            .padding(start = SwissTokens.ObjectRailInset, top = 2.dp, end = SwissTokens.ObjectRailInset, bottom = 14.dp)
     ) {
         AnimatedVisibility(
             visible = filterExpanded || hasActiveFilter,
