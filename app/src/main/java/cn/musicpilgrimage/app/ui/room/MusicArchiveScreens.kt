@@ -96,18 +96,12 @@ import kotlinx.coroutines.delay
     val ids=if(release)favorites.releases else favorites.songs
     val motion=LocalPhysicalMotion.current
     Column(Modifier.fillMaxSize().testTag("room-music-favorites")) {
-        if (ids.isNotEmpty()) Text(
-            "${ids.size} 项收藏",
-            Modifier.padding(start = SwissTokens.ContentInset, end = SwissTokens.ContentInset, top = 16.dp, bottom = 4.dp),
-            fontSize = 12.sp,
-            color = RoomColors.Muted,
-        )
         RoomDrawerFrame(Modifier.weight(1f)) {
-            LazyColumn(Modifier.fillMaxSize().testTag("archive-music-list"),contentPadding=PaddingValues(top=10.dp,bottom=88.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
+            LazyColumn(Modifier.fillMaxSize().testTag("archive-music-list"),contentPadding=PaddingValues(top=12.dp,bottom=88.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
                 if(ids.isEmpty())item(key="empty"){Column(Modifier.padding(vertical=24.dp),verticalArrangement=Arrangement.spacedBy(14.dp)){Text(if(release)"还没有收藏专辑"else "还没有收藏歌曲",fontSize=15.sp,color=RoomColors.Ink);SwissOutlinedButton(onDiscover,shape=SwissTokens.SharpShape){Text("浏览唱片架")}}}
                 items(ids,key={"$kind:$it"}) { id->
                     val work=if(release)null else catalog.works.find{it.id==id}
-                    val album=if(release)catalog.releases.find{it.id==id} else catalog.releases.find{it.id==work?.releaseId}
+                    val album=if(release)catalog.releases.find{it.id==id} else null
                     RoomPaper(Modifier.fillMaxWidth().animateItem(fadeInSpec=tween(if(motion)140 else 0),placementSpec=tween(if(motion)180 else 0),fadeOutSpec=tween(if(motion)110 else 0)).testTag("archive-card-$id")) {
                         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
                             Row(Modifier.weight(1f).clickable(role=Role.Button){if(release&&album!=null)onRelease(album)else if(work!=null)onWork(work)}.padding(start=14.dp,top=14.dp,bottom=14.dp),horizontalArrangement=Arrangement.spacedBy(14.dp),verticalAlignment=Alignment.CenterVertically) {
@@ -116,7 +110,6 @@ import kotlinx.coroutines.delay
                                 Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(5.dp)) {
                                     Text(if(release)album?.title?:"作品暂未收录" else work?.title?:"作品暂未收录",fontSize=16.sp,fontWeight=FontWeight.Medium,color=RoomColors.Ink,maxLines=1,overflow=TextOverflow.Ellipsis)
                                     Text(if(release)album?.artist.orEmpty() else work?.artist.orEmpty(),fontSize=12.sp,color=RoomColors.Muted,maxLines=1,overflow=TextOverflow.Ellipsis)
-                                    if(!release)Text(album?.title.orEmpty(),fontSize=11.sp,color=RoomColors.Muted,maxLines=1,overflow=TextOverflow.Ellipsis)
                                 }
                             }
                             IconButton({onRemove(id,release)},Modifier.testTag("archive-remove-$id")){Icon(Icons.Outlined.Favorite,"取消${if(release)"专辑" else "歌曲"}收藏",tint=RoomColors.Red,modifier=Modifier.size(20.dp))}
@@ -134,11 +127,10 @@ import kotlinx.coroutines.delay
 ) {
     val context=LocalContext.current
     RoomDrawerFrame(Modifier.fillMaxSize().testTag("room-place-favorites")) {
-        LazyColumn(Modifier.fillMaxSize(),contentPadding=PaddingValues(top=14.dp,bottom=88.dp),
+        LazyColumn(Modifier.fillMaxSize(),contentPadding=PaddingValues(top=12.dp,bottom=88.dp),
             verticalArrangement=Arrangement.spacedBy(12.dp)) {
             if(archive.owner==null)item {ArchiveLogin("地点收藏",onLogin)}
             else {
-                item {Text("${archive.places.size} 个收藏地点",fontSize=12.sp,color=RoomColors.Muted)}
                 archiveStatus(archive,onReload)
                 if(archive.places.isEmpty()&&!archive.loading&&archive.error==null)item {
                     Text("还没有收藏地点，在作品或地图中发现喜欢的地方。",fontSize=14.sp,lineHeight=23.sp,color=RoomColors.Muted)
@@ -148,10 +140,10 @@ import kotlinx.coroutines.delay
                     RoomPaper(Modifier.fillMaxWidth().animateItem().testTag("archive-place-$id")) {
                         Row(verticalAlignment=Alignment.CenterVertically) {
                             Row(Modifier.weight(1f).clickable(role=Role.Button){onPlace(id)}
-                                .padding(start=11.dp,top=12.dp,bottom=12.dp),horizontalArrangement=Arrangement.spacedBy(12.dp),
+                                .padding(start=14.dp,top=14.dp,bottom=14.dp),horizontalArrangement=Arrangement.spacedBy(14.dp),
                                 verticalAlignment=Alignment.CenterVertically) {
-                                ArchivePlaceImage(place,Modifier.width(90.dp).height(66.dp))
-                                Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+                                ArchivePlaceImage(place,Modifier.width(88.dp).height(64.dp))
+                                Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(5.dp)) {
                                     Text(place?.let{PlaceEditorialCopy.name(context,it)}?:"地点暂未收录",
                                         maxLines=2,overflow=TextOverflow.Ellipsis,fontSize=16.sp,lineHeight=22.sp,
                                         fontWeight=FontWeight.Medium,color=RoomColors.Ink)
@@ -187,9 +179,8 @@ import kotlinx.coroutines.delay
             if(tab!="visits")records(if(tab=="messages")"message" else "recreation")
             else RoomDrawerFrame(Modifier.weight(1f)) {
                 val grouped=archive.visits.groupBy{it.location}.entries.sortedByDescending{(_,rows)->rows.maxOf{visitDate(it)}}
-                LazyColumn(Modifier.fillMaxSize(),state=visitScroll,contentPadding=PaddingValues(top=14.dp,bottom=88.dp),
+                LazyColumn(Modifier.fillMaxSize(),state=visitScroll,contentPadding=PaddingValues(top=12.dp,bottom=88.dp),
                     verticalArrangement=Arrangement.spacedBy(12.dp)) {
-                    item {Text("${grouped.size} 个到访地点",fontSize=12.sp,color=RoomColors.Muted)}
                     archiveStatus(archive,onReload)
                     if(grouped.isEmpty()&&!archive.loading&&archive.error==null)item {
                         Text("还没有到访记录，到访地点后可以留下记录。",fontSize=14.sp,lineHeight=23.sp,color=RoomColors.Muted)
@@ -241,9 +232,9 @@ private fun visitDate(item:ContentItem)=item.raw.optString("verified_at").takeIf
     RoomPaper(Modifier.fillMaxWidth().testTag("archive-footprint-${records.first().location}")) {
         Column {
             Row(verticalAlignment=Alignment.CenterVertically) {
-                Row(Modifier.weight(1f).clickable(role=Role.Button,onClick=onPlace).padding(start=11.dp,top=13.dp,bottom=13.dp),horizontalArrangement=Arrangement.spacedBy(12.dp),verticalAlignment=Alignment.CenterVertically){
-                    ArchivePlaceImage(place,Modifier.width(83.dp).height(63.dp))
-                    Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(6.dp)){Text(place?.name?:records.first().placeName,maxLines=1,overflow=TextOverflow.Ellipsis,fontSize=16.sp,color=RoomColors.Ink);Text("最近到访 ${records.maxOf{visitDate(it)}}",fontSize=12.sp,color=RoomColors.Muted)}
+                Row(Modifier.weight(1f).clickable(role=Role.Button,onClick=onPlace).padding(start=14.dp,top=14.dp,bottom=14.dp),horizontalArrangement=Arrangement.spacedBy(14.dp),verticalAlignment=Alignment.CenterVertically){
+                    ArchivePlaceImage(place,Modifier.width(88.dp).height(64.dp))
+                    Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(5.dp)){Text(place?.name?:records.first().placeName,maxLines=1,overflow=TextOverflow.Ellipsis,fontSize=16.sp,fontWeight=FontWeight.Medium,color=RoomColors.Ink);Text("最近到访 ${records.maxOf{visitDate(it)}}",fontSize=12.sp,color=RoomColors.Muted)}
                 }
                 IconButton({expanded=!expanded},Modifier.testTag("archive-expand-${records.first().location}")){Icon(if(expanded)Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,if(expanded)"收起历次到访" else "展开历次到访",tint=RoomColors.Navy)}
             }

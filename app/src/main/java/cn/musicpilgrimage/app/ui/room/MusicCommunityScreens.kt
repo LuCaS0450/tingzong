@@ -255,7 +255,7 @@ private fun PlaceCommunityTabs(selected: Int, onSelect: (Int) -> Unit) {
     val list=rememberLazyListState()
     LaunchedEffect(account,kind,revision){vm.refreshRecords(kind)}
     LazyColumn(Modifier.fillMaxSize().testTag("room-personal-records"),state=list,
-        contentPadding=PaddingValues(31.dp,20.dp,31.dp,88.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) {
+        contentPadding=PaddingValues(SwissTokens.ContentInset,16.dp,SwissTokens.ContentInset,88.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
         item("status"){Column {
             ViewModelStatus(vm)
             if(current?.error!=null){

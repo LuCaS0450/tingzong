@@ -393,7 +393,7 @@ private fun SwissWallTabIcon(index: Int, tint: Color, focused: Boolean, modifier
             }) {
                 val u=min(maxWidth.value/360f,(maxHeight.value-8f)/542f).dp
                 Box(Modifier.width(u*360f).height(u*539f).align(Alignment.Center)) {
-                    RoomRecordRack(Modifier.offset(x=u*14f).width(u*332f).height(u*539f),listOf(151f,336f,521f))
+                    RoomRecordRack(Modifier.offset(x=u*11f).width(u*338f).height(u*539f),listOf(151f,336f,521f))
                     catalog.releases.drop(page*6).take(6).forEachIndexed{index,release->
                         val coverKey="release:${release.id}"
                         val coverModel=remember(release.artwork){releaseCoverModel(context,release.artwork)}

@@ -44,13 +44,12 @@ import kotlinx.coroutines.flow.first
 
 @Composable internal fun RoomWorkRow(work:MusicWork,releaseTitle:String,onClick:()->Unit) {
     Row(Modifier.fillMaxWidth().testTag("room-work-${work.id}").clickable(role=Role.Button,onClick=onClick).padding(vertical=12.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(14.dp)) {
-        RoomWorkCover(work,Modifier.size(64.dp))
+        RoomWorkCover(work,Modifier.size(60.dp))
         Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(5.dp)) {
-            Text(work.title,color=RoomColors.Ink,fontSize=17.sp,fontWeight=FontWeight.Medium,maxLines=1,overflow=TextOverflow.Ellipsis)
-            Text(work.artist,color=RoomColors.Muted,fontSize=13.sp,maxLines=1)
-            Text(releaseTitle,color=RoomColors.Muted,fontSize=12.sp,maxLines=1,overflow=TextOverflow.Ellipsis)
+            Text(work.title,color=RoomColors.Ink,fontSize=16.sp,fontWeight=FontWeight.Medium,maxLines=1,overflow=TextOverflow.Ellipsis)
+            Text(work.artist,color=RoomColors.Muted,fontSize=12.sp,maxLines=1,overflow=TextOverflow.Ellipsis)
         }
-        Icon(Icons.Outlined.ChevronRight,null,tint=RoomColors.Ink)
+        Icon(Icons.Outlined.ChevronRight,null,Modifier.size(18.dp),tint=RoomColors.Muted)
     }
 }
 
