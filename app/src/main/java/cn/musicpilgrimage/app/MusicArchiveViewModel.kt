@@ -5,7 +5,9 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import cn.musicpilgrimage.app.data.ContentItem
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -72,16 +74,21 @@ class MusicArchiveViewModel(app: Application) : AndroidViewModel(app) {
 
     private suspend fun refresh(owner: String) = lock.withLock {
         try {
-            val profile=services.repositories.auth.self()
+            val (profile, firstPage) = coroutineScope {
+                val profileJob = async { services.repositories.auth.self() }
+                val visitsJob = async { services.repositories.content.list(kind="visit",mine=true,offset=0) }
+                profileJob.await() to visitsJob.await()
+            }
             val array=profile.optJSONArray("favorites")
             val ids=if(array==null)emptyList() else List(array.length()){array.getString(it)}.distinct()
-            val visits=mutableListOf<ContentItem>()
+            val visits=firstPage.distinctBy { it.id }.toMutableList()
             // The existing endpoint returns 30 rows per page. Do not silently truncate older visits.
-            while(true) {
+            var pageSize = firstPage.size
+            while(pageSize >= 30) {
                 val page=services.repositories.content.list(kind="visit",mine=true,offset=visits.size)
                 val unseen=page.filter{row->visits.none{it.id==row.id}}
                 visits.addAll(unseen)
-                if(page.size<30 || unseen.isEmpty())break
+                pageSize = if (unseen.isEmpty()) 0 else page.size
             }
             if(services.userId.value==owner) {
                 val desired=ids.toMutableList()

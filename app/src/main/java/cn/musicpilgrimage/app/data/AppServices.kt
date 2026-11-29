@@ -23,9 +23,13 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
 import java.io.File
 import java.io.IOException
+import java.util.concurrent.FutureTask
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+
+private val PublicGuestActions = setOf("catalog", "search", "config")
+private const val CatalogCacheFreshMs = 10L * 60L * 1000L
 
 class ApiException(val code:Int,message:String,val reason:String="unknown"):IOException(message)
 class AppServices(context:Context) {
@@ -34,17 +38,55 @@ class AppServices(context:Context) {
  val drafts=DraftStore(app)
  val photos=PhotoFiles(app)
  val location=DeviceLocation(app)
- init { LegacyChallengeCleanup.run(app) }
  val scope=CoroutineScope(SupervisorJob()+Dispatchers.Main.immediate)
- init {scope.launch {drafts.retireCapsules()}}
+ init {
+  scope.launch(Dispatchers.IO) { LegacyChallengeCleanup.run(app) }
+  scope.launch { drafts.retireCapsules() }
+ }
  // The SDK updates its current session after metadata saves; serialize this with login/logout.
  private val authMutation=Mutex()
  val changed=MutableStateFlow(0)
  val recovery=MutableStateFlow(false)
- private val bundledMedia=BundledCatalogMedia(app)
- private val bundledCorrections=BundledCatalogCorrections(app)
- private val bundledCatalog=bundledMedia.apply(bundledCorrections.apply(catalogFromJson(JSONObject(app.assets.open("catalog.json").bufferedReader().use { it.readText() }))))
- val catalog=MutableStateFlow(bundledCatalog)
+ private val bundledMediaFuture = FutureTask { BundledCatalogMedia(app) }
+ private val bundledCorrectionsFuture = FutureTask { BundledCatalogCorrections(app) }
+ private val bundledBundleFuture = FutureTask {
+  val media = bundledMediaFuture.apply { run() }.get()
+  val corrections = bundledCorrectionsFuture.apply { run() }.get()
+  val raw = app.assets.open("catalog.json").use { catalogFromStream(it) }
+  val resolved = media.apply(corrections.apply(raw))
+  resolved to MusicCatalogue.from(resolved)
+ }
+ private val catalogBacking = MutableStateFlow(Catalog(emptyList(), emptyList()))
+ private val musicCatalogueBacking = MutableStateFlow(MusicCatalogue(emptyList(), emptyList()))
+ val catalogReady = MutableStateFlow(false)
+ @Volatile private var bundledCatalogCache: Catalog? = null
+ private fun ensureBundledLoaded(): Catalog {
+  bundledCatalogCache?.let { return it }
+  bundledBundleFuture.run()
+  val (resolved, music) = bundledBundleFuture.get()
+  bundledCatalogCache = resolved
+  if (!catalogReady.value) {
+   catalogBacking.value = resolved
+   musicCatalogueBacking.value = music
+   catalogReady.value = true
+  }
+  return resolved
+ }
+ /**
+  * Reactive StateFlow whose [value] stays synchronous-safe for legacy test callers
+  * while normal startup observes [catalogReady] so the main thread never blocks on JSON parsing.
+  */
+ val catalog: StateFlow<Catalog> = object : StateFlow<Catalog> by catalogBacking {
+  override val value: Catalog
+   get() = if (catalogReady.value) catalogBacking.value else ensureBundledLoaded()
+ }
+ val musicCatalogue: StateFlow<MusicCatalogue> = object : StateFlow<MusicCatalogue> by musicCatalogueBacking {
+  override val value: MusicCatalogue
+   get() {
+    if (!catalogReady.value) ensureBundledLoaded()
+    return musicCatalogueBacking.value
+   }
+ }
  val cloudCatalog=MutableStateFlow(false)
  val client=if(BuildConfig.SUPABASE_URL.isNotBlank() && BuildConfig.SUPABASE_ANON_KEY.isNotBlank()) createSupabaseClient(BuildConfig.SUPABASE_URL,BuildConfig.SUPABASE_ANON_KEY) {
   install(Auth) {
@@ -63,8 +105,22 @@ class AppServices(context:Context) {
  }?.distinctUntilChanged()
   ?.stateIn(scope,SharingStarted.Eagerly,null) ?: MutableStateFlow(null)
  val authReady=MutableStateFlow(client==null)
- init {scope.launch{try{ready();val id=client?.auth?.currentUserOrNull()?.id;withTimeoutOrNull(5000){userId.first{it==id}}}catch(e:CancellationException){throw e}catch(_:Exception){}finally{authReady.value=true}}}
- private val http=OkHttpClient.Builder()
+ val startupReady: StateFlow<Boolean> = combine(authReady, catalogReady) { auth, cat -> auth && cat }
+  .stateIn(scope, SharingStarted.Eagerly, authReady.value && catalogReady.value)
+ init {
+  scope.launch(Dispatchers.Default) {
+   bundledBundleFuture.run()
+   val (resolved, music) = bundledBundleFuture.get()
+   bundledCatalogCache = resolved
+   if (!cloudCatalog.value) {
+    catalogBacking.value = resolved
+    musicCatalogueBacking.value = music
+   }
+   catalogReady.value = true
+  }
+  scope.launch{try{ready();val id=client?.auth?.currentUserOrNull()?.id;withTimeoutOrNull(5000){userId.first{it==id}}}catch(e:CancellationException){throw e}catch(_:Exception){}finally{authReady.value=true}}
+ }
+ private val http=AppHttp.shared.newBuilder()
   .connectTimeout(15,TimeUnit.SECONDS).readTimeout(30,TimeUnit.SECONDS).callTimeout(45,TimeUnit.SECONDS)
   .eventListenerFactory { call -> call.request().tag(ContentDeletionAttempt::class.java) ?: EventListener.NONE }
   .build()
@@ -87,10 +143,15 @@ class AppServices(context:Context) {
   deletion: ContentDeletionAttempt? = null,
  ): Any = withContext(Dispatchers.IO) {
   check(client!=null) { "尚未配置在线服务，仍可浏览官方目录" }
-  client.auth.awaitInitialization()
-  requireUserAction(userId.value==expectedOwner) { "账号已切换，请重新打开页面" }
-  val session=client.auth.currentSessionOrNull()
-  val requestToken=AuthRequestScope(session?.user?.id,session?.accessToken).authorization(expectedOwner,userId.value)
+  val isPublicGuest = action in PublicGuestActions
+  val requestToken = if (isPublicGuest) {
+   null
+  } else {
+   client.auth.awaitInitialization()
+   requireUserAction(userId.value==expectedOwner) { "账号已切换，请重新打开页面" }
+   val session=client.auth.currentSessionOrNull()
+   AuthRequestScope(session?.user?.id,session?.accessToken).authorization(expectedOwner,userId.value)
+  }
   val libraryRpc=when(action){"library_state"->"personal_library_state";"library_sync"->"personal_library_sync";else->null}
   if(libraryRpc!=null)require(expectedOwner!=null&&requestToken!=null){"请先登录后同步"}
   val requestBody=if(libraryRpc=="personal_library_state")JSONObject()
@@ -112,7 +173,7 @@ class AppServices(context:Context) {
   }
   response.use {
     val body=runCatching { JSONObject(response.body?.string().orEmpty()) }.getOrElse { throw ApiException(response.code,"在线服务暂不可用") }
-    requireUserAction(userId.value==expectedOwner) { "账号已切换，请重新打开页面" }
+    if(!isPublicGuest) requireUserAction(userId.value==expectedOwner) { "账号已切换，请重新打开页面" }
     if(!response.isSuccessful) {
      if(libraryRpc!=null)throw ApiException(if(body.optString("code")=="PGRST202")503 else response.code,
       if(body.optString("code")=="P0001")body.optString("message","同步尚未完成，本机更改已保留。")else "同步服务暂不可用，本机更改已保留。",body.optString("code","unknown"))
@@ -124,10 +185,80 @@ class AppServices(context:Context) {
  suspend fun mutate(action:String,payload:JSONObject=JSONObject(),expectedOwner:String?=userId.value):Any {
   val result=call(action,payload,expectedOwner);changed.update { it+1 };return result
  }
- suspend fun refreshCatalog() {
-  val response=call("catalog") as JSONObject
-  val refreshed=withContext(Dispatchers.Default){bundledMedia.apply(bundledCorrections.apply(catalogFromJson(response),fromCloud=true)).inBundledOrder(bundledCatalog)}
-  catalog.value=refreshed;cloudCatalog.value=true
+ suspend fun refreshCatalog(force: Boolean = true) = withContext(Dispatchers.IO) {
+  check(client!=null) { "尚未配置在线服务，仍可浏览官方目录" }
+  val cachePrefs = app.getSharedPreferences("catalog-http-cache", Context.MODE_PRIVATE)
+  val cacheFile = File(app.cacheDir, "cloud-catalog-v1.json")
+  val cachedEtag = cachePrefs.getString("etag", null)
+  val cachedAt = cachePrefs.getLong("fetched_at", 0L)
+  val now = System.currentTimeMillis()
+  if (!force && cacheFile.isFile && (now - cachedAt) in 0L..CatalogCacheFreshMs) {
+   val applied = runCatching {
+    val bundled = ensureBundledLoaded()
+    val raw = cacheFile.inputStream().use { catalogFromStream(it, wrappedInData = true) }
+    val refreshed = bundledMediaFuture.get().apply(bundledCorrectionsFuture.get().apply(raw, fromCloud = true)).inBundledOrder(bundled)
+    val music = MusicCatalogue.from(refreshed)
+    catalogBacking.value = refreshed
+    musicCatalogueBacking.value = music
+    cloudCatalog.value = true
+    catalogReady.value = true
+   }.isSuccess
+   if (applied) return@withContext
+  }
+  val jsonBody = JSONObject().put("action", "catalog").put("payload", JSONObject()).toString()
+   .toRequestBody("application/json".toMediaType())
+  val requestBuilder = Request.Builder().url(endpoint)
+   .header("apikey", BuildConfig.SUPABASE_ANON_KEY)
+   .post(jsonBody)
+  if (!cachedEtag.isNullOrBlank() && cacheFile.isFile) {
+   requestBuilder.header("If-None-Match", cachedEtag)
+  }
+  val call = http.newCall(requestBuilder.build())
+  val response = suspendCancellableCoroutine<Response> { continuation ->
+   continuation.invokeOnCancellation { call.cancel() }
+   call.enqueue(object : Callback {
+    override fun onFailure(call: Call, e: IOException) { if (continuation.isActive) continuation.resumeWithException(e) }
+    override fun onResponse(call: Call, response: Response) { continuation.resume(response) { _, value, _ -> value.close() } }
+   })
+  }
+  response.use { res ->
+   if (res.code == 304 && cacheFile.isFile) {
+    val bundled = ensureBundledLoaded()
+    if (!cloudCatalog.value) {
+     val raw = cacheFile.inputStream().use { catalogFromStream(it, wrappedInData = true) }
+     val refreshed = bundledMediaFuture.get().apply(bundledCorrectionsFuture.get().apply(raw, fromCloud = true)).inBundledOrder(bundled)
+     val music = MusicCatalogue.from(refreshed)
+     catalogBacking.value = refreshed
+     musicCatalogueBacking.value = music
+     cloudCatalog.value = true
+     catalogReady.value = true
+    }
+    cachePrefs.edit().putLong("fetched_at", System.currentTimeMillis()).apply()
+    return@withContext
+   }
+   if (!res.isSuccessful) {
+    val body = runCatching { JSONObject(res.body?.string().orEmpty()) }.getOrNull()
+    throw ApiException(res.code, body?.optString("error", if (res.code == 404) "V2 服务尚未上线，官方目录仍可浏览" else "请求失败，请重试") ?: "在线服务暂不可用", body?.optString("code", "unknown") ?: "unknown")
+   }
+   val payloadBytes = res.body?.bytes() ?: throw ApiException(res.code, "在线服务暂不可用")
+   val etag = res.header("ETag")
+   val refreshedPair = withContext(Dispatchers.Default) {
+    val bundled = ensureBundledLoaded()
+    val raw = catalogFromStream(payloadBytes.inputStream(), wrappedInData = true)
+    val refreshed = bundledMediaFuture.get().apply(bundledCorrectionsFuture.get().apply(raw, fromCloud = true)).inBundledOrder(bundled)
+    refreshed to MusicCatalogue.from(refreshed)
+   }
+   catalogBacking.value = refreshedPair.first
+   musicCatalogueBacking.value = refreshedPair.second
+   cloudCatalog.value = true
+   catalogReady.value = true
+   runCatching {
+    val tmp = File(app.cacheDir, "cloud-catalog-v1.json.tmp")
+    tmp.writeBytes(payloadBytes)
+    if (!tmp.renameTo(cacheFile)) { tmp.copyTo(cacheFile, overwrite = true); tmp.delete() }
+    cachePrefs.edit().putString("etag", etag).putLong("fetched_at", System.currentTimeMillis()).apply()
+   }
+  }
  }
  suspend fun signIn(email:String,password:String) {
   authMutation.withLock {

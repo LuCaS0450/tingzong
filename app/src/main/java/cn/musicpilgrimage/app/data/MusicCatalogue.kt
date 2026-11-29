@@ -1,36 +1,45 @@
 package cn.musicpilgrimage.app.data
 
+import androidx.compose.runtime.Immutable
 import java.text.Normalizer
 import java.util.Locale
 
 /** A work is independent from both its release cover and its individual place evidence. */
-data class MusicPlaceLink(val place: Place, val scenes: List<Scene>)
-data class MusicWork(
+@Immutable data class MusicPlaceLink(val place: Place, val scenes: List<Scene>)
+@Immutable data class MusicWork(
     val id: String, val title: String, val artistId: String, val artist: String,
     val releaseId: String, val artwork: ReleaseArtwork?, val places: List<MusicPlaceLink>,
     val aliases: List<String>
 )
-data class MusicRelease(
+@Immutable data class MusicRelease(
     val id: String, val title: String, val artist: String, val artwork: ReleaseArtwork?,
     val works: List<MusicWork>, val places: List<MusicPlaceLink>
 ) {
     val directWork: MusicWork? get() = works.singleOrNull()?.takeIf { artwork?.releaseType == "single" }
 }
-data class MusicCatalogue(val releases: List<MusicRelease>, val works: List<MusicWork>) {
+@Immutable data class MusicCatalogue(val releases: List<MusicRelease>, val works: List<MusicWork>) {
+    private val indexedWorks: List<Pair<MusicWork, List<String>>> by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        val releaseNames = releases.associate { it.id to it.title }
+        works.map { work ->
+            val terms = (listOf(work.title, work.artist, releaseNames[work.releaseId].orEmpty()) + work.aliases).map(::musicTerm)
+            work to terms
+        }
+    }
+
     fun search(query: String): List<MusicWork> {
         val words = musicQueryWords(query)
         if (words.isEmpty()) return emptyList()
-        val releaseNames = releases.associate { it.id to it.title }
-        return works.filter { work ->
-            val terms = (listOf(work.title, work.artist, releaseNames[work.releaseId].orEmpty()) + work.aliases).map(::musicTerm)
-            matchesMusicQuery(words, terms)
-        }
+        return indexedWorks.mapNotNull { (work, terms) -> if (matchesMusicQuery(words, terms)) work else null }
     }
 
     companion object {
         fun from(catalog: Catalog): MusicCatalogue {
             val visible = catalog.publicOnly()
-            val entries = visible.places.flatMap { place -> place.scenes.map { place to it } }
+            val artistsById = visible.artists.associateBy { it.id }
+            val entries = ArrayList<Pair<Place, Scene>>(visible.places.size * 2)
+            for (place in visible.places) {
+                for (scene in place.scenes) entries.add(place to scene)
+            }
             val workGroups = entries.groupBy { (_, scene) -> "${scene.artistId}|${musicTerm(scene.work)}" }
             val works = workGroups.mapNotNull { (id, group) ->
                 val scene = group.first().second
@@ -40,14 +49,15 @@ data class MusicCatalogue(val releases: List<MusicRelease>, val works: List<Musi
                 val releaseId = "${scene.artistId}|${art?.let { it.browsingKey ?: it.id } ?: "work:${musicTerm(scene.work)}"}"
                 MusicWork(id, scene.work, scene.artistId, scene.artistName, releaseId, art,
                     group.groupBy { it.first.id }.values.map { rows -> MusicPlaceLink(rows.first().first, rows.map { it.second }.distinctBy(Scene::id)) },
-                    (group.flatMap { it.second.aliases } + visible.artists.find { it.id == scene.artistId }?.aliases.orEmpty()).distinct())
+                    (group.flatMap { it.second.aliases } + artistsById[scene.artistId]?.aliases.orEmpty()).distinct())
             }
+            val worksByReleaseId = works.groupBy { it.releaseId }
             val releaseGroups = entries.groupBy { (_, scene) -> "${scene.artistId}|${scene.displayCover?.takeIf(ReleaseArtwork::approved)?.let { it.browsingKey ?: it.id } ?: "work:${musicTerm(scene.work)}"}" }
             val releases = releaseGroups.map { (id, group) ->
                 val scene = group.first().second
                 val art = group.firstNotNullOfOrNull { it.second.displayCover?.takeIf(ReleaseArtwork::approved) }
                 MusicRelease(id, art?.releaseTitle ?: scene.work, scene.artistName, art,
-                    works.filter { it.releaseId == id },
+                    worksByReleaseId[id].orEmpty(),
                     group.groupBy { it.first.id }.values.map { rows -> MusicPlaceLink(rows.first().first, rows.map { it.second }.distinctBy(Scene::id)) })
             }
             return MusicCatalogue(releases, works)

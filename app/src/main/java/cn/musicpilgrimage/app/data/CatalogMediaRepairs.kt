@@ -47,6 +47,7 @@ internal fun Catalog.withMediaRepairs(repairs: List<CatalogMediaRepair>): Catalo
 
 internal class BundledCatalogMedia(context: Context) {
     private val repairs = runCatching {
+        val availableCovers = context.assets.list("design/music-space/covers")?.toHashSet().orEmpty()
         val rows = JSONObject(context.assets.open("design/music-space/catalog-media-repairs.json").bufferedReader().use { it.readText() })
             .getJSONArray("repairs")
         rows.objects().map { row ->
@@ -54,7 +55,7 @@ internal class BundledCatalogMedia(context: Context) {
                 val file = ref.getString("file")
                 require(Regex("[A-Za-z0-9_-]+\\.(png|jpg|webp)").matches(file))
                 val path = "design/music-space/covers/$file"
-                context.assets.open(path).use { }
+                require(file in availableCovers) { "Missing cover asset: $path" }
                 SceneReferenceRepair("file:///android_asset/$path", ref.getInt("width"), ref.getInt("height"),
                     ref.getString("sourceUrl"), if(ref.isNull("timestampSeconds"))null else ref.getInt("timestampSeconds"), ref.getString("credit"), ref.optString("referenceKind", "mv_frame"))
                     .also { require(it.width > 0 && it.height > 0 && (it.timestampSeconds == null || it.timestampSeconds >= 0) && it.sourceUrl.startsWith("https://")) }

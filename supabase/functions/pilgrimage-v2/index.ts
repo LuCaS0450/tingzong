@@ -1,18 +1,33 @@
 import { createClient } from "npm:@supabase/supabase-js@2.49.8";
 import { stripJpegMetadata, limitedText } from "./media.ts";
 import { errorCode } from "./errors.ts";
+import { ResponseCache, etagMatches, weakEtag } from "./cache.ts";
 
 const url = Deno.env.get("SUPABASE_URL")!;
 const secret = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const admin = createClient(url, secret, { auth: { persistSession: false, autoRefreshToken: false } });
-const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization,apikey,content-type", "Access-Control-Allow-Methods": "GET,POST,OPTIONS" };
+const cors = {
+ "Access-Control-Allow-Origin": "*",
+ "Access-Control-Allow-Headers": "authorization,apikey,content-type,if-none-match",
+ "Access-Control-Expose-Headers": "etag",
+ "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
+};
 const guestActions = new Set(["catalog", "search", "config"]);
 const allowedActions = new Set(["catalog","search","config","self","profile","content","nearby","submissions","admin",
  "profile_update","favorite","create_message","create_capsule","verify_visit","publish_recreation","update_content","delete_content","make_private",
  "like","report","submit","admin_status","admin_config","admin_hide","review_submission","resolve_report","revoke_badge",
  "upload","cancel_upload","delete_account"]);
+const catalogCache = new ResponseCache(60_000);
 class BusinessError extends Error { constructor(message: string, readonly status=400) { super(message); } }
 const json = (body: unknown, status=200) => new Response(JSON.stringify(body), { status, headers: {...cors,"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"} });
+function runBackground(task: Promise<unknown>) {
+ const runtime = (globalThis as { EdgeRuntime?: { waitUntil?: (promise: Promise<unknown>) => void } }).EdgeRuntime;
+ if (runtime?.waitUntil) {
+  runtime.waitUntil(task.catch(() => {}));
+  return true;
+ }
+ return false;
+}
 async function rpc(actor: string|null, action: string, payload: unknown={}) {
  const {data,error} = await admin.rpc("pilgrimage_v2",{actor,action,payload});
  if(error) {
@@ -89,9 +104,18 @@ Deno.serve(async (req:Request) => {
   if(!guestActions.has(action) && !actor) throw new BusinessError("请先登录并验证邮箱",401);
   if(action==="media") {
    const media=await rpc(actor,"media",payload);
+   const etag=await weakEtag(String(media.path));
+   const mediaHeaders={...cors,"ETag":etag,"Cache-Control":"private, no-cache, must-revalidate","X-Content-Type-Options":"nosniff"};
+   if(etagMatches(req.headers.get("If-None-Match"),etag)) return new Response(null,{status:304,headers:mediaHeaders});
    const {data,error}=await admin.storage.from("user-media-v2").download(media.path);
    if(error || !data) throw new BusinessError("图片已删除或暂时无法读取",404);
-   return new Response(data,{headers:{...cors,"Content-Type":"image/jpeg","Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"}});
+   return new Response(data,{headers:{...mediaHeaders,"Content-Type":"image/jpeg"}});
+  }
+  if(action==="catalog") {
+   const cached=await catalogCache.getOrLoad(()=>rpc(null,"catalog",{}));
+   const catalogHeaders={...cors,"ETag":cached.etag,"Cache-Control":"public, max-age=60, stale-while-revalidate=300"};
+   if(etagMatches(req.headers.get("If-None-Match"),cached.etag)) return new Response(null,{status:304,headers:catalogHeaders});
+   return new Response(cached.bodyText,{status:200,headers:{...catalogHeaders,"Content-Type":"application/json; charset=utf-8"}});
   }
   if(action==="upload") return json({data:await upload(actor!,payload)});
   if(action==="cancel_upload") {await rpc(actor,"media_cancel",payload);await cleanup(actor!);return json({data:{}});}
@@ -109,7 +133,12 @@ Deno.serve(async (req:Request) => {
    return json({data:{deleted:true}});
   }
   const data=await rpc(actor,action,payload);
-  if(actor && ["delete_content","publish_recreation","update_content","self"].includes(action)) await cleanup(actor);
+  if(action==="admin_hide" || action==="review_submission") catalogCache.invalidate();
+  if(actor && action==="self") {
+   if(!runBackground(cleanup(actor))) await cleanup(actor);
+  } else if(actor && ["delete_content","publish_recreation","update_content"].includes(action)) {
+   await cleanup(actor);
+  }
   return json({data});
  } catch(error) {
   if(error instanceof BusinessError) return json({error:error.message,code:errorCode(error.message,error.status)},error.status);

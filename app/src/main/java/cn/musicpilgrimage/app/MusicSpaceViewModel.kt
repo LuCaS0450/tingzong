@@ -25,8 +25,7 @@ class MusicSpaceViewModel(private val app: Application) : AndroidViewModel(app) 
     private val contextPreferences=app.getSharedPreferences("music-space-context",Context.MODE_PRIVATE)
     private val recentMutable=MutableStateFlow(contextPreferences.getString("${ownerKey()}:work",null))
     val recentWork=recentMutable.asStateFlow()
-    val catalog = services.catalog.map(MusicCatalogue::from)
-        .stateIn(viewModelScope, SharingStarted.Eagerly, MusicCatalogue.from(services.catalog.value))
+    val catalog = services.musicCatalogue
     private val favoriteState = MutableStateFlow(readFavorites())
     val favorites = favoriteState.asStateFlow()
     private val undoState = MutableStateFlow<MusicFavoriteUndo?>(null)
@@ -35,8 +34,8 @@ class MusicSpaceViewModel(private val app: Application) : AndroidViewModel(app) 
     private var sequence = 0L
     init {
         viewModelScope.launch {
-            services.authReady.first { it }
-            try { services.repositories.catalog.refresh() }
+            services.catalogReady.first { it }
+            try { services.repositories.catalog.refresh(force = false) }
             catch (cancel: CancellationException) { throw cancel }
             catch (_: Exception) { /* Keep the bundled reviewed catalog when offline. */ }
         }

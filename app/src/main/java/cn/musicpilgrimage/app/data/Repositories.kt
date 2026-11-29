@@ -19,7 +19,7 @@ class AuthRepository(private val api:AppServices) {
  suspend fun delete(owner:String)=api.call("delete_account",JSONObject().put("confirmation","删除账号"),owner)
 }
 class CatalogRepository(private val api:AppServices) {
- suspend fun refresh()=api.refreshCatalog()
+ suspend fun refresh(force: Boolean = false)=api.refreshCatalog(force)
  suspend fun search(query:String)=(api.call("search",JSONObject().put("query",query)) as JSONArray).objects()
  suspend fun nearby(fix:LocationFix)=api.call("nearby",fix.json()) as JSONObject
 }

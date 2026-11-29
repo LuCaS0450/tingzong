@@ -270,7 +270,7 @@ private fun usesEdgeToEdgeArchiveLayout(route:String?)=when(route) {
 
 @Composable fun PilgrimageApp(session:SessionViewModel,requireAccount:Boolean=true,allowGuestTrips:Boolean=false) = PilgrimageTheme {
  val owner by session.signedIn.collectAsStateWithLifecycle()
- val ready by session.services.authReady.collectAsStateWithLifecycle()
+ val ready by session.services.startupReady.collectAsStateWithLifecycle()
  val account:MusicAccountViewModel=viewModel()
  val motion=LocalPhysicalMotion.current
  var showedSignIn by remember{mutableStateOf(false)}

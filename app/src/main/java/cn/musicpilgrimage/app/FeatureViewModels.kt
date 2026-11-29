@@ -105,8 +105,11 @@ class PlaceViewModel(app:Application):FeatureViewModel(app) {
   if(locationId!=id) {items.value=emptyList();ownItems.value=emptyList();loaded.value=false};locationId=id
   val owner=services.userId.value
   if(owner==null){loaded.value=true;return@work}
-  val next=repositories.content.list(location=id,offset=if(more)items.value.size else 0)
-  val own=if(more)ownItems.value else repositories.content.list(location=id,mine=true)
+  val (next, own) = coroutineScope {
+   val listJob = async { repositories.content.list(location=id,offset=if(more)items.value.size else 0) }
+   val ownJob = if(more) null else async { repositories.content.list(location=id,mine=true) }
+   listJob.await() to (ownJob?.await() ?: ownItems.value)
+  }
   if(owner==services.userId.value) {items.value=(if(more)items.value else emptyList())+next;ownItems.value=own;loaded.value=true}
  }
 }

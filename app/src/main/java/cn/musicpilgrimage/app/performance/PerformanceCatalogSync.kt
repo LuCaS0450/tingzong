@@ -305,12 +305,14 @@ internal class PerformanceCatalogStore(private val root: File) {
 }
 
 internal object PerformanceHttp {
-    val client: OkHttpClient = OkHttpClient.Builder()
-        .connectTimeout(15, TimeUnit.SECONDS)
-        .readTimeout(45, TimeUnit.SECONDS)
-        .callTimeout(60, TimeUnit.SECONDS)
-        .retryOnConnectionFailure(true)
-        .build()
+    val client: OkHttpClient by lazy {
+        cn.musicpilgrimage.app.data.AppHttp.shared.newBuilder()
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .readTimeout(45, TimeUnit.SECONDS)
+            .callTimeout(60, TimeUnit.SECONDS)
+            .retryOnConnectionFailure(true)
+            .build()
+    }
 }
 
 internal class PerformanceCatalogSync(

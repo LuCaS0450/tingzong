@@ -50,6 +50,7 @@ internal class PerformanceLibraryViewModel(application: Application) : AndroidVi
     private var lastSuccessSyncAtMs = 0L
     private val checkedDownloads = mutableMapOf<java.util.UUID, java.io.File?>()
     private val preparingSongs = mutableSetOf<String>()
+    private var workObserverStarted = false
 
     private fun matches(work: WorkInfo, song: SongPackage): Boolean {
         val opus = PerformanceAudioDownloadWorker.opusTag(song)
@@ -59,12 +60,20 @@ internal class PerformanceLibraryViewModel(application: Application) : AndroidVi
 
     init {
         viewModelScope.launch {
+            // Let the first screen draw and settle before reading cached tracks or hitting the network.
+            kotlinx.coroutines.delay(600L)
             val cached = loadFromLocalCache()
-            if (cached.isNotEmpty()) {
+            if (cached.isNotEmpty() && mutable.value.items.isEmpty()) {
                 publishItems(cached, loaded = true, catalogError = null)
             }
-            refreshCatalog(force = false)
+            if (lastSuccessSyncAtMs == 0L) refreshCatalog(force = false)
         }
+    }
+
+    private fun ensureWorkObserverStarted() {
+        if (workObserverStarted) return
+        workObserverStarted = true
+        val application = getApplication<Application>()
         viewModelScope.launch {
             WorkManager.getInstance(application).getWorkInfosByTagFlow(PerformanceAudioDownloadWorker.TAG).collect { infos ->
                 val old = mutable.value
@@ -195,9 +204,18 @@ internal class PerformanceLibraryViewModel(application: Application) : AndroidVi
         }
 
     fun onWallEntered() {
+        ensureWorkObserverStarted()
         val elapsed = SystemClock.elapsedRealtime() - lastSuccessSyncAtMs
         if (mutable.value.items.isEmpty() || lastSuccessSyncAtMs == 0L || elapsed >= SYNC_COOLDOWN_MS) {
-            viewModelScope.launch { refreshCatalog(force = false) }
+            viewModelScope.launch {
+                if (mutable.value.items.isEmpty()) {
+                    val cached = loadFromLocalCache()
+                    if (cached.isNotEmpty() && mutable.value.items.isEmpty()) {
+                        publishItems(cached, loaded = true, catalogError = null)
+                    }
+                }
+                refreshCatalog(force = false)
+            }
         }
     }
 
