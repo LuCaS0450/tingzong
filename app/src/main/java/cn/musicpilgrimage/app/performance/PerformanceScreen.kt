@@ -195,9 +195,13 @@ internal fun PerformanceScreen(
         label = "pause-light",
     )
     val ambientCues = rememberSectionAmbientCues(song, controller.targets, controller.startUs, controller.endUs)
-    val ambientGlow = if (motion && !pausedOrExiting && ui.state == PlayState.PLAYING && ui.countIn == 0) {
-        ambientIntensityAt(ambientCues, ui.positionUs)
-    } else 0f
+    val ambientGlowProvider: () -> Float = remember(motion, pausedOrExiting, ui.state, ui.countIn, ambientCues, controller) {
+        {
+            if (motion && !pausedOrExiting && ui.state == PlayState.PLAYING && ui.countIn == 0) {
+                ambientIntensityAt(ambientCues, controller.framePositionUs.value)
+            } else 0f
+        }
+    }
 
     if (ui.state == PlayState.FINISHED) {
         val resultReveal = remember(attemptGeneration, song.id) { Animatable(if (motion) 0f else 1f) }
@@ -256,7 +260,7 @@ internal fun PerformanceScreen(
     }
 
     val drawLanes = ui.state in listOf(PlayState.PLAYING, PlayState.PAUSED, PlayState.STARTING, PlayState.RECOVERING, PlayState.AUDIO_FAILED)
-    val progressFraction = (ui.positionUs.toDouble() / song.durationUs.coerceAtLeast(1)).toFloat().coerceIn(0f, 1f)
+    val durationUsSafe = song.durationUs.coerceAtLeast(1L).toDouble()
 
     Box(
         modifier = Modifier
@@ -271,7 +275,7 @@ internal fun PerformanceScreen(
             motion = motion,
             modifier = Modifier.matchParentSize(),
             stageLightIntensity = if (stageReady) lightReveal.value * pauseLight else 0.38f,
-            ambientGlow = ambientGlow,
+            ambientGlowProvider = ambientGlowProvider,
         )
 
         Column(Modifier.fillMaxSize()) {
@@ -341,7 +345,7 @@ internal fun PerformanceScreen(
                     Text(song.artist, fontSize = 12.sp, color = ConsoleSilverMuted)
                     Spacer(Modifier.height(10.dp))
                     LinearProgressIndicator(
-                        progress = { progressFraction },
+                        progress = { (controller.framePositionUs.value.toDouble() / durationUsSafe).toFloat().coerceIn(0f, 1f) },
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(end = 8.dp)

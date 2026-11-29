@@ -29,8 +29,30 @@ internal data class ArchivePlaceLink(
     val photo: ArchivePhoto?,
 )
 
+private object SwissDetailMediaCache {
+    @Volatile private var reviewedCache: JSONObject? = null
+    @Volatile private var locatorFilesCache: Set<String>? = null
+
+    fun reviewed(context: Context): JSONObject {
+        reviewedCache?.let { return it }
+        return synchronized(this) {
+            reviewedCache ?: JSONObject(
+                context.applicationContext.assets.open("design/swiss-details/media-index.json").bufferedReader().use { it.readText() }
+            ).also { reviewedCache = it }
+        }
+    }
+
+    fun locatorFiles(context: Context): Set<String> {
+        locatorFilesCache?.let { return it }
+        return synchronized(this) {
+            locatorFilesCache ?: context.applicationContext.assets.list("design/swiss-details/media/place-locators")
+                ?.toHashSet().orEmpty().also { locatorFilesCache = it }
+        }
+    }
+}
+
 internal class SwissDetailMedia(private val context:Context) {
-    private val reviewed by lazy{JSONObject(context.assets.open("design/swiss-details/media-index.json").bufferedReader().use{it.readText()})}
+    private val reviewed: JSONObject get() = SwissDetailMediaCache.reviewed(context)
     val fallbacks=JSONObject()
     fun artwork(art:ReleaseArtwork?):String {
         if(art?.approved!=true)return ""
@@ -103,8 +125,8 @@ internal class SwissDetailMedia(private val context:Context) {
 
     private fun locatorAsset(place: Place): String? {
         val name = String.format(Locale.ROOT, "%s_%.6f_%.6f.webp", place.id, place.latitude, place.longitude)
-        val path = "design/swiss-details/media/place-locators/$name"
-        return runCatching { context.assets.open(path).use { "file:///android_asset/$path" } }.getOrNull()
+        if (name !in SwissDetailMediaCache.locatorFiles(context)) return null
+        return "file:///android_asset/design/swiss-details/media/place-locators/$name"
     }
 
     fun placeArchive(place: Place, photo: ArchivePhoto?, entryScenes: Set<String>,

@@ -53,6 +53,25 @@ import cn.musicpilgrimage.app.data.musicMapCities
 import cn.musicpilgrimage.app.ui.LocalPhysicalMotion
 import cn.musicpilgrimage.app.ui.LocalRouteIsCurrent
 
+private object WorldPlaceIndexCache {
+    @Volatile private var cachedCatalog: Catalog? = null
+    @Volatile private var cachedIndex: Pair<List<WorldPlaceEntry>, Map<String, WorldPlaceEntry>>? = null
+
+    fun resolve(context: Context, catalog: Catalog): Pair<List<WorldPlaceEntry>, Map<String, WorldPlaceEntry>> {
+        if (cachedCatalog === catalog) cachedIndex?.let { return it }
+        return synchronized(this) {
+            if (cachedCatalog === catalog) cachedIndex?.let { return@synchronized it }
+            val cities = musicMapCities(catalog, null)
+            val entries = cities.flatMap { city -> city.places.map { worldPlaceEntry(context, it) } }.distinctBy { it.place.id }
+            val byId = entries.associateBy { it.place.id }
+            val built = entries to byId
+            cachedCatalog = catalog
+            cachedIndex = built
+            built
+        }
+    }
+}
+
 /**
  * The native map owns the bottom map and pins; Compose owns the page chrome.
  * Keeps `MapView` alive across background/foreground transitions so returning never reloads.
@@ -75,11 +94,7 @@ internal fun SwissWorldWall(
     val context = LocalContext.current
     val motion = LocalPhysicalMotion.current
     val isCurrent by rememberUpdatedState(LocalRouteIsCurrent.current)
-    val cities = remember(catalog) { musicMapCities(catalog, null) }
-    val entries = remember(context, cities) {
-        cities.flatMap { city -> city.places.map { worldPlaceEntry(context, it) } }.distinctBy { it.place.id }
-    }
-    val byId = remember(entries) { entries.associateBy { it.place.id } }
+    val (entries, byId) = remember(context, catalog) { WorldPlaceIndexCache.resolve(context, catalog) }
     val selection = browse.worldSelection?.takeIf { it.placeId in byId }
     val summary = selection?.takeIf { it.summaryOpen }?.let { byId[it.placeId] }
     var chooser by remember(browse) { mutableStateOf<List<String>?>(null) }

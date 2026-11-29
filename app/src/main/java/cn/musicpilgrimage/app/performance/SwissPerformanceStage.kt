@@ -33,6 +33,7 @@ internal fun SwissPerformanceStage(
     modifier: Modifier = Modifier,
     stageLightIntensity: Float = 1f,
     ambientGlow: Float = 0f,
+    ambientGlowProvider: (() -> Float)? = null,
     residualGlow: Float = 0f,
 ) {
     val context = LocalContext.current
@@ -43,13 +44,12 @@ internal fun SwissPerformanceStage(
         ui.state == PlayState.READY || ui.state == PlayState.LOADING -> 0.28f
         else -> 0f
     }
-    val dimAlpha by animateFloatAsState(
+    val dimAlphaState = animateFloatAsState(
         targetValue = targetDim,
         animationSpec = if (motion) tween(220, easing = AppNavEasing) else tween(0),
         label = "bauhaus-stage-dim",
     )
     val clarity = stageLightIntensity.coerceIn(0.65f, 1.35f)
-    val sectionPulse = (ambientGlow * (if (playing) 1f else 0.35f)).coerceIn(0f, 1f)
     val hitPulse = (residualGlow * (if (playing) 1f else 0.25f)).coerceIn(0f, 1f)
     // Keep parameter referenced without adding off-palette per-song backgrounds.
     val hasChartSections = remember(song.id) { song.sections.isNotEmpty() }
@@ -63,6 +63,9 @@ internal fun SwissPerformanceStage(
             },
     ) {
         Canvas(Modifier.fillMaxSize()) {
+            val dimAlpha = dimAlphaState.value
+            val rawAmbient = ambientGlowProvider?.invoke() ?: ambientGlow
+            val sectionPulse = (rawAmbient * (if (playing) 1f else 0.35f)).coerceIn(0f, 1f)
             val topSpot = Offset(size.width * 0.22f, size.height * 0.14f)
             val ambientRadius = size.maxDimension * 0.72f
             drawRect(

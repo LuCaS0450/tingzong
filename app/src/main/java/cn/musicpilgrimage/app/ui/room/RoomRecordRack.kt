@@ -3,13 +3,15 @@ package cn.musicpilgrimage.app.ui.room
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.BitmapRegionDecoder
 import android.graphics.BlurMaskFilter
 import android.graphics.Matrix
+import android.graphics.Rect as AndroidRect
 import android.graphics.Canvas as AndroidCanvas
 import android.graphics.Paint
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -19,6 +21,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.ImageShader
 import androidx.compose.ui.graphics.ShaderBrush
@@ -31,18 +34,55 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 
-private object RackImages {
-    private val images=mutableMapOf<String,ImageBitmap>()
-    fun load(context:Context,name:String):ImageBitmap = loadAsset(context,"design/music-space/$name")
-    @Synchronized fun loadAsset(context:Context,path:String):ImageBitmap = images.getOrPut(path) {
-        requireNotNull(context.assets.open(path).use{BitmapFactory.decodeStream(it)}).asImageBitmap()
+internal object RackImages {
+    private val images = mutableMapOf<String, ImageBitmap>()
+
+    fun load(context: Context, name: String): ImageBitmap = loadAsset(context, "design/music-space/$name")
+
+    @Synchronized fun loadAsset(context: Context, path: String, rgb565: Boolean = false): ImageBitmap =
+        images.getOrPut(path) {
+            val opts = BitmapFactory.Options().apply {
+                if (rgb565) inPreferredConfig = Bitmap.Config.RGB_565
+            }
+            requireNotNull(context.assets.open(path).use { BitmapFactory.decodeStream(it, null, opts) }).asImageBitmap()
+        }
+
+    @Synchronized fun loadRegion(
+        context: Context,
+        path: String,
+        left: Int,
+        top: Int,
+        width: Int,
+        height: Int,
+        rgb565: Boolean = true,
+    ): ImageBitmap {
+        val key = "$path:$left,$top,$width,$height"
+        return images.getOrPut(key) {
+            val rect = AndroidRect(left, top, left + width, top + height)
+            val opts = BitmapFactory.Options().apply {
+                if (rgb565) inPreferredConfig = Bitmap.Config.RGB_565
+            }
+            val bitmap = context.assets.open(path).use { stream ->
+                val decoder = requireNotNull(BitmapRegionDecoder.newInstance(stream, false))
+                try {
+                    decoder.decodeRegion(rect, opts)
+                } finally {
+                    decoder.recycle()
+                }
+            }
+            requireNotNull(bitmap).asImageBitmap()
+        }
+    }
+
+    @Synchronized fun trimMemory() {
+        images.clear()
     }
 }
 
 /** Approved A canvas: match the world's 480 CSS-pixel tile and 60% warm-white coat. */
 @Composable internal fun RoomShelfWall(modifier:Modifier,content:@Composable BoxScope.()->Unit={}) {
     val context=LocalContext.current
-    val image=remember(context){RackImages.loadAsset(context,"design/swiss-world/canvas-warm-white.webp")}
+    val image=remember(context){RackImages.loadAsset(context,"design/swiss-world/canvas-warm-white.webp", rgb565 = true)}
     val shader=remember(image){ImageShader(image,TileMode.Repeated,TileMode.Repeated)}
     val wall=remember(shader){ShaderBrush(shader)}
     Box(modifier.drawWithCache {
@@ -58,56 +98,100 @@ private object RackImages {
 /** Geometry and satin-metal shading follow the approved 338px-wide front-end rack. */
 @Composable internal fun RoomRecordRack(modifier:Modifier,bearings:List<Float>,backPlate:Boolean=false) {
     val context=LocalContext.current
-    val wood=remember(context){RackImages.load(context,"shelf-natural.png")}
-    val shadows=Modifier.drawWithCache {
+    // Decode only the exact 1678x60 wood plank strip instead of the full multi-megapixel PNG.
+    val wood=remember(context){RackImages.loadRegion(context,"design/music-space/shelf-natural.png",48,634,1678,60,rgb565=true)}
+    Spacer(modifier.drawWithCache {
         val u=size.width/338f
         val pad=ceil(24f*u).toInt()
-        val image=RoomShadowCache.image("rack:$size:$bearings") {
-        val bitmap=Bitmap.createBitmap(ceil(size.width).toInt()+pad*2,ceil(size.height).toInt()+pad*2,Bitmap.Config.ARGB_8888)
-        val canvas=AndroidCanvas(bitmap)
-        val paint=Paint(Paint.ANTI_ALIAS_FLAG)
-        canvas.translate(pad.toFloat(),pad.toFloat())
-        paint.color=android.graphics.Color.argb(44,35,43,36)
-        paint.maskFilter=BlurMaskFilter(1.5f*u,BlurMaskFilter.Blur.NORMAL)
-        for(x in listOf(7f*u,size.width-12f*u))canvas.drawRoundRect(x+u,2f*u,x+6f*u,size.height,2.5f*u,2.5f*u,paint)
-        for(bearing in bearings) {
+        val shadowScale = 0.5f
+        val shadowW = (ceil((size.width + pad * 2f) * shadowScale).toInt()).coerceAtLeast(1)
+        val shadowH = (ceil((size.height + pad * 2f) * shadowScale).toInt()).coerceAtLeast(1)
+        val shadowDstW = ceil(size.width).toInt() + pad * 2
+        val shadowDstH = ceil(size.height).toInt() + pad * 2
+        val shadowImage=RoomShadowCache.image("rack2:${size.width.roundToInt()}x${size.height.roundToInt()}:$bearings") {
+            val bitmap=Bitmap.createBitmap(shadowW,shadowH,Bitmap.Config.ARGB_8888)
+            val canvas=AndroidCanvas(bitmap)
+            val paint=Paint(Paint.ANTI_ALIAS_FLAG)
+            canvas.scale(shadowScale, shadowScale)
+            canvas.translate(pad.toFloat(),pad.toFloat())
+            paint.color=android.graphics.Color.argb(44,35,43,36)
+            paint.maskFilter=BlurMaskFilter((1.5f*u).coerceAtLeast(0.5f),BlurMaskFilter.Blur.NORMAL)
+            canvas.drawRoundRect(8f*u,2f*u,13f*u,size.height,2.5f*u,2.5f*u,paint)
+            canvas.drawRoundRect(size.width-11f*u,2f*u,size.width-6f*u,size.height,2.5f*u,2.5f*u,paint)
             paint.color=android.graphics.Color.argb(64,51,41,30)
-            paint.maskFilter=BlurMaskFilter(6f*u,BlurMaskFilter.Blur.NORMAL)
-            canvas.drawRect(2f*u,(bearing+5f)*u,size.width+2f*u,(bearing+19f)*u,paint)
+            paint.maskFilter=BlurMaskFilter((6f*u).coerceAtLeast(0.5f),BlurMaskFilter.Blur.NORMAL)
+            for(bearing in bearings) {
+                canvas.drawRect(2f*u,(bearing+5f)*u,size.width+2f*u,(bearing+19f)*u,paint)
+            }
+            bitmap.asImageBitmap()
         }
-        bitmap.asImageBitmap()
-        }
-        onDrawBehind {drawImage(image,topLeft=Offset(-pad.toFloat(),-pad.toFloat()))}
-    }
-    Canvas(modifier.then(shadows)) {
-        val u=size.width/338f
         val postHeight=size.height-3.5f*u
-        for(x in listOf(7f*u,size.width-12f*u)) {
-            drawRoundRect(Brush.horizontalGradient(
+        val postXs = floatArrayOf(7f*u, size.width-12f*u)
+        val postBrushes = Array(2) { i ->
+            val x = postXs[i]
+            Brush.horizontalGradient(
                 0f to Color(0xFF6A7476),.19f to Color(0xFFAFB8BA),.35f to Color(0xFFDCE1E1),
                 .58f to Color(0xFFBCC3C4),.81f to Color(0xFF919B9E),1f to Color(0xFF6D777A),
                 startX=x,endX=x+5f*u
-            ),topLeft=Offset(x,0f),size=Size(5f*u,postHeight),cornerRadius=CornerRadius(2.5f*u))
-            drawCircle(Brush.radialGradient(
+            )
+        }
+        val capBrushes = Array(2) { i ->
+            val x = postXs[i]
+            Brush.radialGradient(
                 listOf(Color(0xFFE4E8E3),Color(0xFFABB5B0),Color(0xFF7C8783)),
                 center=Offset(x+1.5f*u,postHeight-u),radius=5f*u
-            ),radius=3.5f*u,center=Offset(x+2.5f*u,postHeight))
+            )
         }
-        if(backPlate) {
-            val y=(bearings.last()+17f)*u
-            drawRect(Brush.verticalGradient(listOf(Color(0xFF244E64),Color(0xFF24465A),Color(0xFF183949)),startY=y,endY=y+20f*u),Offset(9f*u,y),Size(size.width-18f*u,20f*u))
-            drawLine(Color(0xFF849C9D),Offset(9f*u,y),Offset(size.width-9f*u,y),.7f*u)
+        val backPlateY = if (backPlate && bearings.isNotEmpty()) (bearings.last() + 17f) * u else 0f
+        val backPlateBrush = if (backPlate && bearings.isNotEmpty()) {
+            Brush.verticalGradient(listOf(Color(0xFF244E64),Color(0xFF24465A),Color(0xFF183949)),startY=backPlateY,endY=backPlateY+20f*u)
+        } else null
+        val plankHeightPx = (14f*u).roundToInt().coerceAtLeast(1)
+        val plankWidthPx = size.width.roundToInt().coerceAtLeast(1)
+        val rivetXs = floatArrayOf(5f*u, size.width-5f*u)
+        val rivetBrushes = bearings.map { bearing ->
+            val y = bearing * u
+            Array(2) { idx ->
+                val x = rivetXs[idx]
+                Brush.radialGradient(
+                    listOf(Color(0xFFE5E8E4),Color(0xFFADB6B3),Color(0xFF727D7B)),
+                    center=Offset(x-.5f*u,y+10.5f*u),radius=2.5f*u
+                )
+            }
         }
-        for(bearing in bearings) {
-            val y=bearing*u
-            // Use opaque inner grain so the plank has exact straight, square ends, with no baked bevel.
-            drawImage(wood,srcOffset=IntOffset(48,634),srcSize=IntSize(1678,60),
-                dstOffset=IntOffset(0,y.roundToInt()),dstSize=IntSize(size.width.roundToInt(),(14f*u).roundToInt().coerceAtLeast(1)))
-            drawLine(Color(0xFFE9BD83).copy(alpha=.4f),Offset(0f,y),Offset(size.width,y),.6f*u)
-            drawLine(Color(0xFF4C2E1E).copy(alpha=.5f),Offset(0f,y+14f*u),Offset(size.width,y+14f*u),.6f*u)
-            for(x in listOf(5f*u,size.width-5f*u))drawCircle(Brush.radialGradient(
-                listOf(Color(0xFFE5E8E4),Color(0xFFADB6B3),Color(0xFF727D7B)),center=Offset(x-.5f*u,y+10.5f*u),radius=2.5f*u
-            ),radius=1.65f*u,center=Offset(x,y+11f*u))
+        val topHighlight = Color(0xFFE9BD83).copy(alpha=.4f)
+        val bottomEdge = Color(0xFF4C2E1E).copy(alpha=.5f)
+        val postCorner = CornerRadius(2.5f*u)
+        val postSize = Size(5f*u, postHeight)
+        onDrawBehind {
+            drawImage(
+                shadowImage,
+                dstOffset = IntOffset(-pad, -pad),
+                dstSize = IntSize(shadowDstW, shadowDstH),
+                filterQuality = FilterQuality.Low,
+            )
+            for (i in 0..1) {
+                val x = postXs[i]
+                drawRoundRect(postBrushes[i], topLeft=Offset(x,0f), size=postSize, cornerRadius=postCorner)
+                drawCircle(capBrushes[i], radius=3.5f*u, center=Offset(x+2.5f*u,postHeight))
+            }
+            if (backPlateBrush != null) {
+                drawRect(backPlateBrush, Offset(9f*u,backPlateY), Size(size.width-18f*u,20f*u))
+                drawLine(Color(0xFF849C9D), Offset(9f*u,backPlateY), Offset(size.width-9f*u,backPlateY), .7f*u)
+            }
+            for (bIdx in bearings.indices) {
+                val y = bearings[bIdx] * u
+                drawImage(
+                    wood,
+                    dstOffset = IntOffset(0, y.roundToInt()),
+                    dstSize = IntSize(plankWidthPx, plankHeightPx),
+                )
+                drawLine(topHighlight, Offset(0f,y), Offset(size.width,y), .6f*u)
+                drawLine(bottomEdge, Offset(0f,y+14f*u), Offset(size.width,y+14f*u), .6f*u)
+                val pair = rivetBrushes[bIdx]
+                drawCircle(pair[0], radius=1.65f*u, center=Offset(rivetXs[0], y+11f*u))
+                drawCircle(pair[1], radius=1.65f*u, center=Offset(rivetXs[1], y+11f*u))
+            }
         }
-    }
+    })
 }

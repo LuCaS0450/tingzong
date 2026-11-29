@@ -9,9 +9,11 @@ import org.json.JSONObject
 
 /** User-facing copy is separate from research notes and geolocation evidence. */
 internal object PlaceEditorialCopy {
-    private var values:JSONObject?=null
-    @Synchronized private fun row(context:Context,id:String):JSONObject? {
-        val all=values?:JSONObject(context.assets.open("design/swiss-details/place-copy.json").bufferedReader().use{it.readText()}).getJSONObject("places").also{values=it}
+    @Volatile private var values:JSONObject?=null
+    private fun row(context:Context,id:String):JSONObject? {
+        val all = values ?: synchronized(this) {
+            values ?: JSONObject(context.applicationContext.assets.open("design/swiss-details/place-copy.json").bufferedReader().use{it.readText()}).getJSONObject("places").also{values=it}
+        }
         return all.optJSONObject(id)
     }
     fun name(context:Context,place:Place):String {

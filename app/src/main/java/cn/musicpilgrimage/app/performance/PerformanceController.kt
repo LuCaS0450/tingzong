@@ -1,6 +1,8 @@
 package cn.musicpilgrimage.app.performance
 
 import android.app.Application
+import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.*
@@ -59,6 +61,11 @@ internal class PerformanceController(application:Application,val song:SongPackag
     val endUs=options.section?.let{song.sections[it].endUs} ?: song.durationUs
     val targets=if(options.mode==PlayMode.LISTEN)emptyList() else song.targets(options.difficulty)
         .filter{it.onsetUs>=startUs && it.onsetUs<endUs}.mapIndexed{i,t->t.copy(id=i)}
+    internal val maxHoldDurationUs: Long = targets.maxOfOrNull { if (it.hold) it.endUs - it.onsetUs else 0L } ?: 0L
+    private val framePositionState = mutableLongStateOf(startUs)
+    internal val framePositionUs: State<Long> get() = framePositionState
+    private val lastPublishedJudgments = Array(targets.size) { Judgment.WAITING }
+    private var lastPublishedSecond = -1L
     private var judge=RhythmJudge(targets,speed=options.speed)
     private var piano:NativePiano?=null
     private var attempt=UUID.randomUUID().toString()
@@ -183,25 +190,63 @@ internal class PerformanceController(application:Application,val song:SongPackag
         if(!writeQueue.trySend(block to done).isSuccess)done.completeExceptionally(IllegalStateException("存储队列已关闭"))
         return done
     }
-    private fun publish(state:PlayState,position:Long,message:String?=null,saved:Boolean=false) {
+    internal fun heldFractionAt(target: Target, positionUs: Long): Float =
+        if (target.hold) judge.heldFraction(target, positionUs) else 0f
+
+    private fun publish(state:PlayState,position:Long,message:String?=null,saved:Boolean=false,countInOverride:Int?=null) {
+        framePositionState.longValue = position
         val previous=mutableUi.value
-        val judgments=judge.progress.map{it.judgment}
-        val transitions=if(state==PlayState.PLAYING && previous.state==PlayState.PLAYING)targets.mapNotNull{t->
-            val before=previous.judgments.getOrNull(t.id)
-            val after=judgments[t.id]
-            val kind=when {
-                before==Judgment.WAITING && after==Judgment.MISSED->FeedbackKind.MISS
-                before==Judgment.HOLDING && after in listOf(Judgment.PERFECT,Judgment.GOOD)->FeedbackKind.HOLD_COMPLETE
-                before==Judgment.HOLDING && after==Judgment.PARTIAL->FeedbackKind.HOLD_BREAK
-                else->null
+        val progress = judge.progress
+        val judgments = ArrayList<Judgment>(progress.size)
+        var transitions: MutableList<MusicFeedback>? = null
+        val trackTransitions = state == PlayState.PLAYING && previous.state == PlayState.PLAYING
+        for (i in progress.indices) {
+            val after = progress[i].judgment
+            judgments.add(after)
+            if (trackTransitions) {
+                val before = lastPublishedJudgments[i]
+                if (before != after) {
+                    val kind = when {
+                        before == Judgment.WAITING && after == Judgment.MISSED -> FeedbackKind.MISS
+                        before == Judgment.HOLDING && (after == Judgment.PERFECT || after == Judgment.GOOD) -> FeedbackKind.HOLD_COMPLETE
+                        before == Judgment.HOLDING && after == Judgment.PARTIAL -> FeedbackKind.HOLD_BREAK
+                        else -> null
+                    }
+                    if (kind != null) {
+                        val list = transitions ?: ArrayList<MusicFeedback>(4).also { transitions = it }
+                        list.add(MusicFeedback(targets[i].lane, position, kind, after))
+                    }
+                }
             }
-            kind?.let{MusicFeedback(t.lane,position,it,after)}
+            lastPublishedJudgments[i] = after
+        }
+        val feedbacks = if (state == PlayState.PLAYING) {
+            val active = if (previous.feedbacks.isEmpty() && transitions == null) {
+                emptyList()
+            } else {
+                val merged = ArrayList<MusicFeedback>(previous.feedbacks.size + (transitions?.size ?: 0))
+                for (fb in previous.feedbacks) {
+                    if (position - fb.atUs in 0..700_000) merged.add(fb)
+                }
+                transitions?.let { merged.addAll(it) }
+                if (merged.size > 8) merged.subList(merged.size - 8, merged.size) else merged
+            }
+            active
         } else emptyList()
-        val feedbacks=if(state==PlayState.PLAYING)(previous.feedbacks.filter{position-it.atUs in 0..700_000}+transitions).takeLast(8) else emptyList()
-        mutableUi.value=mutableUi.value.copy(state=state,positionUs=position,
-            score=judge.score(),combo=judge.combo,bestCombo=judge.bestCombo,
-            judgments=judgments,holdFractions=targets.map{if(it.hold)judge.heldFraction(it,position) else 0f},
-            feedbacks=feedbacks,message=message,saved=saved)
+        lastPublishedSecond = position / 1_000_000L
+        mutableUi.value = previous.copy(
+            state = state,
+            positionUs = position,
+            countIn = countInOverride ?: previous.countIn,
+            score = judge.score(),
+            combo = judge.combo,
+            bestCombo = judge.bestCombo,
+            judgments = judgments,
+            holdFractions = targets.map { if (it.hold) judge.heldFraction(it, position) else 0f },
+            feedbacks = feedbacks,
+            message = message,
+            saved = saved,
+        )
     }
     private fun snapshot(position:Long):PerformanceCheckpoint {
         revision++
@@ -248,22 +293,46 @@ internal class PerformanceController(application:Application,val song:SongPackag
     }
     /** Called each visual frame; the visual frame timestamp never becomes music time. */
     fun frame() {
-        if(mutableUi.value.state!=PlayState.PLAYING)return
-        val engine=piano ?: return
-        val rawPosition=engine.position(engine.handle).coerceAtMost(endUs)
-        val chartPosition=chartPositionUs(rawPosition)
-        val count=engine.counting(engine.handle)
-        if(engine.failed(engine.handle)) {recoverAudioOutput();return}
-        if(count==0 && shouldRestoreHolds) {
-            shouldRestoreHolds=false;judge.resume(chartPosition)
+        val currentUi = mutableUi.value
+        if (currentUi.state != PlayState.PLAYING) return
+        val engine = piano ?: return
+        val rawPosition = engine.position(engine.handle).coerceAtMost(endUs)
+        val chartPosition = chartPositionUs(rawPosition)
+        val count = engine.counting(engine.handle)
+        if (engine.failed(engine.handle)) { recoverAudioOutput(); return }
+        if (count == 0 && shouldRestoreHolds) {
+            shouldRestoreHolds = false; judge.resume(chartPosition)
         }
-        val previous=mutableUi.value.judgments
-        if(count==0)judge.tick(chartPosition)
-        publish(PlayState.PLAYING,chartPosition)
-        mutableUi.value=mutableUi.value.copy(countIn=count)
-        if(holdChanged(previous)||rawPosition-persistedAtUs>=2_000_000)saveProgress(rawPosition)
-        if(count==0 && !engine.isPlaying(engine.handle)) {
-            if(rawPosition>=endUs-20_000)finish() else pause("音乐已暂停")
+        if (count == 0) judge.tick(chartPosition)
+
+        // Always update the lightweight draw-phase clock without triggering full-screen recomposition.
+        framePositionState.longValue = chartPosition
+
+        val progress = judge.progress
+        var judgmentChanged = false
+        var holdStateChanged = false
+        for (i in progress.indices) {
+            val nowJ = progress[i].judgment
+            if (lastPublishedJudgments[i] != nowJ) {
+                judgmentChanged = true
+                if (targets[i].hold) holdStateChanged = true
+            }
+        }
+        val feedbackExpired = currentUi.feedbacks.isNotEmpty() &&
+            currentUi.feedbacks.any { chartPosition - it.atUs !in 0..700_000 }
+        val secondChanged = (chartPosition / 1_000_000L) != lastPublishedSecond
+        val needsUiPublish = judgmentChanged ||
+            count != currentUi.countIn ||
+            judge.score() != currentUi.score ||
+            judge.combo != currentUi.combo ||
+            feedbackExpired ||
+            secondChanged
+        if (needsUiPublish) {
+            publish(PlayState.PLAYING, chartPosition, countInOverride = count)
+        }
+        if (holdStateChanged || rawPosition - persistedAtUs >= 2_000_000) saveProgress(rawPosition)
+        if (count == 0 && !engine.isPlaying(engine.handle)) {
+            if (rawPosition >= endUs - 20_000) finish() else pause("音乐已暂停")
         }
     }
     private fun chordPartnerLane(hitTarget:Target):Int? =

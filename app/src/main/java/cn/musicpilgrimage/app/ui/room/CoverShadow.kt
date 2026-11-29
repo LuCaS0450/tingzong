@@ -51,11 +51,15 @@ internal fun Modifier.sleeveShadow(): Modifier = drawWithCache {
 
 /** Share immutable blurs across the covers and adjacent pages of the record rack. */
 internal object RoomShadowCache {
-    private val images = object : android.util.LruCache<String, ImageBitmap>(8 * 1024 * 1024) {
+    private val images = object : android.util.LruCache<String, ImageBitmap>(6 * 1024 * 1024) {
         override fun sizeOf(key: String, value: ImageBitmap) = value.width * value.height * 4
     }
     @Synchronized fun image(key: String, create: () -> ImageBitmap): ImageBitmap =
         images.get(key) ?: create().also { images.put(key, it) }
+
+    @Synchronized fun trimMemory(aggressive: Boolean = false) {
+        if (aggressive) images.evictAll() else images.trimToSize(2 * 1024 * 1024)
+    }
 }
 
 /** One upper-left light source, with a broad cast shadow and a tighter contact shadow. */

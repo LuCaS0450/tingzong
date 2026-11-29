@@ -100,9 +100,7 @@ private val personalDrawers=listOf(
 @Composable private fun PersonalCabinet(maxCabinetHeight:Dp, onRoute:(String)->Unit) {
     val context=LocalContext.current
     val bitmap=remember(context) {
-        runCatching {
-            context.assets.open("design/music-space/cabinet-empty.webp").use {BitmapFactory.decodeStream(it)?.asImageBitmap()}
-        }.getOrNull()
+        runCatching { RackImages.load(context, "cabinet-empty.webp") }.getOrNull()
     }
     if(bitmap==null) {
         Column(Modifier.padding(horizontal=SwissTokens.ContentInset,vertical=12.dp)) {

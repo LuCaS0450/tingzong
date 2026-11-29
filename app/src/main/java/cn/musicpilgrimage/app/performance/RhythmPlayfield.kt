@@ -86,6 +86,19 @@ internal fun MusicLaneBackdrop(modifier: Modifier, stageClarity: Float = 1f) {
     }
 }
 
+private fun Judgment.isCleared(): Boolean =
+    this == Judgment.PERFECT || this == Judgment.GOOD || this == Judgment.PARTIAL
+
+private fun firstCandidateIndex(targets: List<Target>, onsetFloorUs: Long): Int {
+    var lo = 0
+    var hi = targets.size
+    while (lo < hi) {
+        val mid = (lo + hi) ushr 1
+        if (targets[mid].onsetUs < onsetFloorUs) lo = mid + 1 else hi = mid
+    }
+    return lo
+}
+
 @Composable
 internal fun MusicLanes(
     controller: PerformanceController,
@@ -97,23 +110,29 @@ internal fun MusicLanes(
     val listen = controller.options.mode == PlayMode.LISTEN
     val view = LocalView.current
     var pressed by remember(controller) { mutableStateOf(emptySet<Int>()) }
-    val held = controller.targets.filter {
-        it.hold && ui.judgments.getOrNull(it.id) == Judgment.HOLDING
+    val held = remember(controller.targets, ui.judgments) {
+        controller.targets.filter {
+            it.hold && ui.judgments.getOrNull(it.id) == Judgment.HOLDING
+        }
     }
     val acceptsInput = ui.state == PlayState.PLAYING && ui.countIn == 0 && !listen
-    val timeUs = ui.positionUs
     val clarity = stageClarity.coerceIn(0.6f, 1.3f)
     val noteIvoryColor = IvoryKeyFace
     val noteRedColor = CrimsonSignal
+    val targets = controller.targets
+    val maxHoldUs = controller.maxHoldDurationUs
 
     Box(modifier.fillMaxSize().clipToBounds()) {
         // 1. Minimalist judgment hairline & falling notes passing cleanly through the strike line.
         Canvas(Modifier.fillMaxSize()) {
+            val timeUs = controller.framePositionUs.value
             val w = size.width / 4f
-            val line = (size.height - StrikeLineFromBottom.toPx()).coerceAtLeast(1f)
+            val strikeOffsetPx = StrikeLineFromBottom.toPx()
+            val line = (size.height - strikeOffsetPx).coerceAtLeast(1f)
             val pps = line / HorizonUs
             val min = timeUs - 340_000L
             val max = timeUs + HorizonUs
+            val startIdx = firstCandidateIndex(targets, min - maxHoldUs)
 
             // Clean, minimalist solid-color Bauhaus judgment line.
             drawLine(
@@ -124,17 +143,20 @@ internal fun MusicLanes(
             )
 
             clipRect(left = 0f, top = 0f, right = size.width, bottom = size.height) {
+                val syncStrokePx = 1.25.dp.toPx()
                 // Draw subtle horizontal Bauhaus sync bars connecting simultaneous chord pairs.
                 var prevVisible: Target? = null
-                controller.targets.forEach { t ->
-                    if (t.endUs < min || t.onsetUs > max) return@forEach
+                for (i in startIdx until targets.size) {
+                    val t = targets[i]
+                    if (t.onsetUs > max) break
+                    if (t.endUs < min) continue
                     val j = ui.judgments.getOrElse(t.id) { Judgment.WAITING }
-                    if (j in listOf(Judgment.PERFECT, Judgment.GOOD, Judgment.PARTIAL)) return@forEach
+                    if (j.isCleared()) continue
                     val prev = prevVisible
                     if (prev != null && prev.onsetUs == t.onsetUs && prev.lane != t.lane) {
                         val y = line - (t.onsetUs - timeUs) * pps
                         val passAlpha = if (y > line) {
-                            (1f - ((y - line) / (StrikeLineFromBottom.toPx() * 0.92f))).coerceIn(0f, 1f)
+                            (1f - ((y - line) / (strikeOffsetPx * 0.92f))).coerceIn(0f, 1f)
                         } else 1f
                         if (passAlpha > 0.04f) {
                             val x1 = prev.lane * w + w / 2f
@@ -143,17 +165,19 @@ internal fun MusicLanes(
                                 color = IvoryKeyFace.copy(alpha = 0.44f * passAlpha),
                                 start = Offset(x1, y),
                                 end = Offset(x2, y),
-                                strokeWidth = 1.25.dp.toPx(),
+                                strokeWidth = syncStrokePx,
                             )
                         }
                     }
                     prevVisible = t
                 }
 
-                controller.targets.forEach { t ->
-                    if (t.endUs < min || t.onsetUs > max) return@forEach
+                for (i in startIdx until targets.size) {
+                    val t = targets[i]
+                    if (t.onsetUs > max) break
+                    if (t.endUs < min) continue
                     val j = ui.judgments.getOrElse(t.id) { Judgment.WAITING }
-                    if (j in listOf(Judgment.PERFECT, Judgment.GOOD, Judgment.PARTIAL)) return@forEach
+                    if (j.isCleared()) continue
                     val x = t.lane * w + w / 2f
                     val y = line - (t.onsetUs - timeUs) * pps
                     if (t.hold) {
@@ -163,7 +187,7 @@ internal fun MusicLanes(
                         val holdAlpha = when {
                             isHolding -> 1f
                             j == Judgment.MISSED -> 0.30f
-                            y > line -> (1f - ((y - line) / (StrikeLineFromBottom.toPx() * 1.25f))).coerceIn(0.30f, 1f)
+                            y > line -> (1f - ((y - line) / (strikeOffsetPx * 1.25f))).coerceIn(0.30f, 1f)
                             else -> 1f
                         }
                         if (heldY > topY) {
@@ -178,20 +202,20 @@ internal fun MusicLanes(
                                 motion = motion,
                                 alphaScale = holdAlpha,
                                 seed = t.id + t.lane * 17,
-                                heldFraction = ui.holdFractions.getOrElse(t.id) { 0f },
+                                heldFraction = controller.heldFractionAt(t, timeUs),
                             )
                         }
                     } else if (t.flick) {
                         val passAlpha = if (y > line) {
-                            (1f - ((y - line) / (StrikeLineFromBottom.toPx() * 0.92f))).coerceIn(0f, 1f)
+                            (1f - ((y - line) / (strikeOffsetPx * 0.92f))).coerceIn(0f, 1f)
                         } else 1f
-                        if (passAlpha <= 0.02f) return@forEach
+                        if (passAlpha <= 0.02f) continue
                         drawFlickNote(x, y, w, alphaScale = if (j == Judgment.MISSED) 0.26f * passAlpha else passAlpha)
                     } else {
                         val passAlpha = if (y > line) {
-                            (1f - ((y - line) / (StrikeLineFromBottom.toPx() * 0.92f))).coerceIn(0f, 1f)
+                            (1f - ((y - line) / (strikeOffsetPx * 0.92f))).coerceIn(0f, 1f)
                         } else 1f
-                        if (passAlpha <= 0.02f) return@forEach
+                        if (passAlpha <= 0.02f) continue
                         drawIvoryTapNote(x, y, w, alphaScale = if (j == Judgment.MISSED) 0.26f * passAlpha else passAlpha)
                     }
                 }
@@ -200,6 +224,7 @@ internal fun MusicLanes(
 
         // 2. Judgment beams, sustain hold light effects, and layered Bauhaus impact bursts.
         Canvas(Modifier.fillMaxSize()) {
+            val timeUs = controller.framePositionUs.value
             val w = size.width / 4f
             val line = (size.height - StrikeLineFromBottom.toPx()).coerceAtLeast(1f)
             for (lane in 0..3) {
@@ -212,7 +237,7 @@ internal fun MusicLanes(
                     line = line,
                     w = w,
                     color = noteIvoryColor,
-                    fraction = ui.holdFractions.getOrElse(t.id) { 0f },
+                    fraction = controller.heldFractionAt(t, timeUs),
                     timeUs = timeUs,
                     motion = motion,
                 )

@@ -56,6 +56,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
@@ -94,14 +95,25 @@ internal object PianoWallTextures {
     @Synchronized
     fun load(context: Context, path: String): ImageBitmap? = cache.getOrPut(path) {
         runCatching {
-            context.assets.open(path).use { BitmapFactory.decodeStream(it) }?.asImageBitmap()
+            val opts = BitmapFactory.Options().apply {
+                if (path.endsWith(".jpg", ignoreCase = true) || path.endsWith(".jpeg", ignoreCase = true)) {
+                    inPreferredConfig = Bitmap.Config.RGB_565
+                }
+            }
+            context.assets.open(path).use { BitmapFactory.decodeStream(it, null, opts) }?.asImageBitmap()
         }.getOrNull()
+    }
+
+    @Synchronized
+    fun trimMemory() {
+        cache.clear()
     }
 }
 
 private fun hasBlackKeyBelow(index: Int, totalCount: Int): Boolean {
     if (index < 0 || index >= totalCount - 1) return false
-    return (index % 7) in setOf(0, 1, 3, 4, 5)
+    val m = index % 7
+    return m != 2 && m != 6
 }
 
 /** Tile a seamless bitmap at a fixed logical density size so textures never stretch across keys. */
@@ -134,13 +146,19 @@ private fun Modifier.pianoCaseShadow(cornerRadius: Dp): Modifier = drawWithCache
     val pad = ceil(blurMain + dyMain + 6.dp.toPx()).toInt()
     val w = ceil(size.width).toInt().coerceAtLeast(1)
     val h = ceil(size.height).toInt().coerceAtLeast(1)
-    val mask = RoomShadowCache.image("piano-case:$w:$h:$density") {
-        val bitmap = Bitmap.createBitmap(w + pad * 2, h + pad * 2, Bitmap.Config.ARGB_8888)
+    val scale = 0.25f
+    val dstW = w + pad * 2
+    val dstH = h + pad * 2
+    val bmpW = ceil(dstW * scale).toInt().coerceAtLeast(1)
+    val bmpH = ceil(dstH * scale).toInt().coerceAtLeast(1)
+    val mask = RoomShadowCache.image("piano-case2:$w:$h:$density") {
+        val bitmap = Bitmap.createBitmap(bmpW, bmpH, Bitmap.Config.ARGB_8888)
         val canvas = AndroidCanvas(bitmap)
+        canvas.scale(scale, scale)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         fun layer(dx: Float, dy: Float, blur: Float, color: Int) {
             paint.color = color
-            paint.maskFilter = BlurMaskFilter(blur, BlurMaskFilter.Blur.NORMAL)
+            paint.maskFilter = BlurMaskFilter(blur.coerceAtLeast(0.5f), BlurMaskFilter.Blur.NORMAL)
             canvas.drawRoundRect(
                 pad + dx, pad + dy, pad + dx + size.width, pad + dy + size.height,
                 rPx, rPx, paint
@@ -151,7 +169,14 @@ private fun Modifier.pianoCaseShadow(cornerRadius: Dp): Modifier = drawWithCache
         layer(0f, 2.dp.toPx(), 3.dp.toPx(), android.graphics.Color.argb(36, 26, 31, 28))
         bitmap.asImageBitmap()
     }
-    onDrawBehind { drawImage(mask, topLeft = Offset(-pad.toFloat(), -pad.toFloat())) }
+    onDrawBehind {
+        drawImage(
+            mask,
+            dstOffset = IntOffset(-pad, -pad),
+            dstSize = androidx.compose.ui.unit.IntSize(dstW, dstH),
+            filterQuality = androidx.compose.ui.graphics.FilterQuality.Low,
+        )
+    }
 }
 
 /** Bauhaus vertical piano keyboard wall matching the approved Play Web prototype. */
@@ -706,50 +731,42 @@ internal fun SimpleCharcoalCheek(ebony: ImageBitmap?, isLeft: Boolean, modifier:
 
 @Composable
 internal fun KeybedCavityShadows(modifier: Modifier = Modifier) {
-    Canvas(modifier) {
+    Spacer(modifier.drawWithCache {
         val topH = 10.dp.toPx()
         val botH = 8.dp.toPx()
         val leftW = 7.dp.toPx()
         val rightW = 5.dp.toPx()
-        drawRect(
-            Brush.verticalGradient(
-                0f to Color(0xFF0E110F).copy(alpha = 0.36f),
-                0.55f to Color(0xFF0E110F).copy(alpha = 0.10f),
-                1f to Color.Transparent,
-                startY = 0f,
-                endY = topH,
-            ),
-            size = Size(size.width, topH),
+        val topBrush = Brush.verticalGradient(
+            0f to Color(0xFF0E110F).copy(alpha = 0.36f),
+            0.55f to Color(0xFF0E110F).copy(alpha = 0.10f),
+            1f to Color.Transparent,
+            startY = 0f,
+            endY = topH,
         )
-        drawRect(
-            Brush.verticalGradient(
-                listOf(Color.Transparent, Color(0xFF0E110F).copy(alpha = 0.28f)),
-                startY = size.height - botH,
-                endY = size.height,
-            ),
-            topLeft = Offset(0f, size.height - botH),
-            size = Size(size.width, botH),
+        val botBrush = Brush.verticalGradient(
+            listOf(Color.Transparent, Color(0xFF0E110F).copy(alpha = 0.28f)),
+            startY = size.height - botH,
+            endY = size.height,
         )
-        drawRect(
-            Brush.horizontalGradient(
-                0f to Color(0xFF0E1210).copy(alpha = 0.34f),
-                0.55f to Color(0xFF0E1210).copy(alpha = 0.08f),
-                1f to Color.Transparent,
-                startX = 0f,
-                endX = leftW,
-            ),
-            size = Size(leftW, size.height),
+        val leftBrush = Brush.horizontalGradient(
+            0f to Color(0xFF0E1210).copy(alpha = 0.34f),
+            0.55f to Color(0xFF0E1210).copy(alpha = 0.08f),
+            1f to Color.Transparent,
+            startX = 0f,
+            endX = leftW,
         )
-        drawRect(
-            Brush.horizontalGradient(
-                listOf(Color.Transparent, Color(0xFF0E1210).copy(alpha = 0.24f)),
-                startX = size.width - rightW,
-                endX = size.width,
-            ),
-            topLeft = Offset(size.width - rightW, 0f),
-            size = Size(rightW, size.height),
+        val rightBrush = Brush.horizontalGradient(
+            listOf(Color.Transparent, Color(0xFF0E1210).copy(alpha = 0.24f)),
+            startX = size.width - rightW,
+            endX = size.width,
         )
-    }
+        onDrawBehind {
+            drawRect(topBrush, size = Size(size.width, topH))
+            drawRect(botBrush, topLeft = Offset(0f, size.height - botH), size = Size(size.width, botH))
+            drawRect(leftBrush, size = Size(leftW, size.height))
+            drawRect(rightBrush, topLeft = Offset(size.width - rightW, 0f), size = Size(rightW, size.height))
+        }
+    })
 }
 
 @Composable
@@ -776,25 +793,22 @@ private fun BauhausWhiteKeyRow(
                 onClick = onClick,
             )
             .background(Color(0xFF9D988B))
-            .drawWithContent {
-                drawContent()
-                if (pressed) {
-                    val sigW = 2.dp.toPx()
-                    val padY = 2.dp.toPx()
-                    drawRect(
-                        Brush.horizontalGradient(
-                            listOf(Color(0xFFBD382B).copy(alpha = 0.42f), Color.Transparent),
-                            startX = sigW,
-                            endX = sigW + 6.dp.toPx(),
-                        ),
-                        topLeft = Offset(sigW, padY),
-                        size = Size(6.dp.toPx(), (size.height - padY * 2).coerceAtLeast(0f)),
-                    )
-                    drawRect(
-                        Color(0xFFBD382B),
-                        topLeft = Offset(0f, padY),
-                        size = Size(sigW, (size.height - padY * 2).coerceAtLeast(0f)),
-                    )
+            .drawWithCache {
+                val sigW = 2.dp.toPx()
+                val padY = 2.dp.toPx()
+                val glowW = 6.dp.toPx()
+                val pressGlowBrush = Brush.horizontalGradient(
+                    listOf(Color(0xFFBD382B).copy(alpha = 0.42f), Color.Transparent),
+                    startX = sigW,
+                    endX = sigW + glowW,
+                )
+                val barH = (size.height - padY * 2).coerceAtLeast(0f)
+                onDrawWithContent {
+                    drawContent()
+                    if (pressed) {
+                        drawRect(pressGlowBrush, topLeft = Offset(sigW, padY), size = Size(glowW, barH))
+                        drawRect(Color(0xFFBD382B), topLeft = Offset(0f, padY), size = Size(sigW, barH))
+                    }
                 }
             }
     ) {
@@ -807,60 +821,63 @@ private fun BauhausWhiteKeyRow(
                         translationY = dipPx
                     }
                 }
-                .tiledMaterial(ivory, 260.dp, Color(0xFFF8F6F0)) {
-                    drawRect(
-                        Brush.horizontalGradient(
-                            0f to Color(0xFFE2DED2).copy(alpha = 0.35f),
-                            0.14f to Color.White.copy(alpha = 0.44f),
-                            0.68f to Color.Transparent,
-                            1f to Color(0xFFD0CABC).copy(alpha = 0.38f),
-                        )
+                .drawWithCache {
+                    val ivoryBrush = ivory?.let { bmp ->
+                        val tilePx = 260.dp.toPx().coerceAtLeast(1f)
+                        val shader = ImageShader(bmp, TileMode.Repeated, TileMode.Repeated)
+                        shader.setLocalMatrix(Matrix().apply {
+                            setScale(tilePx / bmp.width.coerceAtLeast(1), tilePx / bmp.height.coerceAtLeast(1))
+                        })
+                        ShaderBrush(shader)
+                    }
+                    val sheenBrush = Brush.horizontalGradient(
+                        0f to Color(0xFFE2DED2).copy(alpha = 0.35f),
+                        0.14f to Color.White.copy(alpha = 0.44f),
+                        0.68f to Color.Transparent,
+                        1f to Color(0xFFD0CABC).copy(alpha = 0.38f),
                     )
                     val topBevel = 2.dp.toPx()
                     val bottomBevel = 3.dp.toPx()
-                    drawRect(
-                        Brush.verticalGradient(
-                            listOf(Color.White.copy(alpha = 0.92f), Color.White.copy(alpha = 0.18f)),
-                            startY = 0f,
-                            endY = topBevel,
-                        ),
-                        size = Size(size.width, topBevel),
+                    val topBevelBrush = Brush.verticalGradient(
+                        listOf(Color.White.copy(alpha = 0.92f), Color.White.copy(alpha = 0.18f)),
+                        startY = 0f,
+                        endY = topBevel,
                     )
-                    drawRect(
-                        Brush.verticalGradient(
-                            listOf(Color.Transparent, Color(0xFF847F73).copy(alpha = 0.42f)),
-                            startY = size.height - bottomBevel,
-                            endY = size.height,
-                        ),
-                        topLeft = Offset(0f, size.height - bottomBevel),
-                        size = Size(size.width, bottomBevel),
+                    val bottomBevelBrush = Brush.verticalGradient(
+                        listOf(Color.Transparent, Color(0xFF847F73).copy(alpha = 0.42f)),
+                        startY = size.height - bottomBevel,
+                        endY = size.height,
                     )
                     val seam = 1.dp.toPx()
-                    drawRect(Color(0xFF9D988B), topLeft = Offset(0f, size.height - seam), size = Size(size.width, seam))
-                    drawRect(Color.White.copy(alpha = 0.65f), size = Size(seam, size.height))
-                    drawRect(
-                        Color(0xFFBCB6A6).copy(alpha = 0.55f),
-                        topLeft = Offset(size.width - 2.dp.toPx(), 0f),
-                        size = Size(2.dp.toPx(), size.height),
+                    val rightEdgeW = 2.dp.toPx()
+                    val leftShadowW = 6.dp.toPx()
+                    val topShadowH = 5.dp.toPx()
+                    val pressedLeftBrush = Brush.horizontalGradient(
+                        listOf(Color(0xFF181C19).copy(alpha = 0.18f), Color.Transparent),
+                        startX = 0f,
+                        endX = leftShadowW,
                     )
-                    if (pressed) {
-                        drawRect(Color.Black.copy(alpha = 0.06f))
-                        drawRect(
-                            Brush.horizontalGradient(
-                                listOf(Color(0xFF181C19).copy(alpha = 0.18f), Color.Transparent),
-                                startX = 0f,
-                                endX = 6.dp.toPx(),
-                            ),
-                            size = Size(6.dp.toPx(), size.height),
-                        )
-                        drawRect(
-                            Brush.verticalGradient(
-                                listOf(Color(0xFF181C19).copy(alpha = 0.16f), Color.Transparent),
-                                startY = 0f,
-                                endY = 5.dp.toPx(),
-                            ),
-                            size = Size(size.width, 5.dp.toPx()),
-                        )
+                    val pressedTopBrush = Brush.verticalGradient(
+                        listOf(Color(0xFF181C19).copy(alpha = 0.16f), Color.Transparent),
+                        startY = 0f,
+                        endY = topShadowH,
+                    )
+                    val whiteHighlight = Color.White.copy(alpha = 0.65f)
+                    val rightEdgeColor = Color(0xFFBCB6A6).copy(alpha = 0.55f)
+                    val pressedDim = Color.Black.copy(alpha = 0.06f)
+                    onDrawBehind {
+                        if (ivoryBrush != null) drawRect(ivoryBrush) else drawRect(Color(0xFFF8F6F0))
+                        drawRect(sheenBrush)
+                        drawRect(topBevelBrush, size = Size(size.width, topBevel))
+                        drawRect(bottomBevelBrush, topLeft = Offset(0f, size.height - bottomBevel), size = Size(size.width, bottomBevel))
+                        drawRect(Color(0xFF9D988B), topLeft = Offset(0f, size.height - seam), size = Size(size.width, seam))
+                        drawRect(whiteHighlight, size = Size(seam, size.height))
+                        drawRect(rightEdgeColor, topLeft = Offset(size.width - rightEdgeW, 0f), size = Size(rightEdgeW, size.height))
+                        if (pressed) {
+                            drawRect(pressedDim)
+                            drawRect(pressedLeftBrush, size = Size(leftShadowW, size.height))
+                            drawRect(pressedTopBrush, size = Size(size.width, topShadowH))
+                        }
                     }
                 },
             contentAlignment = Alignment.CenterStart,
@@ -894,7 +911,123 @@ private fun BauhausWhiteKeyRow(
     }
 }
 
-private data class VisibleBlackKey(val seamIndex: Int, val centerY: Int)
+private data class BlackKeySprite(
+    val bitmap: ImageBitmap,
+    val padLeft: Int,
+    val padTop: Int,
+)
+
+private fun renderBlackKeySprite(
+    ebony: ImageBitmap?,
+    keyWidth: Float,
+    keyHeight: Float,
+    density: Float,
+    pressed: Boolean,
+): BlackKeySprite {
+    val radius = 2.5f * density
+    val blurFar = (if (pressed) 6f else 12f) * density
+    val dxFar = (if (pressed) -3f else -6f) * density
+    val dyFar = (if (pressed) 3f else 7f) * density
+    val blurNear = (if (pressed) 2f else 3f) * density
+    val dxNear = (if (pressed) -1f else -2f) * density
+    val dyNear = (if (pressed) 1f else 2f) * density
+
+    val padLeft = ceil(blurFar + -dxFar + 2f * density).toInt()
+    val padTop = ceil(blurFar + 2f * density).toInt()
+    val padRight = 2
+    val padBottom = ceil(blurFar + dyFar + 2f * density).toInt()
+    val kw = ceil(keyWidth).toInt().coerceAtLeast(1)
+    val kh = ceil(keyHeight).toInt().coerceAtLeast(1)
+
+    val bitmap = RoomShadowCache.image("bk-sprite:$kw:$kh:$pressed:$density:${ebony != null}") {
+        val out = Bitmap.createBitmap(kw + padLeft + padRight, kh + padTop + padBottom, Bitmap.Config.ARGB_8888)
+        val canvas = AndroidCanvas(out)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        val radii = floatArrayOf(radius, radius, 0f, 0f, 0f, 0f, radius, radius)
+
+        fun shadowLayer(dx: Float, dy: Float, blur: Float, alpha: Int, r: Int, g: Int, b: Int) {
+            paint.reset()
+            paint.isAntiAlias = true
+            paint.color = android.graphics.Color.argb(alpha, r, g, b)
+            paint.maskFilter = BlurMaskFilter(blur.coerceAtLeast(0.5f), BlurMaskFilter.Blur.NORMAL)
+            val path = android.graphics.Path().apply {
+                addRoundRect(padLeft + dx, padTop + dy, padLeft + dx + keyWidth, padTop + dy + keyHeight, radii, android.graphics.Path.Direction.CW)
+            }
+            canvas.drawPath(path, paint)
+        }
+        shadowLayer(dxFar, dyFar, blurFar, if (pressed) 51 else 61, 20, 24, 21)
+        shadowLayer(dxNear, dyNear, blurNear, if (pressed) 76 else 87, 18, 22, 20)
+
+        // Draw key body clipped to rounded-left rect once into the cached sprite.
+        val bodyPath = android.graphics.Path().apply {
+            addRoundRect(padLeft.toFloat(), padTop.toFloat(), padLeft + keyWidth, padTop + keyHeight, radii, android.graphics.Path.Direction.CW)
+        }
+        canvas.save()
+        canvas.clipPath(bodyPath)
+
+        paint.reset()
+        paint.isAntiAlias = true
+        if (ebony != null) {
+            val androidBmp = ebony.asAndroidBitmap()
+            val tilePx = 200f * density
+            val shader = android.graphics.BitmapShader(androidBmp, android.graphics.Shader.TileMode.REPEAT, android.graphics.Shader.TileMode.REPEAT)
+            shader.setLocalMatrix(Matrix().apply {
+                setScale(tilePx / androidBmp.width.coerceAtLeast(1), tilePx / androidBmp.height.coerceAtLeast(1))
+            })
+            paint.shader = shader
+            canvas.drawRect(padLeft.toFloat(), padTop.toFloat(), padLeft + keyWidth, padTop + keyHeight, paint)
+            paint.shader = null
+        } else {
+            paint.color = 0xFF1F2421.toInt()
+            canvas.drawRect(padLeft.toFloat(), padTop.toFloat(), padLeft + keyWidth, padTop + keyHeight, paint)
+        }
+
+        paint.shader = android.graphics.LinearGradient(
+            padLeft.toFloat(), 0f, padLeft + keyWidth, 0f,
+            intArrayOf(
+                android.graphics.Color.argb(51, 255, 255, 255),
+                android.graphics.Color.argb(23, 255, 255, 255),
+                android.graphics.Color.argb(5, 255, 255, 255),
+                android.graphics.Color.argb(13, 0, 0, 0),
+                android.graphics.Color.argb(71, 0, 0, 0),
+                android.graphics.Color.argb(115, 0, 0, 0),
+            ),
+            floatArrayOf(0f, 0.11f, 0.21f, 0.35f, 0.92f, 1f),
+            android.graphics.Shader.TileMode.CLAMP,
+        )
+        canvas.drawRect(padLeft.toFloat(), padTop.toFloat(), padLeft + keyWidth, padTop + keyHeight, paint)
+
+        paint.shader = android.graphics.LinearGradient(
+            0f, padTop.toFloat(), 0f, padTop + keyHeight,
+            intArrayOf(
+                android.graphics.Color.argb(56, 255, 255, 255),
+                android.graphics.Color.argb(15, 255, 255, 255),
+                android.graphics.Color.TRANSPARENT,
+                android.graphics.Color.argb(71, 0, 0, 0),
+                android.graphics.Color.argb(184, 8, 10, 9),
+            ),
+            floatArrayOf(0f, 0.08f, 0.20f, 0.86f, 1f),
+            android.graphics.Shader.TileMode.CLAMP,
+        )
+        canvas.drawRect(padLeft.toFloat(), padTop.toFloat(), padLeft + keyWidth, padTop + keyHeight, paint)
+        paint.shader = null
+
+        if (pressed) {
+            paint.color = android.graphics.Color.argb(26, 0, 0, 0)
+            canvas.drawRect(padLeft.toFloat(), padTop.toFloat(), padLeft + keyWidth, padTop + keyHeight, paint)
+        }
+
+        val rim = 1f * density
+        paint.color = android.graphics.Color.argb(if (pressed) 20 else 41, 255, 255, 255)
+        paint.strokeWidth = rim
+        canvas.drawLine(padLeft.toFloat(), padTop + rim * 0.5f, padLeft + keyWidth, padTop + rim * 0.5f, paint)
+        canvas.drawLine(padLeft + rim * 0.5f, padTop.toFloat(), padLeft + rim * 0.5f, padTop + keyHeight, paint)
+
+        canvas.restore()
+        out.asImageBitmap()
+    }
+    return BlackKeySprite(bitmap, padLeft, padTop)
+}
 
 @Composable
 private fun BlackKeysOverlay(
@@ -910,19 +1043,16 @@ private fun BlackKeysOverlay(
     val dipPx = with(density) { 1.5.dp.toPx() }
     var pressedSeam by remember { mutableStateOf<Int?>(null) }
 
-    val visibleKeys by remember(listState, totalEntries) {
+    // Only track which seam indices are visible so pixel scroll offsets never trigger recomposition.
+    val visibleSeams by remember(listState, totalEntries) {
         derivedStateOf {
             val items = listState.layoutInfo.visibleItemsInfo
             if (items.isEmpty()) emptyList()
-            else buildList {
-                val first = items.first()
-                if (first.index > 0 && hasBlackKeyBelow(first.index - 1, totalEntries)) {
-                    add(VisibleBlackKey(first.index - 1, first.offset))
-                }
+            else buildList(items.size + 1) {
+                val first = items.first().index
+                if (first > 0 && hasBlackKeyBelow(first - 1, totalEntries)) add(first - 1)
                 for (item in items) {
-                    if (hasBlackKeyBelow(item.index, totalEntries)) {
-                        add(VisibleBlackKey(item.index, item.offset + item.size))
-                    }
+                    if (hasBlackKeyBelow(item.index, totalEntries)) add(item.index)
                 }
             }
         }
@@ -932,139 +1062,61 @@ private fun BlackKeysOverlay(
         val keybedW = constraints.maxWidth.toFloat().coerceAtLeast(1f)
         val keyW = (keybedW * BlackKeyWidthFraction).roundToInt().coerceAtLeast(1)
         val keyX = (keybedW - keyW).roundToInt()
-
-        Canvas(Modifier.fillMaxSize()) {
-            for (key in visibleKeys) {
-                val pressed = pressedSeam == key.seamIndex
-                val shift = if (pressed && motion) dipPx else 0f
-                val left = keyX.toFloat() + shift
-                val top = (key.centerY - halfHeightPx).toFloat() + shift
-                drawBlackKeyWithShadow(
-                    ebony = ebony,
-                    left = left,
-                    top = top,
-                    keyWidth = keyW.toFloat(),
-                    keyHeight = heightPx.toFloat(),
-                    pressed = pressed,
-                )
-            }
+        val normalSprite = remember(ebony, keyW, heightPx, density.density) {
+            renderBlackKeySprite(ebony, keyW.toFloat(), heightPx.toFloat(), density.density, pressed = false)
+        }
+        val pressedSprite = remember(ebony, keyW, heightPx, density.density) {
+            renderBlackKeySprite(ebony, keyW.toFloat(), heightPx.toFloat(), density.density, pressed = true)
         }
 
-        // Invisible tap targets over each visible black key so tapping a black key depresses only itself.
-        visibleKeys.forEach { key ->
-            key(key.seamIndex) {
+        // Read listState.layoutInfo strictly inside the draw phase -> zero recomposition while scrolling.
+        Spacer(Modifier.fillMaxSize().drawBehind {
+            val items = listState.layoutInfo.visibleItemsInfo
+            if (items.isEmpty()) return@drawBehind
+            val first = items.first()
+            if (first.index > 0 && hasBlackKeyBelow(first.index - 1, totalEntries)) {
+                val seam = first.index - 1
+                val isPressed = pressedSeam == seam
+                val sprite = if (isPressed) pressedSprite else normalSprite
+                val shift = if (isPressed && motion) dipPx else 0f
+                drawImage(sprite.bitmap, topLeft = Offset(keyX + shift - sprite.padLeft, (first.offset - halfHeightPx) + shift - sprite.padTop))
+            }
+            for (item in items) {
+                if (hasBlackKeyBelow(item.index, totalEntries)) {
+                    val seam = item.index
+                    val isPressed = pressedSeam == seam
+                    val sprite = if (isPressed) pressedSprite else normalSprite
+                    val shift = if (isPressed && motion) dipPx else 0f
+                    val centerY = item.offset + item.size
+                    drawImage(sprite.bitmap, topLeft = Offset(keyX + shift - sprite.padLeft, (centerY - halfHeightPx) + shift - sprite.padTop))
+                }
+            }
+        })
+
+        // Invisible tap targets positioned in the placement phase via offset lambda -> zero recomposition per scroll pixel.
+        visibleSeams.forEach { seam ->
+            key(seam) {
                 val interaction = remember { MutableInteractionSource() }
                 val isPressed by interaction.collectIsPressedAsState()
                 LaunchedEffect(isPressed) {
-                    if (isPressed) pressedSeam = key.seamIndex
-                    else if (pressedSeam == key.seamIndex) pressedSeam = null
+                    if (isPressed) pressedSeam = seam
+                    else if (pressedSeam == seam) pressedSeam = null
                 }
                 Box(
                     Modifier
-                        .offset { IntOffset(keyX, key.centerY - halfHeightPx) }
+                        .offset {
+                            val items = listState.layoutInfo.visibleItemsInfo
+                            val centerY = items.firstOrNull { it.index == seam }?.let { it.offset + it.size }
+                                ?: items.firstOrNull { it.index == seam + 1 }?.offset
+                                ?: -heightPx * 4
+                            IntOffset(keyX, centerY - halfHeightPx)
+                        }
                         .size(with(density) { keyW.toDp() }, BlackKeyHeight)
                         .clearAndSetSemantics {}
                         .clickable(interactionSource = interaction, indication = null) {}
                 )
             }
         }
-    }
-}
-
-private fun DrawScope.drawBlackKeyWithShadow(
-    ebony: ImageBitmap?,
-    left: Float,
-    top: Float,
-    keyWidth: Float,
-    keyHeight: Float,
-    pressed: Boolean,
-) {
-    val radius = 2.5.dp.toPx()
-    val blurFar = (if (pressed) 6.dp else 12.dp).toPx()
-    val dxFar = (if (pressed) -3.dp else -6.dp).toPx()
-    val dyFar = (if (pressed) 3.dp else 7.dp).toPx()
-    val blurNear = (if (pressed) 2.dp else 3.dp).toPx()
-    val dxNear = (if (pressed) -1.dp else -2.dp).toPx()
-    val dyNear = (if (pressed) 1.dp else 2.dp).toPx()
-
-    val padLeft = ceil(blurFar + -dxFar + 2.dp.toPx()).toInt()
-    val padTop = ceil(blurFar + 2.dp.toPx()).toInt()
-    val padRight = 2
-    val padBottom = ceil(blurFar + dyFar + 2.dp.toPx()).toInt()
-    val kw = ceil(keyWidth).toInt().coerceAtLeast(1)
-    val kh = ceil(keyHeight).toInt().coerceAtLeast(1)
-
-    val shadowMask = RoomShadowCache.image("bk-shadow:$kw:$kh:$pressed:$density") {
-        val bitmap = Bitmap.createBitmap(kw + padLeft + padRight, kh + padTop + padBottom, Bitmap.Config.ARGB_8888)
-        val canvas = AndroidCanvas(bitmap)
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        val radii = floatArrayOf(radius, radius, 0f, 0f, 0f, 0f, radius, radius)
-        fun layer(dx: Float, dy: Float, blur: Float, alpha: Int, r: Int, g: Int, b: Int) {
-            paint.color = android.graphics.Color.argb(alpha, r, g, b)
-            paint.maskFilter = BlurMaskFilter(blur, BlurMaskFilter.Blur.NORMAL)
-            val path = android.graphics.Path().apply {
-                addRoundRect(padLeft + dx, padTop + dy, padLeft + dx + keyWidth, padTop + dy + keyHeight, radii, android.graphics.Path.Direction.CW)
-            }
-            canvas.drawPath(path, paint)
-        }
-        layer(dxFar, dyFar, blurFar, if (pressed) 51 else 61, 20, 24, 21)
-        layer(dxNear, dyNear, blurNear, if (pressed) 76 else 87, 18, 22, 20)
-        bitmap.asImageBitmap()
-    }
-    drawImage(shadowMask, topLeft = Offset(left - padLeft, top - padTop))
-
-    val keyPath = Path().apply {
-        addRoundRect(
-            RoundRect(
-                rect = Rect(left, top, left + keyWidth, top + keyHeight),
-                topLeft = CornerRadius(radius, radius),
-                bottomLeft = CornerRadius(radius, radius),
-            )
-        )
-    }
-    clipPath(keyPath) {
-        if (ebony != null) {
-            val tilePx = 200.dp.toPx()
-            val shader = ImageShader(ebony, TileMode.Repeated, TileMode.Repeated)
-            shader.setLocalMatrix(Matrix().apply {
-                setScale(tilePx / ebony.width.coerceAtLeast(1), tilePx / ebony.height.coerceAtLeast(1))
-            })
-            drawRect(ShaderBrush(shader), topLeft = Offset(left, top), size = Size(keyWidth, keyHeight))
-        } else {
-            drawRect(Color(0xFF1F2421), topLeft = Offset(left, top), size = Size(keyWidth, keyHeight))
-        }
-        drawRect(
-            Brush.horizontalGradient(
-                0f to Color.White.copy(alpha = 0.20f),
-                0.11f to Color.White.copy(alpha = 0.09f),
-                0.21f to Color.White.copy(alpha = 0.02f),
-                0.35f to Color.Black.copy(alpha = 0.05f),
-                0.92f to Color.Black.copy(alpha = 0.28f),
-                1f to Color.Black.copy(alpha = 0.45f),
-                startX = left,
-                endX = left + keyWidth,
-            ),
-            topLeft = Offset(left, top),
-            size = Size(keyWidth, keyHeight),
-        )
-        drawRect(
-            Brush.verticalGradient(
-                0f to Color.White.copy(alpha = 0.22f),
-                0.08f to Color.White.copy(alpha = 0.06f),
-                0.20f to Color.Transparent,
-                0.86f to Color.Black.copy(alpha = 0.28f),
-                1f to Color(0xFF080A09).copy(alpha = 0.72f),
-                startY = top,
-                endY = top + keyHeight,
-            ),
-            topLeft = Offset(left, top),
-            size = Size(keyWidth, keyHeight),
-        )
-        if (pressed) drawRect(Color.Black.copy(alpha = 0.10f), topLeft = Offset(left, top), size = Size(keyWidth, keyHeight))
-        val rim = 1.dp.toPx()
-        val rimAlpha = if (pressed) 0.08f else 0.16f
-        drawLine(Color.White.copy(alpha = rimAlpha), Offset(left, top + rim * 0.5f), Offset(left + keyWidth, top + rim * 0.5f), rim)
-        drawLine(Color.White.copy(alpha = rimAlpha), Offset(left + rim * 0.5f, top), Offset(left + rim * 0.5f, top + keyHeight), rim)
     }
 }
 

@@ -375,29 +375,50 @@ private fun usesEdgeToEdgeArchiveLayout(route:String?)=when(route) {
    var playFilterOpen by rememberSaveable{mutableStateOf(false)}
    var playSearchQuery by rememberSaveable{mutableStateOf("")}
    var playSelectedArtist by rememberSaveable{mutableStateOf<String?>(null)}
-   val performanceArtworkFor:(String,String,String,List<String>)->ReleaseArtwork?={title,artist,workKey,placeIds->
-    val normTitle=musicTerm(title);val normArtist=musicTerm(artist)
-    val publicPlaces=sourceCatalog.publicOnly().places
-    val byWorkKey=if(workKey.isNotEmpty()) {
-     musicCatalog.works.firstOrNull{it.id==workKey}?.artwork
-      ?: publicPlaces.asSequence().flatMap{it.scenes.asSequence()}
-       .firstOrNull{"${it.artistId}|${musicTerm(it.work)}"==workKey&&it.displayCover?.approved==true}?.displayCover
-    } else null
-    byWorkKey
-     ?: musicCatalog.works.firstOrNull{musicTerm(it.title)==normTitle&&musicTerm(it.artist)==normArtist}?.artwork
-     ?: musicCatalog.releases.firstOrNull{musicTerm(it.title)==normTitle&&musicTerm(it.artist)==normArtist}?.artwork
-     ?: if(placeIds.isNotEmpty()) {
-      val placeSet=placeIds.toSet()
-      publicPlaces.asSequence().filter{it.id in placeSet}.flatMap{it.scenes.asSequence()}
-       .firstOrNull{musicTerm(it.artistName)==normArtist&&it.displayCover?.approved==true}?.displayCover
+   val publicPlaces = remember(sourceCatalog) { sourceCatalog.publicOnly().places }
+   val worksById = remember(musicCatalog.works) { musicCatalog.works.associateBy { it.id } }
+   val worksByNormPair = remember(musicCatalog.works) {
+    musicCatalog.works.associateBy { musicTerm(it.artist) to musicTerm(it.title) }
+   }
+   val worksByNormTitle = remember(musicCatalog.works) {
+    musicCatalog.works.associateBy { musicTerm(it.title) }
+   }
+   val releasesByNormPair = remember(musicCatalog.releases) {
+    musicCatalog.releases.associateBy { musicTerm(it.artist) to musicTerm(it.title) }
+   }
+   val perfByWorkKey = remember(performanceItems) {
+    performanceItems.filter { it.workKey.isNotEmpty() }.associateBy { it.workKey }
+   }
+   val perfByNormPair = remember(performanceItems) {
+    performanceItems.associateBy { musicTerm(it.artist) to musicTerm(it.title) }
+   }
+   val perfByNormTitle = remember(performanceItems) {
+    performanceItems.associateBy { musicTerm(it.title) }
+   }
+   val performanceArtworkFor:(String,String,String,List<String>)->ReleaseArtwork? = remember(publicPlaces, worksById, worksByNormPair, worksByNormTitle, releasesByNormPair) {
+    { title, artist, workKey, placeIds ->
+     val normTitle = musicTerm(title); val normArtist = musicTerm(artist)
+     val byWorkKey = if (workKey.isNotEmpty()) {
+      worksById[workKey]?.artwork
+       ?: publicPlaces.asSequence().flatMap { it.scenes.asSequence() }
+        .firstOrNull { "${it.artistId}|${musicTerm(it.work)}" == workKey && it.displayCover?.approved == true }?.displayCover
      } else null
-     ?: musicCatalog.works.firstOrNull{musicTerm(it.title)==normTitle}?.artwork
+     byWorkKey
+      ?: worksByNormPair[normArtist to normTitle]?.artwork
+      ?: releasesByNormPair[normArtist to normTitle]?.artwork
+      ?: if (placeIds.isNotEmpty()) {
+       val placeSet = placeIds.toSet()
+       publicPlaces.asSequence().filter { it.id in placeSet }.flatMap { it.scenes.asSequence() }
+        .firstOrNull { musicTerm(it.artistName) == normArtist && it.displayCover?.approved == true }?.displayCover
+      } else null
+      ?: worksByNormTitle[normTitle]?.artwork
+    }
    }
    fun findPerformanceForWork(work:MusicWork):PerformanceCatalogItem? {
     val normTitle=musicTerm(work.title);val normArtist=musicTerm(work.artist)
-    return performanceItems.firstOrNull{it.workKey.isNotEmpty()&&it.workKey==work.id}
-     ?: performanceItems.firstOrNull{musicTerm(it.title)==normTitle&&musicTerm(it.artist)==normArtist}
-     ?: performanceItems.firstOrNull{musicTerm(it.title)==normTitle}
+    return perfByWorkKey[work.id]
+     ?: perfByNormPair[normArtist to normTitle]
+     ?: perfByNormTitle[normTitle]
    }
    fun findPerformanceForRelease(release:MusicRelease):PerformanceCatalogItem? {
     if(release.works.isNotEmpty())return null
@@ -405,18 +426,14 @@ private fun usesEdgeToEdgeArchiveLayout(route:String?)=when(route) {
     val releasePlaceIds=release.places.mapTo(mutableSetOf()){it.place.id}
     val releaseSceneWorkKeys=release.places.asSequence().flatMap{it.scenes.asSequence()}
      .map{"${it.artistId}|${musicTerm(it.work)}"}.toSet()
-    val knownWorkIds=musicCatalog.works.mapTo(mutableSetOf()){it.id}
-    val knownWorkPairs=musicCatalog.works.mapTo(mutableSetOf()){musicTerm(it.artist) to musicTerm(it.title)}
     fun belongsToOtherWork(item:PerformanceCatalogItem)=
-     (item.workKey.isNotEmpty()&&item.workKey in knownWorkIds) ||
-      (musicTerm(item.artist) to musicTerm(item.title)) in knownWorkPairs
-    return performanceItems.firstOrNull{it.workKey.isNotEmpty()&&it.workKey in releaseSceneWorkKeys}
+     (item.workKey.isNotEmpty()&&item.workKey in worksById) ||
+      (musicTerm(item.artist) to musicTerm(item.title)) in worksByNormPair
+    return releaseSceneWorkKeys.firstNotNullOfOrNull { perfByWorkKey[it] }
      ?: performanceItems.firstOrNull{
       musicTerm(it.artist)==normArtist && it.placeIds.any{pid->pid in releasePlaceIds} && !belongsToOtherWork(it)
      }
-     ?: performanceItems.firstOrNull{
-      musicTerm(it.artist)==normArtist && musicTerm(it.title)==normTitle && !belongsToOtherWork(it)
-     }
+     ?: perfByNormPair[normArtist to normTitle]?.takeUnless(::belongsToOtherWork)
    }
    val libraryOwner=remember(owner){owner?.let{"user:$it"} ?: LibraryDatabase.guestOwner(context)}
    val tripState=storedTrips.takeIf{it.owner==libraryOwner}?:MusicTripState(libraryOwner,busy=true)
@@ -587,11 +604,15 @@ private fun usesEdgeToEdgeArchiveLayout(route:String?)=when(route) {
      val slide=motion&&transitionMotion==AppRouteMotion.Detail&&!transitionUseMorph&&detail==null
      val isUnderneath=slide&&destination.id==transitionUnderEntryId
      val isTopPane=slide&&destination.id==transitionTopEntryId&&moving
-     val scrimAlpha by transition.animateFloat(
+     val scrimAlphaState = transition.animateFloat(
       transitionSpec={detailMotionSpec(transitionInteractive,visibilityThreshold=0.002f)},
       label="under-scrim",
      ) { state ->
       if(isUnderneath&&state!=EnterExitState.Visible) DetailScrimAlpha else 0f
+     }
+     val topShadowWidth = with(density){16.dp.toPx()}
+     val topShadowBrush = remember(topShadowWidth) {
+      Brush.horizontalGradient(listOf(Color.Transparent,Color.Black.copy(alpha=0.14f)),startX=-topShadowWidth,endX=0f)
      }
      val foreground=destination.id==detail?.top
      val openness=detail?.let {
@@ -610,13 +631,13 @@ private fun usesEdgeToEdgeArchiveLayout(route:String?)=when(route) {
       Box(Modifier.fillMaxSize().then(detailLayer).drawWithContent {
        drawContent()
        if(isTopPane) {
-        val shadowWidth=with(density){16.dp.toPx()}
         drawRect(
-         brush=Brush.horizontalGradient(listOf(Color.Transparent,Color.Black.copy(alpha=0.14f)),startX=-shadowWidth,endX=0f),
-         topLeft=Offset(-shadowWidth,0f),
-         size=Size(shadowWidth,size.height),
+         brush=topShadowBrush,
+         topLeft=Offset(-topShadowWidth,0f),
+         size=Size(topShadowWidth,size.height),
         )
        }
+       val scrimAlpha = scrimAlphaState.value
        if(scrimAlpha>0.001f) {
         drawRect(Color.Black.copy(alpha=scrimAlpha))
        }

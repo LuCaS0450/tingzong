@@ -24,6 +24,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -123,6 +124,10 @@ internal val SwissWallMuted=cn.musicpilgrimage.app.design.AppArt.WallMuted
 internal val SwissWallStartInset = SwissTokens.ContentInset
 internal val SwissWallEndInset = SwissTokens.IconButtonOpticalInset
 
+private val WallEyebrows = arrayOf("01 / MUSIC", "02 / WORLD", "03 / PLAY", "04 / PERSONAL")
+private val WallTitles = arrayOf("唱片架", "地图与旅行", "演奏", "我的空间")
+private val WallTabItems = arrayOf("音乐" to "room", "世界" to "explore", "演奏" to "performance", "我的" to "me")
+
 @Composable internal fun SwissWallHeader(
     section: Int,
     onSearch: () -> Unit,
@@ -137,7 +142,7 @@ internal val SwissWallEndInset = SwissTokens.IconButtonOpticalInset
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Text(
-            listOf("01 / MUSIC", "02 / WORLD", "03 / PLAY", "04 / PERSONAL")[section],
+            WallEyebrows[section],
             Modifier.padding(horizontal = SwissWallStartInset),
             color = SwissRed,
             fontSize = 11.sp,
@@ -153,7 +158,7 @@ internal val SwissWallEndInset = SwissTokens.IconButtonOpticalInset
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                listOf("唱片架", "地图与旅行", "演奏", "我的空间")[section],
+                WallTitles[section],
                 Modifier.weight(1f),
                 fontSize = 32.sp,
                 lineHeight = 38.sp,
@@ -184,19 +189,18 @@ internal val SwissWallTabsHeight=69.dp
             Row(Modifier.fillMaxSize()) {repeat(4){index->Box(Modifier.weight(1f).fillMaxHeight(),contentAlignment=Alignment.Center){if(index==section)Box(Modifier.width(16.dp).height(3.dp).background(SwissRed))}}}
         }
         Row(Modifier.fillMaxWidth().selectableGroup()) {
-            val tabs=listOf("音乐" to "room","世界" to "explore","演奏" to "performance","我的" to "me")
-            tabs.forEachIndexed { index, (label, route) ->
+            WallTabItems.forEachIndexed { index, (label, route) ->
                 val selected=index==section
                 val interaction=remember{MutableInteractionSource()}
                 val pressed by interaction.collectIsPressedAsState()
                 val focused by interaction.collectIsFocusedAsState()
                 val hovered by interaction.collectIsHoveredAsState()
-                val alpha by animateFloatAsState(
+                val alphaState = animateFloatAsState(
                     when { pressed->.48f; hovered->.78f; else->1f },
                     if(pressed||!motion)snap()else spring(dampingRatio=.85f,stiffness=680f),
                     label="tab-press",
                 )
-                val iconScale by animateFloatAsState(
+                val iconScaleState = animateFloatAsState(
                     targetValue = when {
                         pressed -> 0.82f
                         selected -> 1f
@@ -219,9 +223,10 @@ internal val SwissWallTabsHeight=69.dp
                         modifier = Modifier
                             .size(27.5.dp)
                             .graphicsLayer {
-                                scaleX = iconScale
-                                scaleY = iconScale
-                                this.alpha = alpha.coerceIn(0f, 1f)
+                                val s = iconScaleState.value
+                                scaleX = s
+                                scaleY = s
+                                this.alpha = alphaState.value.coerceIn(0f, 1f)
                                 compositingStrategy = CompositingStrategy.ModulateAlpha
                             },
                     )
@@ -233,106 +238,81 @@ internal val SwissWallTabsHeight=69.dp
 
 @Composable
 private fun SwissWallTabIcon(index: Int, tint: Color, focused: Boolean, modifier: Modifier = Modifier) {
-    Canvas(modifier) {
+    Spacer(modifier.drawWithCache {
         val strokeWidth = 1.8.dp.toPx()
         val stroke = Stroke(width = strokeWidth, cap = StrokeCap.Round, join = StrokeJoin.Round)
         val u = size.width / 24f
-        when (index) {
-            // 0: 音乐 - 双八分音符 (Beamed eighth notes)
-            0 -> {
-                val beamLeft = Offset(9.2f * u, 5.2f * u)
-                val beamRight = Offset(19.2f * u, 3.8f * u)
-                drawLine(tint, beamLeft, beamRight, strokeWidth = strokeWidth, cap = StrokeCap.Round)
-                drawLine(tint, Offset(9.2f * u, 5.2f * u), Offset(9.2f * u, 16.5f * u), strokeWidth = strokeWidth, cap = StrokeCap.Round)
-                drawLine(tint, Offset(19.2f * u, 3.8f * u), Offset(19.2f * u, 15.0f * u), strokeWidth = strokeWidth, cap = StrokeCap.Round)
-                rotate(degrees = -18f, pivot = Offset(6.8f * u, 17.5f * u)) {
-                    drawOval(
-                        color = tint,
-                        topLeft = Offset(4.1f * u, 15.3f * u),
-                        size = Size(5.4f * u, 4.2f * u),
-                        style = stroke,
-                    )
-                }
-                rotate(degrees = -18f, pivot = Offset(16.8f * u, 16.0f * u)) {
-                    drawOval(
-                        color = tint,
-                        topLeft = Offset(14.1f * u, 13.8f * u),
-                        size = Size(5.4f * u, 4.2f * u),
-                        style = stroke,
-                    )
-                }
-            }
-            // 1: 世界 - 地图图钉 (Map pin)
-            1 -> {
-                val pinPath = Path().apply {
-                    moveTo(12f * u, 20.6f * u)
-                    cubicTo(12f * u, 20.6f * u, 18.2f * u, 14.3f * u, 18.2f * u, 9.6f * u)
-                    arcTo(
-                        rect = Rect(5.8f * u, 3.4f * u, 18.2f * u, 15.8f * u),
-                        startAngleDegrees = 0f,
-                        sweepAngleDegrees = -180f,
-                        forceMoveTo = false,
-                    )
-                    cubicTo(5.8f * u, 14.3f * u, 12f * u, 20.6f * u, 12f * u, 20.6f * u)
-                    close()
-                }
-                drawPath(pinPath, color = tint, style = stroke)
-                drawCircle(
-                    color = tint,
-                    radius = 2.4f * u,
-                    center = Offset(12f * u, 9.6f * u),
-                    style = stroke,
-                )
-            }
-            // 2: 演奏 - 四轨节拍条 (Four rhythm lanes)
-            2 -> {
-                val laneX = listOf(4.2f * u, 9.4f * u, 14.6f * u, 19.8f * u)
-                val barTops = listOf(9.5f * u, 4.5f * u, 12.0f * u, 6.5f * u)
-                val barBottoms = listOf(18.5f * u, 14.5f * u, 19.5f * u, 17.0f * u)
-                for (i in 0..3) {
-                    drawLine(
-                        color = tint.copy(alpha = 0.28f),
-                        start = Offset(laneX[i], 3.5f * u),
-                        end = Offset(laneX[i], 20.5f * u),
-                        strokeWidth = 1.0.dp.toPx(),
-                        cap = StrokeCap.Round,
-                    )
-                    drawLine(
-                        color = tint,
-                        start = Offset(laneX[i], barTops[i]),
-                        end = Offset(laneX[i], barBottoms[i]),
-                        strokeWidth = 2.1.dp.toPx(),
-                        cap = StrokeCap.Round,
-                    )
-                }
-            }
-            // 3: 我的 - 个人头像 (Minimal profile silhouette)
-            else -> {
-                drawCircle(
-                    color = tint,
-                    radius = 3.6f * u,
-                    center = Offset(12f * u, 7.6f * u),
-                    style = stroke,
-                )
-                val shoulderPath = Path().apply {
-                    moveTo(5.2f * u, 19.6f * u)
-                    cubicTo(5.2f * u, 15.6f * u, 8.2f * u, 13.8f * u, 12f * u, 13.8f * u)
-                    cubicTo(15.8f * u, 13.8f * u, 18.8f * u, 15.6f * u, 18.8f * u, 19.6f * u)
-                }
-                drawPath(shoulderPath, color = tint, style = stroke)
-            }
-        }
-        if (focused) {
-            drawRoundRect(
-                color = tint.copy(alpha = 0.45f),
-                topLeft = Offset(-2.dp.toPx(), -2.dp.toPx()),
-                size = Size(size.width + 4.dp.toPx(), size.height + 4.dp.toPx()),
-                cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx()),
-                style = Stroke(width = 1.dp.toPx()),
+        val pinPath = if (index == 1) Path().apply {
+            moveTo(12f * u, 20.6f * u)
+            cubicTo(12f * u, 20.6f * u, 18.2f * u, 14.3f * u, 18.2f * u, 9.6f * u)
+            arcTo(
+                rect = Rect(5.8f * u, 3.4f * u, 18.2f * u, 15.8f * u),
+                startAngleDegrees = 0f,
+                sweepAngleDegrees = -180f,
+                forceMoveTo = false,
             )
+            cubicTo(5.8f * u, 14.3f * u, 12f * u, 20.6f * u, 12f * u, 20.6f * u)
+            close()
+        } else null
+        val shoulderPath = if (index != 0 && index != 1 && index != 2) Path().apply {
+            moveTo(5.2f * u, 19.6f * u)
+            cubicTo(5.2f * u, 15.6f * u, 8.2f * u, 13.8f * u, 12f * u, 13.8f * u)
+            cubicTo(15.8f * u, 13.8f * u, 18.8f * u, 15.6f * u, 18.8f * u, 19.6f * u)
+        } else null
+        val laneX = if (index == 2) floatArrayOf(4.2f * u, 9.4f * u, 14.6f * u, 19.8f * u) else null
+        val barTops = if (index == 2) floatArrayOf(9.5f * u, 4.5f * u, 12.0f * u, 6.5f * u) else null
+        val barBottoms = if (index == 2) floatArrayOf(18.5f * u, 14.5f * u, 19.5f * u, 17.0f * u) else null
+        val trackStrokePx = 1.0.dp.toPx()
+        val barStrokePx = 2.1.dp.toPx()
+        val focusStroke = Stroke(width = 1.dp.toPx())
+        val focusPad = 2.dp.toPx()
+        val focusCorner = CornerRadius(4.dp.toPx(), 4.dp.toPx())
+        onDrawBehind {
+            when (index) {
+                0 -> {
+                    val beamLeft = Offset(9.2f * u, 5.2f * u)
+                    val beamRight = Offset(19.2f * u, 3.8f * u)
+                    drawLine(tint, beamLeft, beamRight, strokeWidth = strokeWidth, cap = StrokeCap.Round)
+                    drawLine(tint, beamLeft, Offset(9.2f * u, 16.5f * u), strokeWidth = strokeWidth, cap = StrokeCap.Round)
+                    drawLine(tint, beamRight, Offset(19.2f * u, 15.0f * u), strokeWidth = strokeWidth, cap = StrokeCap.Round)
+                    rotate(degrees = -18f, pivot = Offset(6.8f * u, 17.5f * u)) {
+                        drawOval(tint, Offset(4.1f * u, 15.3f * u), Size(5.4f * u, 4.2f * u), style = stroke)
+                    }
+                    rotate(degrees = -18f, pivot = Offset(16.8f * u, 16.0f * u)) {
+                        drawOval(tint, Offset(14.1f * u, 13.8f * u), Size(5.4f * u, 4.2f * u), style = stroke)
+                    }
+                }
+                1 -> {
+                    drawPath(pinPath!!, color = tint, style = stroke)
+                    drawCircle(tint, radius = 2.4f * u, center = Offset(12f * u, 9.6f * u), style = stroke)
+                }
+                2 -> {
+                    val faded = tint.copy(alpha = 0.28f)
+                    for (i in 0..3) {
+                        val x = laneX!![i]
+                        drawLine(faded, Offset(x, 3.5f * u), Offset(x, 20.5f * u), strokeWidth = trackStrokePx, cap = StrokeCap.Round)
+                        drawLine(tint, Offset(x, barTops!![i]), Offset(x, barBottoms!![i]), strokeWidth = barStrokePx, cap = StrokeCap.Round)
+                    }
+                }
+                else -> {
+                    drawCircle(tint, radius = 3.6f * u, center = Offset(12f * u, 7.6f * u), style = stroke)
+                    drawPath(shoulderPath!!, color = tint, style = stroke)
+                }
+            }
+            if (focused) {
+                drawRoundRect(
+                    color = tint.copy(alpha = 0.45f),
+                    topLeft = Offset(-focusPad, -focusPad),
+                    size = Size(size.width + focusPad * 2f, size.height + focusPad * 2f),
+                    cornerRadius = focusCorner,
+                    style = focusStroke,
+                )
+            }
         }
-    }
+    })
 }
+
+private val RackBearings = listOf(151f, 336f, 521f)
 
 @Composable internal fun SwissRecordWall(catalog:MusicCatalogue,browse:RoomBrowseState,onRelease:(MusicRelease)->Unit) {
     val count=max(1,(catalog.releases.size+5)/6)
@@ -383,25 +363,31 @@ private fun SwissWallTabIcon(index: Int, tint: Color, focused: Boolean, modifier
             .graphicsLayer{
             translationX=if(motion)springOverscroll.value else 0f
         }.testTag("shelf-pager"),key={it},beyondViewportPageCount=1) {page->
-            val pageFraction by remember(page,pager) {
-                derivedStateOf { abs((pager.currentPage-page)+pager.currentPageOffsetFraction).coerceIn(0f,1f) }
+            // Read pager offset ONLY inside graphicsLayer (Draw phase) so horizontal swipes never recompose pages.
+            val cellVisible by remember(page, pager) {
+                derivedStateOf {
+                    (page == pager.settledPage) && abs(pager.currentPageOffsetFraction) < 0.03f && abs(springOverscroll.value) < 2f
+                }
             }
-            // Reuse a rendered page during horizontal motion; preserve the rack/cover movement together.
+            val pageReleases = remember(catalog.releases, page) {
+                catalog.releases.drop(page * 6).take(6)
+            }
             BoxWithConstraints(Modifier.fillMaxSize().graphicsLayer {
-                compositingStrategy=CompositingStrategy.Offscreen
-                alpha=if(motion)1f-0.14f*pageFraction else 1f
+                val fraction = abs((pager.currentPage - page) + pager.currentPageOffsetFraction).coerceIn(0f, 1f)
+                val targetAlpha = if (motion) 1f - 0.14f * fraction else 1f
+                compositingStrategy = if (targetAlpha < 0.999f) CompositingStrategy.Offscreen else CompositingStrategy.Auto
+                alpha = targetAlpha
             }) {
                 val u=min(maxWidth.value/360f,(maxHeight.value-8f)/542f).dp
                 Box(Modifier.width(u*360f).height(u*539f).align(Alignment.Center)) {
-                    RoomRecordRack(Modifier.offset(x=u*11f).width(u*338f).height(u*539f),listOf(151f,336f,521f))
-                    catalog.releases.drop(page*6).take(6).forEachIndexed{index,release->
+                    RoomRecordRack(Modifier.offset(x=u*11f).width(u*338f).height(u*539f),RackBearings)
+                    pageReleases.forEachIndexed{index,release->
                         val coverKey="release:${release.id}"
                         val coverModel=remember(release.artwork){releaseCoverModel(context,release.artwork)}
                         val hidden=coordinator?.isSourceHidden(coverKey,ownerEntryId=routeEntryId,page=page)==true
                         var imageState by remember(coverKey,coverModel){mutableStateOf<Pair<Boolean,String?>>(false to null)}
                         var coverBitmap by remember(coverKey,coverModel){mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null)}
                         var cellBounds by remember(coverKey,page){mutableStateOf<Rect?>(null)}
-                        val cellVisible=(page==pager.settledPage)&&abs(pager.currentPageOffsetFraction)<0.03f&&abs(springOverscroll.value)<2f
                         LaunchedEffect(coordinator,coverKey,coverModel,imageState,coverBitmap,cellBounds,cellVisible,page,pagerLayoutVersion,orientation,routeEntryId) {
                             val bounds=cellBounds?:return@LaunchedEffect
                             coordinator?.updateShelfState(routeEntryId,pager.settledPage,pagerLayoutVersion)
