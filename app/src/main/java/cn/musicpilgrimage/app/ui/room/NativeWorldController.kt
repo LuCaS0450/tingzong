@@ -408,6 +408,14 @@ internal class NativeWorldController(
     private var artwork: Map<String, Bitmap> = emptyMap()
     private var firstFrameSubscription: Cancelable? = null
     private var exposeAccessiblePins = false
+    private var cachedLightingZoom = Double.NaN
+    private var cachedLightingBottomPad = Double.NaN
+    private var cachedLightingStageW = 0
+    private var cachedLightingStageH = 0
+    private var cachedLightingOverviewZoom = Double.NaN
+    private var cachedLightingBounds: GlobeBounds? = null
+    private var cachedLightingOverviewY = 0f
+    private var cachedLightingPerspectiveK = 0.28f
 
     val mapView: MapView
     val lightingView: GlobeLightingView
@@ -895,25 +903,38 @@ internal class NativeWorldController(
     private fun syncGlobeLighting(camera: CameraState) {
         if (stageWidth <= 0 || stageHeight <= 0) return
         val zoom = camera.zoom
-        val globeY = (stageHeight - camera.padding.bottom.toFloat()) / 2f
-        val overviewY = (stageHeight - WorldMapMath.baseBottomPaddingPx(stageWidth, stageHeight)) / 2f
-        val effectiveZoom = zoom + MapboxGlobeZoomOffset
-        val bounds = if (zoom - overviewZoom < 0.25) WorldMapMath.globeBounds(
-            effectiveZoom, 0.0,
-            stageWidth / 2f, globeY, stageHeight.toFloat(), density,
-        ) else null
-        val perspectiveK = if (bounds != null) WorldMapMath.globePerspectiveK(
-            effectiveZoom, 0.0, stageHeight.toFloat(), density,
-        ) else 0.28f
+        val bottomPad = camera.padding.bottom
+        if (zoom != cachedLightingZoom ||
+            bottomPad != cachedLightingBottomPad ||
+            stageWidth != cachedLightingStageW ||
+            stageHeight != cachedLightingStageH ||
+            overviewZoom != cachedLightingOverviewZoom
+        ) {
+            cachedLightingZoom = zoom
+            cachedLightingBottomPad = bottomPad
+            cachedLightingStageW = stageWidth
+            cachedLightingStageH = stageHeight
+            cachedLightingOverviewZoom = overviewZoom
+            val globeY = (stageHeight - bottomPad.toFloat()) / 2f
+            cachedLightingOverviewY = (stageHeight - WorldMapMath.baseBottomPaddingPx(stageWidth, stageHeight)) / 2f
+            val effectiveZoom = zoom + MapboxGlobeZoomOffset
+            cachedLightingBounds = if (zoom - overviewZoom < 0.25) WorldMapMath.globeBounds(
+                effectiveZoom, 0.0,
+                stageWidth / 2f, globeY, stageHeight.toFloat(), density,
+            ) else null
+            cachedLightingPerspectiveK = if (cachedLightingBounds != null) WorldMapMath.globePerspectiveK(
+                effectiveZoom, 0.0, stageHeight.toFloat(), density,
+            ) else 0.28f
+        }
         lightingView.updateState(
             hasVisual = hasVisual,
-            bounds = bounds,
+            bounds = cachedLightingBounds,
             zoom = zoom,
             globeZoom = overviewZoom,
-            overviewY = overviewY,
+            overviewY = cachedLightingOverviewY,
             cameraLat = camera.center.latitude(),
             cameraLon = camera.center.longitude(),
-            perspectiveK = perspectiveK,
+            perspectiveK = cachedLightingPerspectiveK,
         )
     }
 
