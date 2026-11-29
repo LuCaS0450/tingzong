@@ -190,7 +190,7 @@ class WorldPinProjectionTest {
         assertTrue(keyedSources.has("streets"))
         assertEquals("mapbox://mapbox.mapbox-streets-v8", keyedSources.getJSONObject("streets").getString("url"))
         assertTrue(
-            keyedSources.getJSONObject("earth-hd").getJSONArray("tiles").getString(0).contains("/v3/"),
+            keyedSources.getJSONObject("earth-hd").getJSONArray("tiles").getString(0).contains("/v4/"),
         )
     }
 

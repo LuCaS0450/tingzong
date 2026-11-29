@@ -61,13 +61,13 @@ internal object WorldTilePipeline {
     private val USER_AGENT =
         "cn.musicpilgrimage.app/${BuildConfig.VERSION_NAME} (${BuildConfig.APPLICATION_ID})"
 
-    private val TILE_PATH_REGEX = Regex("^/v3/(\\d+)/(\\d+)/(\\d+)\\.jpg$")
+    private val TILE_PATH_REGEX = Regex("^/v4/(\\d+)/(\\d+)/(\\d+)\\.jpg$")
     private val POW_LUT = DoubleArray(256) { i -> (i / 255.0).pow(0.6) }
 
-    private val DEEP_OPTICAL = intArrayOf(124, 176, 198)
-    private val SHALLOW_OPTICAL = intArrayOf(180, 216, 215)
-    private val NATURAL_DEEP = intArrayOf(62, 125, 158)
-    private val NATURAL_SHALLOW = intArrayOf(105, 179, 174)
+    private val DEEP_OPTICAL = intArrayOf(138, 164, 175)
+    private val SHALLOW_OPTICAL = intArrayOf(176, 198, 198)
+    private val NATURAL_DEEP = intArrayOf(96, 125, 138)
+    private val NATURAL_SHALLOW = intArrayOf(138, 168, 166)
     private val PAPER_RGB = intArrayOf(247, 246, 242)
     private val LAND_TINT = doubleArrayOf(1.03, 1.0, 0.93)
 
@@ -148,11 +148,15 @@ internal object WorldTilePipeline {
         cachedClient?.let { return it }
         val appContext = context.applicationContext
         val cacheDir = File(appContext.cacheDir, "world-map-tiles")
-        val legacyGradedDirs = listOf(File(cacheDir, "graded-earth"), File(cacheDir, "graded-earth-v2"))
+        val legacyGradedDirs = listOf(
+            File(cacheDir, "graded-earth"),
+            File(cacheDir, "graded-earth-v2"),
+            File(cacheDir, "graded-earth-v3"),
+        )
         if (legacyGradedDirs.any(File::exists)) {
             cacheMaintenance.execute { legacyGradedDirs.forEach { runCatching { it.deleteRecursively() } } }
         }
-        val gradedCacheDir = File(cacheDir, "graded-earth-v3")
+        val gradedCacheDir = File(cacheDir, "graded-earth-v4")
         val coastClient = OkHttpClient.Builder()
             .cache(Cache(File(cacheDir, "coast-v3"), 16L * 1024 * 1024))
             .callTimeout(2500, TimeUnit.MILLISECONDS)
@@ -838,7 +842,7 @@ internal object WorldTilePipeline {
                     "earth-hd",
                     JSONObject().apply {
                         put("type", "raster")
-                        put("tiles", JSONArray(listOf("https://$GRADED_EARTH_HOST/v3/{z}/{x}/{y}.jpg")))
+                        put("tiles", JSONArray(listOf("https://$GRADED_EARTH_HOST/v4/{z}/{x}/{y}.jpg")))
                         put("tileSize", 256)
                         put("minzoom", 3)
                         put("maxzoom", 9)

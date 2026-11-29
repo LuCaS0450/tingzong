@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -41,6 +42,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cn.musicpilgrimage.app.data.Place
@@ -256,48 +258,94 @@ internal fun WorldPlaceSummary(
             }) {
                 HorizontalDivider(color = RoomColors.Line, thickness = 0.5.dp)
                 Column(Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
-                    Box(Modifier.fillMaxWidth().height(16.dp).testTag("world-summary-handle"), contentAlignment = Alignment.Center) {
-                        Box(Modifier.size(width = 32.dp, height = 3.dp).background(RoomColors.Muted.copy(alpha = .32f)))
-                    }
-                    Row(
-                        Modifier.fillMaxWidth().padding(start = SwissTokens.ContentInset, end = SwissTokens.IconButtonOpticalInset),
-                        verticalAlignment = Alignment.CenterVertically,
+                    Box(
+                        Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 6.dp).height(6.dp).testTag("world-summary-handle"),
+                        contentAlignment = Alignment.Center,
                     ) {
-                        Column(Modifier.weight(1f).padding(vertical = 5.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                            Text(presented.name, Modifier.testTag("world-summary-title"),
-                                color = RoomColors.Ink, fontSize = 24.sp, fontWeight = FontWeight.SemiBold, lineHeight = 30.sp)
+                        Box(
+                            Modifier.size(width = 32.dp, height = 3.dp)
+                                .background(RoomColors.Muted.copy(alpha = .24f), RoundedCornerShape(1.5.dp)),
+                        )
+                    }
+                    // L1: Place identity header. Right inset of 5dp optically aligns the 20dp Close glyph
+                    // stroke onto the 24dp right content rail while preserving a 48dp touch target, and
+                    // -8dp vertical offset centers the glyph against the 32sp first title line.
+                    Row(
+                        Modifier.fillMaxWidth().padding(start = SwissTokens.ContentInset, end = 5.dp),
+                        verticalAlignment = Alignment.Top,
+                    ) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Text(
+                                presented.name,
+                                Modifier.testTag("world-summary-title"),
+                                color = RoomColors.Ink,
+                                fontSize = 26.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                lineHeight = 32.sp,
+                                letterSpacing = (-0.2).sp,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
                             FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
                                 verticalArrangement = Arrangement.spacedBy(2.dp),
                             ) {
-                                Text(relation, color = RoomColors.Red, fontSize = 11.sp, lineHeight = 17.sp,
-                                    fontWeight = FontWeight.Medium)
+                                Text(
+                                    relation,
+                                    color = RoomColors.Red,
+                                    fontSize = 12.sp,
+                                    lineHeight = 16.sp,
+                                    letterSpacing = 0.25.sp,
+                                    fontWeight = FontWeight.Medium,
+                                )
                                 if (presented.location.isNotBlank()) {
-                                    Text(presented.location, color = RoomColors.Muted, fontSize = 12.sp, lineHeight = 17.sp)
+                                    Text(
+                                        "·",
+                                        color = RoomColors.Muted.copy(alpha = 0.45f),
+                                        fontSize = 12.sp,
+                                        lineHeight = 16.sp,
+                                    )
+                                    Text(
+                                        presented.location,
+                                        color = RoomColors.Muted,
+                                        fontSize = 12.sp,
+                                        lineHeight = 16.sp,
+                                    )
                                 }
                             }
                         }
-                        IconButton(onDismiss, Modifier.size(48.dp).testTag("world-summary-close"), enabled = actionsEnabled) {
-                            Icon(Icons.Outlined.Close, "收起地点摘要", Modifier.size(22.dp), tint = RoomColors.Muted)
+                        IconButton(
+                            onDismiss,
+                            Modifier.offset(y = (-8).dp).size(48.dp).testTag("world-summary-close"),
+                            enabled = actionsEnabled,
+                        ) {
+                            Icon(Icons.Outlined.Close, "收起地点摘要", Modifier.size(20.dp), tint = RoomColors.Muted)
                         }
                     }
                     Column(Modifier.fillMaxWidth().padding(horizontal = SwissTokens.ContentInset)) {
                         WorldSummaryPreview(presented)
-                        HorizontalDivider(color = RoomColors.Line, thickness = 0.5.dp)
+                        HorizontalDivider(color = RoomColors.Line.copy(alpha = 0.85f), thickness = 0.5.dp)
                         Spacer(Modifier.height(12.dp))
                         val id = presented.place.id
                         val favorite = id in favorites
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            IconButton({ onFavorite(id) }, Modifier.size(48.dp).border(0.75.dp, RoomColors.Line)
-                                .testTag("world-summary-favorite").semantics { stateDescription = if (favorite) "已收藏" else "未收藏" },
-                                enabled = actionsEnabled && !favoriteBusy) {
-                                ArchiveFavoriteIcon(favorite,
+                            Box(
+                                Modifier.size(44.dp)
+                                    .border(0.75.dp, RoomColors.Line)
+                                    .clickable(enabled = actionsEnabled && !favoriteBusy, role = Role.Button) { onFavorite(id) }
+                                    .testTag("world-summary-favorite")
+                                    .semantics { stateDescription = if (favorite) "已收藏" else "未收藏" },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                ArchiveFavoriteIcon(
+                                    favorite,
                                     if (favorite) "取消收藏地点" else "收藏地点",
-                                    Modifier.size(19.dp))
+                                    Modifier.size(18.dp),
+                                )
                             }
                             WorldSummaryAction("查看周边", Modifier.weight(1f).testTag("world-summary-around"), actionsEnabled) { onAround(id) }
-                            WorldSummaryAction("＋ 加入行程", Modifier.weight(1.1f).testTag("world-summary-add"), actionsEnabled) { onAdd(presented.place) }
-                            WorldSummaryAction("查看详情", Modifier.weight(1.1f).testTag("world-summary-detail"), actionsEnabled, primary = true) { onDetail(id) }
+                            WorldSummaryAction("+ 加入行程", Modifier.weight(1.08f).testTag("world-summary-add"), actionsEnabled) { onAdd(presented.place) }
+                            WorldSummaryAction("查看详情", Modifier.weight(1.08f).testTag("world-summary-detail"), actionsEnabled, primary = true) { onDetail(id) }
                         }
                     }
                 }
@@ -328,21 +376,26 @@ private fun WorldSummaryPreview(entry: WorldPlaceEntry) {
     val initialRatio = scene?.aspectRatio ?: photo?.let { it.width.toFloat() / it.height.coerceAtLeast(1) } ?: 1f
     var ratio by rememberSaveable(scene?.id, sceneSources) { mutableFloatStateOf(initialRatio.coerceIn(.65f, 1.85f)) }
     val artist = scene?.artistName.orEmpty().trim()
-    Spacer(Modifier.height(7.dp))
+    Spacer(Modifier.height(12.dp))
+    HorizontalDivider(color = RoomColors.Line.copy(alpha = 0.65f), thickness = 0.5.dp)
     Row(
-        Modifier.fillMaxWidth().padding(vertical = 8.dp),
+        Modifier.fillMaxWidth().padding(vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         if (scene != null) {
             WorldSummaryPreviewText(scene, artist, Modifier.weight(1f))
         }
         if (sources.isNotEmpty()) {
             val imageHeight = 56f
-            val imageWidth = (imageHeight * ratio).coerceIn(40f, 104f)
+            val imageWidth = (imageHeight * ratio).coerceIn(42f, 100f)
             ArchivePreviewImage(
                 sources,
-                Modifier.size(imageWidth.dp, imageHeight.dp).shadow(3.dp, clip = false).clipToBounds().background(RoomColors.Wall),
+                Modifier.size(imageWidth.dp, imageHeight.dp)
+                    .shadow(2.dp, clip = false)
+                    .border(0.5.dp, RoomColors.Ink.copy(alpha = 0.09f))
+                    .clipToBounds()
+                    .background(RoomColors.Wall),
                 ContentScale.Fit,
                 loadedTag = if (useScene) "world-summary-art" else "world-summary-place-photo",
                 onLoaded = { drawable ->
@@ -358,14 +411,16 @@ private fun WorldSummaryPreview(entry: WorldPlaceEntry) {
 
 @Composable
 private fun WorldSummaryPreviewText(scene: Scene, artist: String, modifier: Modifier) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(3.dp)) {
         if (scene.work.isNotBlank()) {
             Text(
                 scene.work,
                 color = RoomColors.Ink,
-                fontSize = 17.sp,
+                fontSize = 16.sp,
                 fontWeight = FontWeight.Medium,
-                lineHeight = 22.sp,
+                lineHeight = 21.sp,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
         }
         if (artist.isNotBlank()) {
@@ -374,7 +429,9 @@ private fun WorldSummaryPreviewText(scene: Scene, artist: String, modifier: Modi
                 Modifier.testTag("world-summary-media-credit"),
                 color = RoomColors.Muted,
                 fontSize = 13.sp,
-                lineHeight = 17.sp,
+                lineHeight = 18.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -383,13 +440,20 @@ private fun WorldSummaryPreviewText(scene: Scene, artist: String, modifier: Modi
 @Composable
 private fun WorldSummaryAction(label: String, modifier: Modifier, enabled: Boolean, primary: Boolean = false, onClick: () -> Unit) {
     Row(
-        modifier.heightIn(min = 48.dp)
-            .then(if (primary) Modifier.background(RoomColors.Ink) else Modifier.border(1.dp, RoomColors.Line))
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick).padding(horizontal = 3.dp),
+        modifier.height(44.dp)
+            .then(if (primary) Modifier.background(RoomColors.Ink) else Modifier.border(0.75.dp, RoomColors.Line))
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick).padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
     ) {
         val color = if (primary) RoomColors.Paper else RoomColors.Ink
-        Text(label, color = color, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-        if (primary) Icon(Icons.AutoMirrored.Outlined.ArrowForward, null, Modifier.padding(start = 2.dp).size(15.dp), tint = color)
+        Text(
+            label,
+            Modifier.padding(start = if (primary) 2.dp else 0.dp),
+            color = color,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Medium,
+            maxLines = 1,
+        )
+        if (primary) Icon(Icons.AutoMirrored.Outlined.ArrowForward, null, Modifier.padding(start = 2.dp).size(14.dp), tint = color)
     }
 }
