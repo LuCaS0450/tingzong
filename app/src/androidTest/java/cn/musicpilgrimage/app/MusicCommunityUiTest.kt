@@ -148,7 +148,7 @@ class MusicCommunityUiTest {
         show("地点社区") {
             var tab by remember{mutableIntStateOf(0)}
             RoomCommunityFeedContent("fixture-owner",listOf(message,own),true,false,null,null,tab,{tab=it},
-                {openedMessages++},existingVisit,{openedVisits.add(it)},{},{},{Text("地点与音乐")}) {row->
+                {openedMessages++},existingVisit,{openedVisits.add(it)},{},{},archive={Text("地点与音乐")}) {row->
                 RoomContentEntry(row,"fixture-owner",true,false,null,null,null,onEdit={actions.add("edit")},onProfile={},onAction={action,_->actions.add(action)})
             }
         }

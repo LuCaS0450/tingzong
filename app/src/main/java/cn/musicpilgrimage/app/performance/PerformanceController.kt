@@ -55,15 +55,26 @@ internal class PerformanceController(application:Application,val song:SongPackag
     private val writes=CoroutineScope(SupervisorJob()+Dispatchers.IO)
     private val writeQueue=Channel<Pair<suspend ()->Unit,CompletableDeferred<Unit>>>(Channel.UNLIMITED)
     private val mutableUi=MutableStateFlow(PerformanceUi())
-    val ui=mutableUi.asStateFlow()
+    private val framePositionState = mutableLongStateOf(options.section?.let{song.sections[it].startUs} ?: 0L)
+    internal val framePositionUs: State<Long> get() = framePositionState
+    /**
+     * Collectors (Compose UI) only recompose on semantic changes & whole-second ticks,
+     * while direct `.value` readers always observe the exact live audio clock position.
+     */
+    val ui: kotlinx.coroutines.flow.StateFlow<PerformanceUi> = object : kotlinx.coroutines.flow.StateFlow<PerformanceUi> by mutableUi {
+        override val value: PerformanceUi
+            get() {
+                val base = mutableUi.value
+                val livePos = framePositionState.longValue
+                return if (base.state == PlayState.PLAYING && livePos != base.positionUs) base.copy(positionUs = livePos) else base
+            }
+    }
     internal fun audioOutputPeak():Float?=piano?.let{it.outputPeak(it.handle)}
     val startUs=options.section?.let{song.sections[it].startUs} ?: 0L
     val endUs=options.section?.let{song.sections[it].endUs} ?: song.durationUs
     val targets=if(options.mode==PlayMode.LISTEN)emptyList() else song.targets(options.difficulty)
         .filter{it.onsetUs>=startUs && it.onsetUs<endUs}.mapIndexed{i,t->t.copy(id=i)}
     internal val maxHoldDurationUs: Long = targets.maxOfOrNull { if (it.hold) it.endUs - it.onsetUs else 0L } ?: 0L
-    private val framePositionState = mutableLongStateOf(startUs)
-    internal val framePositionUs: State<Long> get() = framePositionState
     private val lastPublishedJudgments = Array(targets.size) { Judgment.WAITING }
     private var lastPublishedSecond = -1L
     private var judge=RhythmJudge(targets,speed=options.speed)
