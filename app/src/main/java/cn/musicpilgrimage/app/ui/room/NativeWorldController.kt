@@ -94,6 +94,12 @@ internal const val WorldCityZoom = 11.0
 
 internal data class GlobeBounds(val x: Float, val y: Float, val radius: Float)
 
+internal data class GlobePointProjection(
+    val nx: Float,
+    val ny: Float,
+    val frontFacing: Float,
+)
+
 internal data class ProjectedPin(
     val key: String,
     val placeId: String?,
@@ -157,6 +163,11 @@ internal sealed interface WorldTapEvent {
 }
 
 internal object WorldMapMath {
+    // Anchored so the highlight opens on the upper-left crown at InitialWorld(24N, 35E)
+    // and rotates rigidly with the Earth's surface as the user spins the globe.
+    const val GlobeHighlightAnchorLat = 43.0
+    const val GlobeHighlightAnchorLon = 7.3
+
     fun wrapLongitude(lon: Double): Double {
         if (!lon.isFinite()) return 0.0
         return ((lon + 180.0) % 360.0 + 360.0) % 360.0 - 180.0
@@ -251,6 +262,59 @@ internal object WorldMapMath {
             (2.0 * tan(Math.toRadians(fovDegrees / 2.0)).coerceAtLeast(1e-4))
         val radiusPx = (bigR / sqrt(1.0 + 2.0 * bigR / d)).toFloat()
         return GlobeBounds(centerX, centerY, radiusPx)
+    }
+
+    fun globePerspectiveK(
+        zoom: Double,
+        latitude: Double,
+        stageHeightPx: Float,
+        density: Float,
+        fovDegrees: Double = WorldFovDegrees,
+    ): Float {
+        val worldSizePx = 512.0 * 2.0.pow(zoom) * density.coerceAtLeast(1f)
+        val bigR = worldSizePx / (2.0 * PI * max(0.087, cos(Math.toRadians(latitude))))
+        val d = stageHeightPx.toDouble().coerceAtLeast(1.0) /
+            (2.0 * tan(Math.toRadians(fovDegrees / 2.0)).coerceAtLeast(1e-4))
+        return (bigR / d).toFloat().coerceIn(0f, 1.5f)
+    }
+
+    /**
+     * Projects a geographic anchor point on the 3D globe onto normalized screen sphere coordinates
+     * (`nx`, `ny` in `[-1, 1]`) matching Mapbox's perspective globe projection, along with a
+     * `frontFacing` visibility factor in `[0, 1]` that drops smoothly to `0` at the visible limb.
+     */
+    fun projectGlobePoint(
+        pointLat: Double,
+        pointLon: Double,
+        cameraLat: Double,
+        cameraLon: Double,
+        perspectiveK: Float = 0.28f,
+    ): GlobePointProjection {
+        val pLat = Math.toRadians(pointLat)
+        val cLat = Math.toRadians(cameraLat)
+        val dLon = Math.toRadians(wrapLongitude(pointLon - cameraLon))
+        val cosPLat = cos(pLat)
+        val sinPLat = sin(pLat)
+        val cosCLat = cos(cLat)
+        val sinCLat = sin(cLat)
+
+        val x0 = cosPLat * sin(dLon)
+        val y0 = sinPLat
+        val z0 = cosPLat * cos(dLon)
+
+        val vx = x0
+        val vy = y0 * cosCLat - z0 * sinCLat
+        val vz = y0 * sinCLat + z0 * cosCLat
+
+        val k = perspectiveK.toDouble().coerceIn(0.0, 1.5)
+        val horizonZ = k / (1.0 + k)
+        val frontFacing = ((vz - horizonZ) / (1.0 - horizonZ).coerceAtLeast(1e-4)).toFloat().coerceIn(0f, 1f)
+        val scale = sqrt(1.0 + 2.0 * k) / (1.0 + k * (1.0 - vz)).coerceAtLeast(1e-4)
+        return GlobePointProjection(
+            nx = (vx * scale).toFloat(),
+            ny = (-vy * scale).toFloat(),
+            frontFacing = frontFacing,
+        )
     }
 
     fun baseBottomPaddingPx(stageWidthPx: Int, stageHeightPx: Int): Int {
@@ -833,11 +897,24 @@ internal class NativeWorldController(
         val zoom = camera.zoom
         val globeY = (stageHeight - camera.padding.bottom.toFloat()) / 2f
         val overviewY = (stageHeight - WorldMapMath.baseBottomPaddingPx(stageWidth, stageHeight)) / 2f
+        val effectiveZoom = zoom + MapboxGlobeZoomOffset
         val bounds = if (zoom - overviewZoom < 0.25) WorldMapMath.globeBounds(
-            zoom + MapboxGlobeZoomOffset, 0.0,
+            effectiveZoom, 0.0,
             stageWidth / 2f, globeY, stageHeight.toFloat(), density,
         ) else null
-        lightingView.updateState(hasVisual, bounds, zoom, overviewZoom, overviewY)
+        val perspectiveK = if (bounds != null) WorldMapMath.globePerspectiveK(
+            effectiveZoom, 0.0, stageHeight.toFloat(), density,
+        ) else 0.28f
+        lightingView.updateState(
+            hasVisual = hasVisual,
+            bounds = bounds,
+            zoom = zoom,
+            globeZoom = overviewZoom,
+            overviewY = overviewY,
+            cameraLat = camera.center.latitude(),
+            cameraLon = camera.center.longitude(),
+            perspectiveK = perspectiveK,
+        )
     }
 
     private fun scheduleStreetCheck(delay: Long = 90) {

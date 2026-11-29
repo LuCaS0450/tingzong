@@ -284,7 +284,7 @@ class PrototypeMainNavigationUiTest {
         checkSummary("长安", "changan-city-jay-reference", "歌词提及", "周杰伦", "乱舞春秋", capture = true)
         checkSummary("东京山手线", "tokyo-yamanote-reference", "歌词提及", "周杰伦", "忍者", capture = true)
         checkSummary("爱琴海", "aegean-sea-reference", "歌名关联", "周杰伦", "爱琴海", capture = true)
-        checkSummary("绍兴路", "shaoxing-road-orange-moon-cover-reference", "封面 / 专辑取景", "方大同 · 正式发行封面")
+        checkSummary("绍兴路", "shaoxing-road-orange-moon-cover-reference", "封面 / 专辑取景", "方大同", "橙月")
     }
 
     @ExtendedDeviceTest

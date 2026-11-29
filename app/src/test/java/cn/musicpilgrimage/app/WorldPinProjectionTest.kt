@@ -190,8 +190,50 @@ class WorldPinProjectionTest {
         assertTrue(keyedSources.has("streets"))
         assertEquals("mapbox://mapbox.mapbox-streets-v8", keyedSources.getJSONObject("streets").getString("url"))
         assertTrue(
-            keyedSources.getJSONObject("earth-hd").getJSONArray("tiles").getString(0).contains("/v2/"),
+            keyedSources.getJSONObject("earth-hd").getJSONArray("tiles").getString(0).contains("/v3/"),
         )
+    }
+
+    @Test
+    fun projectGlobePoint_tracksRotationAndFadesOnFarSide() {
+        val initial = WorldMapMath.projectGlobePoint(
+            pointLat = WorldMapMath.GlobeHighlightAnchorLat,
+            pointLon = WorldMapMath.GlobeHighlightAnchorLon,
+            cameraLat = 24.0,
+            cameraLon = 35.0,
+            perspectiveK = 0.28f,
+        )
+        assertTrue("Highlight should start in upper-left quadrant: nx=${initial.nx}, ny=${initial.ny}", initial.nx < -0.25f && initial.ny < -0.25f)
+        assertTrue("Initial highlight should face viewer: frontFacing=${initial.frontFacing}", initial.frontFacing > 0.7f)
+
+        val centered = WorldMapMath.projectGlobePoint(
+            pointLat = WorldMapMath.GlobeHighlightAnchorLat,
+            pointLon = WorldMapMath.GlobeHighlightAnchorLon,
+            cameraLat = WorldMapMath.GlobeHighlightAnchorLat,
+            cameraLon = WorldMapMath.GlobeHighlightAnchorLon,
+            perspectiveK = 0.28f,
+        )
+        assertEquals(0f, centered.nx, 1e-4f)
+        assertEquals(0f, centered.ny, 1e-4f)
+        assertEquals(1f, centered.frontFacing, 1e-4f)
+
+        val rotatedWest = WorldMapMath.projectGlobePoint(
+            pointLat = WorldMapMath.GlobeHighlightAnchorLat,
+            pointLon = WorldMapMath.GlobeHighlightAnchorLon,
+            cameraLat = 24.0,
+            cameraLon = -15.0,
+            perspectiveK = 0.28f,
+        )
+        assertTrue("Spinning camera west should move highlight to the right: nx=${rotatedWest.nx}", rotatedWest.nx > 0.2f)
+
+        val farSide = WorldMapMath.projectGlobePoint(
+            pointLat = WorldMapMath.GlobeHighlightAnchorLat,
+            pointLon = WorldMapMath.GlobeHighlightAnchorLon,
+            cameraLat = -24.0,
+            cameraLon = WorldMapMath.GlobeHighlightAnchorLon + 180.0,
+            perspectiveK = 0.28f,
+        )
+        assertEquals(0f, farSide.frontFacing, 1e-5f)
     }
 
     private fun buildSyntheticWaterTile(className: String): ByteArray {

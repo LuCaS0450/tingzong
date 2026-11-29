@@ -24,10 +24,12 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import kotlin.math.abs
+import kotlin.math.atan2
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.roundToInt
+import kotlin.math.sqrt
 
 private val RedEnamel = intArrayOf(189, 56, 43)
 private val VisitedEnamel = intArrayOf(59, 68, 63)
@@ -47,8 +49,11 @@ internal class GlobeLightingView(context: Context) : View(context) {
     private var zoom: Double = 0.0
     private var globeZoom: Double = 0.0
     private var overviewY: Float = 0f
+    private var cameraLat: Double = InitialWorldLatitude
+    private var cameraLon: Double = InitialWorldLongitude
+    private var perspectiveK: Float = 0.28f
     private var visibleVisual: Boolean = false
-    private var cachedBitmap: Bitmap? = null
+    private var cachedStaticBitmap: Bitmap? = null
     private var cachedLeft: Float = 0f
     private var cachedTop: Float = 0f
     private var cachedBounds: GlobeBounds? = null
@@ -65,22 +70,34 @@ internal class GlobeLightingView(context: Context) : View(context) {
         zoom: Double,
         globeZoom: Double,
         overviewY: Float,
+        cameraLat: Double,
+        cameraLon: Double,
+        perspectiveK: Float,
     ) {
         val active = hasVisual && bounds != null && (zoom - globeZoom) < 0.25
         val changed = visibleVisual != active ||
             this.bounds != bounds ||
-            (active && (abs(this.zoom - zoom) > 1e-4 || abs(this.globeZoom - globeZoom) > 1e-4))
+            (active && (
+                abs(this.zoom - zoom) > 1e-4 ||
+                    abs(this.globeZoom - globeZoom) > 1e-4 ||
+                    abs(this.cameraLat - cameraLat) > 1e-3 ||
+                    abs(this.cameraLon - cameraLon) > 1e-3 ||
+                    abs(this.perspectiveK - perspectiveK) > 1e-4
+                ))
         visibleVisual = active
         this.bounds = if (active) bounds else null
         this.zoom = zoom
         this.globeZoom = globeZoom
         this.overviewY = overviewY
+        this.cameraLat = cameraLat
+        this.cameraLon = cameraLon
+        this.perspectiveK = perspectiveK
         if (changed) invalidate()
     }
 
     fun release() {
-        cachedBitmap?.recycle()
-        cachedBitmap = null
+        cachedStaticBitmap?.recycle()
+        cachedStaticBitmap = null
         cachedBounds = null
     }
 
@@ -92,24 +109,27 @@ internal class GlobeLightingView(context: Context) : View(context) {
 
         val atOverview = deltaZoom < 0.005f && abs(currentBounds.y - overviewY) <= 0.5f
         if (atOverview) {
-            val bitmap = ensureOverviewCache(currentBounds)
+            val bitmap = ensureStaticCache(currentBounds)
             if (bitmap != null) {
                 canvas.drawBitmap(bitmap, cachedLeft, cachedTop, null)
-                return
+            } else {
+                drawStaticGlobeShading(canvas, currentBounds, deltaZoom)
             }
+        } else {
+            drawStaticGlobeShading(canvas, currentBounds, deltaZoom)
         }
-        drawGlobeLighting(canvas, currentBounds, deltaZoom)
+        drawRotatingHighlight(canvas, currentBounds, deltaZoom)
     }
 
-    private fun ensureOverviewCache(currentBounds: GlobeBounds): Bitmap? {
-        val existing = cachedBitmap
+    private fun ensureStaticCache(currentBounds: GlobeBounds): Bitmap? {
+        val existing = cachedStaticBitmap
         if (existing != null && !existing.isRecycled && cachedBounds == currentBounds) {
             return existing
         }
         existing?.recycle()
-        val padH = ceil(max(24f * density, currentBounds.radius * 0.24f))
+        val padH = ceil(max(32f * density, currentBounds.radius * 0.28f))
         val padTop = ceil(16f * density)
-        val padBottom = ceil(56f * density)
+        val padBottom = ceil(60f * density)
         val left = floor(currentBounds.x - currentBounds.radius - padH)
         val top = floor(currentBounds.y - currentBounds.radius - padTop)
         val width = ceil(2f * currentBounds.radius + 2f * padH + 2f).toInt().coerceAtLeast(1)
@@ -117,53 +137,67 @@ internal class GlobeLightingView(context: Context) : View(context) {
         val bitmap = runCatching { Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888) }.getOrNull()
             ?: return null
         val offscreen = AndroidCanvas(bitmap)
-        drawGlobeLighting(
+        drawStaticGlobeShading(
             offscreen,
             currentBounds.copy(x = currentBounds.x - left, y = currentBounds.y - top),
             deltaZoom = 0f,
         )
-        cachedBitmap = bitmap
+        cachedStaticBitmap = bitmap
         cachedLeft = left
         cachedTop = top
         cachedBounds = currentBounds
         return bitmap
     }
 
-    private fun drawGlobeLighting(canvas: AndroidCanvas, b: GlobeBounds, deltaZoom: Float) {
+    private fun drawStaticGlobeShading(canvas: AndroidCanvas, b: GlobeBounds, deltaZoom: Float) {
         val r = (b.radius - WorldMapMath.globeClipInsetPx(density) * 0.45f).coerceAtLeast(1f)
 
-        // 1. Two-layer floating ground shadow; fades out quickly as soon as the user zooms past overview.
+        // 1. Soft diffuse floating ground shadow, gently offset bottom-right to match upper-left key light.
         val shadowAlpha = 1f - WorldMapMath.smoothstep(0f, 0.16f, deltaZoom)
         if (shadowAlpha > 0.01f) {
             drawEllipticalShadow(
                 canvas = canvas,
-                cx = b.x + r * 0.12f,
-                cy = b.y + r + 15f * density,
-                width = r * 1.44f,
-                height = 32f * density,
+                cx = b.x + r * 0.14f,
+                cy = b.y + r + 11f * density,
+                width = r * 1.56f,
+                height = 38f * density,
                 colors = intArrayOf(
-                    argb(0x28, 0x34, 0x38, 0.22f * shadowAlpha),
-                    argb(0x28, 0x34, 0x38, 0.10f * shadowAlpha),
+                    argb(0x2A, 0x36, 0x3C, 0.13f * shadowAlpha),
+                    argb(0x2A, 0x36, 0x3C, 0.06f * shadowAlpha),
+                    argb(0x2A, 0x36, 0x3C, 0.018f * shadowAlpha),
                     0x00000000,
                 ),
-                stops = floatArrayOf(0f, 0.46f, 0.82f),
+                stops = floatArrayOf(0f, 0.42f, 0.72f, 1f),
             )
             drawEllipticalShadow(
                 canvas = canvas,
-                cx = b.x + r * 0.06f,
-                cy = b.y + r + 10f * density,
-                width = r * 0.82f,
-                height = 13f * density,
+                cx = b.x + r * 0.11f,
+                cy = b.y + r + 8.5f * density,
+                width = r * 1.06f,
+                height = 20f * density,
                 colors = intArrayOf(
-                    argb(0x1A, 0x23, 0x26, 0.34f * shadowAlpha),
-                    argb(0x1A, 0x23, 0x26, 0.15f * shadowAlpha),
+                    argb(0x20, 0x2B, 0x31, 0.17f * shadowAlpha),
+                    argb(0x20, 0x2B, 0x31, 0.075f * shadowAlpha),
                     0x00000000,
                 ),
-                stops = floatArrayOf(0f, 0.48f, 0.86f),
+                stops = floatArrayOf(0f, 0.52f, 1f),
+            )
+            drawEllipticalShadow(
+                canvas = canvas,
+                cx = b.x + r * 0.08f,
+                cy = b.y + r + 6.5f * density,
+                width = r * 0.60f,
+                height = 9.5f * density,
+                colors = intArrayOf(
+                    argb(0x18, 0x22, 0x28, 0.15f * shadowAlpha),
+                    argb(0x18, 0x22, 0x28, 0.05f * shadowAlpha),
+                    0x00000000,
+                ),
+                stops = floatArrayOf(0f, 0.50f, 1f),
             )
         }
 
-        // 2. Crisp haze-free spherical shading; fades out smoothly before the zoomed globe reaches screen edges.
+        // 2. Matte-ceramic spherical shading: soft cool-ocean terminator + warm paper bounce along lower rim.
         val lightStrength = 1f - WorldMapMath.smoothstep(0f, 0.24f, deltaZoom)
         if (lightStrength > 0.01f) {
             canvas.save()
@@ -171,39 +205,39 @@ internal class GlobeLightingView(context: Context) : View(context) {
             clipPath.addCircle(b.x, b.y, r, AndroidPath.Direction.CW)
             canvas.clipPath(clipPath)
 
-            // 2a. Compact soft silk highlight in the top-left crown.
+            // 2a. Gentle cool-blue-gray lower-right terminator without muddy black shadows.
             paint.shader = RadialGradient(
-                b.x - r * 0.36f,
-                b.y - r * 0.38f,
-                max(1f, r * 0.36f),
+                b.x - r * 0.42f,
+                b.y - r * 0.44f,
+                max(1f, r * 1.54f),
                 intArrayOf(
-                    argb(0xFF, 0xFF, 0xFF, 0.16f * lightStrength),
-                    argb(0xFF, 0xFF, 0xFF, 0.05f * lightStrength),
-                    0x00FFFFFF,
+                    0x00000000,
+                    0x00000000,
+                    argb(0x12, 0x2A, 0x3A, 0.045f * lightStrength),
+                    argb(0x10, 0x26, 0x36, 0.11f * lightStrength),
+                    argb(0x0E, 0x22, 0x32, 0.17f * lightStrength),
                 ),
-                floatArrayOf(0f, 0.48f, 1f),
+                floatArrayOf(0f, 0.48f, 0.68f, 0.85f, 1f),
                 Shader.TileMode.CLAMP,
             )
             canvas.drawCircle(b.x, b.y, r, paint)
 
-            // 2b. Restrained bottom-right terminator shading; lit hemisphere stays 100% clear.
+            // 2b. Subtle warm-white paper bounce along the lower-right rim so the shadow breathes naturally.
             paint.shader = RadialGradient(
-                b.x - r * 0.34f,
-                b.y - r * 0.36f,
-                max(1f, r * 1.38f),
+                b.x + r * 0.22f,
+                b.y + r * 0.78f,
+                max(1f, r * 0.62f),
                 intArrayOf(
-                    0x00000000,
-                    0x00000000,
-                    argb(0x0A, 0x18, 0x22, 0.08f * lightStrength),
-                    argb(0x07, 0x13, 0x1C, 0.18f * lightStrength),
-                    argb(0x05, 0x0E, 0x16, 0.26f * lightStrength),
+                    argb(0xF7, 0xF6, 0xF2, 0.085f * lightStrength),
+                    argb(0xF7, 0xF6, 0xF2, 0.032f * lightStrength),
+                    0x00F7F6F2,
                 ),
-                floatArrayOf(0f, 0.52f, 0.72f, 0.88f, 1f),
+                floatArrayOf(0f, 0.46f, 1f),
                 Shader.TileMode.CLAMP,
             )
             canvas.drawCircle(b.x, b.y, r, paint)
 
-            // 2c. Very subtle perimeter limb turn without darkening the silhouette into a black ring.
+            // 2c. Delicate limb falloff to finish the spherical silhouette cleanly.
             paint.shader = RadialGradient(
                 b.x,
                 b.y,
@@ -211,10 +245,10 @@ internal class GlobeLightingView(context: Context) : View(context) {
                 intArrayOf(
                     0x00000000,
                     0x00000000,
-                    argb(0x09, 0x17, 0x20, 0.03f * lightStrength),
-                    argb(0x06, 0x11, 0x18, 0.08f * lightStrength),
+                    argb(0x10, 0x26, 0x34, 0.025f * lightStrength),
+                    argb(0x0E, 0x22, 0x30, 0.055f * lightStrength),
                 ),
-                floatArrayOf(0f, 0.82f, 0.93f, 1f),
+                floatArrayOf(0f, 0.86f, 0.95f, 1f),
                 Shader.TileMode.CLAMP,
             )
             canvas.drawCircle(b.x, b.y, r, paint)
@@ -222,6 +256,73 @@ internal class GlobeLightingView(context: Context) : View(context) {
             paint.shader = null
             canvas.restore()
         }
+    }
+
+    private fun drawRotatingHighlight(canvas: AndroidCanvas, b: GlobeBounds, deltaZoom: Float) {
+        val lightStrength = 1f - WorldMapMath.smoothstep(0f, 0.24f, deltaZoom)
+        if (lightStrength <= 0.01f) return
+        val proj = WorldMapMath.projectGlobePoint(
+            pointLat = WorldMapMath.GlobeHighlightAnchorLat,
+            pointLon = WorldMapMath.GlobeHighlightAnchorLon,
+            cameraLat = cameraLat,
+            cameraLon = cameraLon,
+            perspectiveK = perspectiveK,
+        )
+        if (proj.frontFacing <= 0.005f) return
+
+        val r = (b.radius - WorldMapMath.globeClipInsetPx(density) * 0.45f).coerceAtLeast(1f)
+        val vis = lightStrength * WorldMapMath.smoothstep(0f, 0.56f, proj.frontFacing)
+        if (vis <= 0.004f) return
+
+        val hx = b.x + proj.nx * r
+        val hy = b.y + proj.ny * r
+        val radialDeg = Math.toDegrees(atan2(proj.ny.toDouble(), proj.nx.toDouble())).toFloat()
+        val foreshorten = (0.24f + 0.76f * sqrt(proj.frontFacing)).coerceIn(0.24f, 1f)
+
+        canvas.save()
+        clipPath.reset()
+        clipPath.addCircle(b.x, b.y, r, AndroidPath.Direction.CW)
+        canvas.clipPath(clipPath)
+
+        canvas.translate(hx, hy)
+        canvas.rotate(radialDeg)
+        canvas.scale(foreshorten, 1f)
+
+        // Broad matte-ceramic silk sheen that wraps naturally with the sphere curvature.
+        val broadRadius = max(1f, r * 0.62f)
+        paint.shader = RadialGradient(
+            0f,
+            0f,
+            broadRadius,
+            intArrayOf(
+                argb(0xFF, 0xFD, 0xF8, 0.13f * vis),
+                argb(0xFF, 0xFD, 0xF8, 0.065f * vis),
+                argb(0xFF, 0xFD, 0xF8, 0.018f * vis),
+                0x00FFFDF8,
+            ),
+            floatArrayOf(0f, 0.42f, 0.74f, 1f),
+            Shader.TileMode.CLAMP,
+        )
+        canvas.drawCircle(0f, 0f, broadRadius, paint)
+
+        // Soft inner specular core that travels visibly with the rotating globe.
+        val coreRadius = max(1f, r * 0.27f)
+        paint.shader = RadialGradient(
+            0f,
+            0f,
+            coreRadius,
+            intArrayOf(
+                argb(0xFF, 0xFE, 0xFB, 0.14f * vis),
+                argb(0xFF, 0xFE, 0xFB, 0.055f * vis),
+                0x00FFFEFB,
+            ),
+            floatArrayOf(0f, 0.48f, 1f),
+            Shader.TileMode.CLAMP,
+        )
+        canvas.drawCircle(0f, 0f, coreRadius, paint)
+
+        paint.shader = null
+        canvas.restore()
     }
 
     private fun drawEllipticalShadow(

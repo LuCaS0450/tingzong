@@ -19,8 +19,7 @@ data class Scene(val id:String,val artistId:String,val artistName:String,val wor
  val publiclyVisible get()=verificationStatus=="verified" && imageStatus=="approved"
  val canRecreate get()=imageApproved && verificationStatus=="verified" && overlayEligible && kind in setOf("mv","album") && associationPrecision !in setOf("city","region","unverified")
  val aspectRatio get()=if(imageWidth!=null&&imageHeight!=null&&imageWidth>0&&imageHeight>0)imageWidth.toFloat()/imageHeight else if(referenceKind=="release_cover")1f else 16f/9f
- val kindLabel get()=(if(kind=="movie_soundtrack")associationLabel(kind) else if(referenceKind=="film_frame")"电影取景" else if(kind=="mv" && Regex("\\bLIVE\\b|现场|現場|演唱会|演唱會",RegexOption.IGNORE_CASE).containsMatchIn(sourceVersionTitle))"官方现场" else associationLabel(kind)) +
-  when(associationPrecision){"city"->" · 城市参考";"region"->" · 区域参考";else->""}
+ val kindLabel get()=if(kind=="movie_soundtrack")associationLabel(kind) else if(referenceKind=="film_frame")"电影取景" else if(kind=="mv" && Regex("\\bLIVE\\b|现场|現場|演唱会|演唱會",RegexOption.IGNORE_CASE).containsMatchIn(sourceVersionTitle))"官方现场" else associationLabel(kind)
  // Older catalogs already carry approved covers as reference images. Preserve those
  // during migration, but never use an MV frame as a release-artwork fallback.
  val displayCover get()=displayArtwork ?: if(referenceKind=="release_cover" && imageApproved)

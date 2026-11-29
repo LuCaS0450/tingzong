@@ -58,6 +58,8 @@ class LocalCatalogCorrectionsTest {
         assertEquals("电影原声关联", result.scenes.single().kindLabel)
         assertEquals("电影原声关联", scene.copy(kind = "movie_soundtrack", referenceKind = "film_frame").kindLabel)
         assertEquals("歌词提及", scene.copy(kind = "lyric", referenceKind = "lyric_mv_frame").kindLabel)
+        assertEquals("MV取景", scene.copy(kind = "mv", associationPrecision = "city").kindLabel)
+        assertEquals("歌名关联", scene.copy(kind = "song_title", associationPrecision = "region").kindLabel)
     }
 
     @Test fun reviewedLegacyKindReceivesCorrectionButUnrelatedKindDoesNot() {
