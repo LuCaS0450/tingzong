@@ -34,8 +34,6 @@ FONTS = {
     'app/src/main/res/font/print_serif.otf',
     'app/src/main/res/font/fusion_pixel.otf',
     'app/src/main/res/font/inter_variable.ttf',
-    'app/src/main/assets/design/swiss-details/fonts/swiss-sans.woff2',
-    'app/src/main/assets/design/swiss-details/fonts/inter-variable.woff2',
 }
 LAUNCHER_ARTWORK = {
     'app/src/main/design/launcher/tingzong-pin-note.svg',
@@ -100,16 +98,15 @@ def path_problem(path):
     if path.startswith('app/src/debug/assets/') and path not in DEBUG_DETAIL_SOURCE:
         return 'private preview asset'
     assets = 'app/src/main/assets/'
-    if path.startswith(assets) and not path.startswith((
-        assets + 'design/fonts/', assets + 'design/map-labels/',
-        assets + 'design/swiss-details/', assets + 'design/swiss-world/', assets + 'performance/piano/',
-    )):
+    if path.startswith(assets) and not (
+        path.startswith((assets + 'design/fonts/', assets + 'design/swiss-details/'))
+        or path == assets + 'design/swiss-world/countries.json'
+    ):
         return 'unreviewed runtime asset'
     if path.startswith(assets + 'design/swiss-details/media/'):
         return 'private photograph'
     suffix = PurePosixPath(path).suffix.lower()
-    if suffix in MEDIA and not (path in FONTS or path in LAUNCHER_ARTWORK or
-            path.startswith(assets + 'performance/piano/') and suffix == '.pcmz'):
+    if suffix in MEDIA and not (path in FONTS or path in LAUNCHER_ARTWORK):
         return 'media without approved distribution record'
     if suffix == '.jar' and path != 'gradle/wrapper/gradle-wrapper.jar':
         return 'unreviewed binary'
@@ -178,7 +175,10 @@ def audit(root, revision=None):
     if revision:
         emails = git(root, 'show', '-s', '--format=%ae%n%ce', revision).decode().splitlines()
     else:
-        emails = [git(root, 'config', 'user.email').decode().strip()]
+        try:
+            emails = [git(root, 'config', 'user.email').decode().strip()]
+        except RuntimeError:
+            emails = ['']
     if any(not email.endswith('@users.noreply.github.com') for email in emails):
         problems.append('commit identity: GitHub noreply email required')
     return files, problems

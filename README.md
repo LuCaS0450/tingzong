@@ -1,12 +1,12 @@
 # 听踪 · Tingzong
 
-从音乐作品探索真实地点，并连接演奏、到访记录与旅行计划的 Android 项目。采用 Kotlin、Jetpack Compose、Room、Supabase、MapLibre Native、CameraX 和原生音频实现，支持 Android 8.0（API 26）及以上版本。
+从音乐作品探索真实地点，并连接演奏、到访记录与旅行计划的 Android 项目。采用 Kotlin、Jetpack Compose、Room、Supabase、Mapbox Maps SDK、CameraX 和原生音频（Oboe + libopus）实现，支持 Android 8.0（API 26）及以上版本。
 
 本仓库用于个人持续开发和公开保存源码。初始基线建立于 2026-10-30，此前设计、研究及实施过程不作为已有 Git 提交历史导入。当前工程仍在持续开发，公开仓库不是发布版或完整素材包。
 
 ## 仓库范围
 
-- `app/`：Android 源码、测试、数据库 schema，以及许可明确的字体、地图资料和钢琴采样。
+- `app/`：Android 源码、测试、数据库 schema，以及许可明确的字体和地图资料。
 - `supabase/`：后端函数、配置、迁移账本与测试。既有迁移记录不应直接对现有生产环境全部重放。
 - `scripts/`：当前预览入口、云端维护工具和版本管理检查。
 - `docs/`：[现行开发入口](docs/PROJECT_GUIDE.md)、[版本管理约定](docs/VERSION_CONTROL.md)、[公开资源与缺失素材说明](docs/PUBLIC_ASSETS.md)。
@@ -38,7 +38,7 @@ APK 输出到 `artifacts/gradle-build/outputs/apk/debug/app-debug.apk`。需要�
 
 按改动选择相关的 JVM 用例或设备场景，见 [开发验证入口](docs/PROJECT_GUIDE.md#按改动选验证)。
 
-`main` 保持稳定；较大功能使用临时分支，完成相关验证后合并。每批明确修改验证完成后，自动提交并推送到 GitHub。本机非公开资料使用独立、没有远程的素材仓库记录版本，见 [VERSION_CONTROL.md](docs/VERSION_CONTROL.md)。
+日常开发默认使用 `main` 并保持其稳定；需要新建临时分支时先明确原因、分支名和影响，经确认后再创建。每批明确修改验证完成后，自动提交并推送到 GitHub。本机非公开资料使用独立、没有远程的素材仓库记录版本，见 [VERSION_CONTROL.md](docs/VERSION_CONTROL.md)。
 
 首次克隆后启用检查及署名：
 
@@ -52,4 +52,4 @@ git config --local user.email 147964947+LuCaS0450@users.noreply.github.com
 
 ## 授权状态
 
-本项目暂未为自有源码选择开源许可证。第三方字体、地图资料和钢琴采样保留各自许可及署名。见 [公开资源清单](docs/PUBLIC_ASSETS.md)。
+本项目暂未为自有源码选择开源许可证。第三方字体和地图资料保留各自许可及署名。见 [公开资源清单](docs/PUBLIC_ASSETS.md)。

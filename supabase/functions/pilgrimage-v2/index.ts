@@ -33,8 +33,8 @@ async function rpc(actor: string|null, action: string, payload: unknown={}) {
  if(error) {
   if(error.code==="PGRST202" || error.code==="42883") throw new BusinessError("V2 服务尚未部署，请稍后再试",503);
   if(error.code==="23505") throw new BusinessError("你已经发布过这条内容，请进入我的内容编辑",409);
-  if(["23514","23503","22P02","22007","22003"].includes(error.code)) throw new BusinessError("提交的数据无效，请检查输入");
-  if(error.code==="P0001") throw new BusinessError(error.message,error.message.includes('正在清理')?503:400);
+  if(["23502","23514","23503","22P02","22007","22003"].includes(error.code)) throw new BusinessError("提交的数据无效，请检查输入");
+  if(error.code==="P0001") throw new BusinessError(error.message,error.message.includes('正在清理')?503:error.message.includes('操作太频繁')?429:400);
   throw new BusinessError("服务暂时不可用，请稍后重试",503);
  }
  return data;
@@ -63,13 +63,14 @@ async function upload(actor: string, payload: Record<string,unknown>) {
  let bytes:Uint8Array;
  try { bytes=Uint8Array.from(atob(value),c=>c.charCodeAt(0)); } catch { throw new BusinessError("图片编码无效"); }
  try{bytes=stripJpegMetadata(bytes);}catch(error){throw new BusinessError((error as Error).message);}
- const sha256=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),b=>b.toString(16).padStart(2,"0")).join("");
+ const sha256=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new Uint8Array(bytes))),b=>b.toString(16).padStart(2,"0")).join("");
  await cleanup(actor);
  const asset=await rpc(actor,"media_reserve",{request_id:payload.request_id,size_bytes:bytes.length,sha256});
  if(asset.sha256!==sha256) throw new BusinessError("上传编号已经用于另一张图片，请重新选择");
  if(asset.state==="ready") return {id:asset.id};
  const {error}=await admin.storage.from("user-media-v2").upload(asset.path,bytes,{contentType:"image/jpeg",upsert:false});
- if(error && error.message!=="The resource already exists") {
+ const storageStatus = (error as { statusCode?: string | number } | null)?.statusCode;
+ if(error && error.message!=="The resource already exists" && String(storageStatus)!=="409") {
   await abortUpload(actor,asset);
   throw new BusinessError("照片上传失败，草稿已保留，请重试",503);
  }
@@ -86,8 +87,11 @@ Deno.serve(async (req:Request) => {
   if(req.method==="GET" && u.searchParams.has("media")) { action="media";payload={id:u.searchParams.get("media")}; }
   else if(req.method==="POST") {
    let body:string;
-   try{body=await limitedText(req);}catch{throw new BusinessError("请求过大",413);}
-   if(body.length>570000) throw new BusinessError("请求过大",413);
+   try{body=await limitedText(req);}catch(error){
+    const msg=error instanceof Error ? error.message : "";
+    if(msg.includes("too large") || msg.includes("请求过大")) throw new BusinessError("请求过大",413);
+    throw new BusinessError("请求读取失败",400);
+   }
    let parsed;
    try {parsed=JSON.parse(body);} catch {throw new BusinessError("请求格式无效");}
    action=parsed.action;payload=parsed.payload??{};
@@ -95,7 +99,8 @@ Deno.serve(async (req:Request) => {
    if(!allowedActions.has(action) || !payload || Array.isArray(payload) || typeof payload!=="object") throw new BusinessError("未知操作");
   } else throw new BusinessError("不支持的请求",405);
   let actor:string|null=null;
-  const bearer=req.headers.get("Authorization")?.replace(/^Bearer\s+/i,"");
+  const authHeader=req.headers.get("Authorization");
+  const bearer=authHeader?.match(/^Bearer\s+(\S+)$/i)?.[1];
   if(bearer) {
    const {data,error}=await admin.auth.getUser(bearer);
    if(error || !data.user?.email_confirmed_at) throw new BusinessError("登录已过期，请重新登录并验证邮箱",401);
@@ -133,7 +138,7 @@ Deno.serve(async (req:Request) => {
    return json({data:{deleted:true}});
   }
   const data=await rpc(actor,action,payload);
-  if(action==="admin_hide" || action==="review_submission") catalogCache.invalidate();
+  if(action==="review_submission") catalogCache.invalidate();
   if(actor && action==="self") {
    if(!runBackground(cleanup(actor))) await cleanup(actor);
   } else if(actor && ["delete_content","publish_recreation","update_content"].includes(action)) {
@@ -142,6 +147,7 @@ Deno.serve(async (req:Request) => {
   return json({data});
  } catch(error) {
   if(error instanceof BusinessError) return json({error:error.message,code:errorCode(error.message,error.status)},error.status);
+  console.error("pilgrimage-v2 unhandled error:", error instanceof Error ? error.name : typeof error);
   return json({error:"服务暂时不可用，请稍后重试",code:"service_unavailable"},500);
  }
 });

@@ -20,7 +20,9 @@ stdout=result.stdout.decode('utf-8', errors='replace')
 stderr=result.stderr.decode('utf-8', errors='replace')
 # Test-only values and assertion labels; no production user rows are selected.
 log=stdout+stderr
-(ROOT / 'artifacts/v2-live-sql-rules.log').write_text(log,encoding='utf-8')
+log_file = ROOT / 'artifacts/v2-live-sql-rules.log'
+log_file.parent.mkdir(parents=True, exist_ok=True)
+log_file.write_text(log,encoding='utf-8')
 passed=log.count('PASS:')
 print(f'Real cloud PostGIS: assertions passed={passed}; exit={result.returncode}')
 sys.exit(result.returncode)

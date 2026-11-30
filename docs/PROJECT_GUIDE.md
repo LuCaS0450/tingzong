@@ -7,6 +7,7 @@
 | 页面与导航 | [主界面和路由](../app/src/main/java/cn/musicpilgrimage/app/ui/PilgrimageApp.kt)。从路由追到当前页面和它使用的控件。 |
 | 世界地图 | [Android 世界页](../app/src/main/java/cn/musicpilgrimage/app/ui/room/SwissWorldWall.kt)、[Mapbox 控制器](../app/src/main/java/cn/musicpilgrimage/app/ui/room/NativeWorldController.kt)、[离线调色与瓦片管线](../app/src/main/java/cn/musicpilgrimage/app/ui/room/WorldTilePipeline.kt)、[原生图钉图层](../app/src/main/java/cn/musicpilgrimage/app/ui/room/WorldMapboxPins.kt)及[地点选择和摘要](../app/src/main/java/cn/musicpilgrimage/app/ui/room/WorldPlacePanels.kt)。本机 `services.local.properties` 的 `mapbox.accessToken` 使用账户的公开访问令牌。 |
 | 档案与行程 | [发行](../app/src/main/java/cn/musicpilgrimage/app/ui/room/NativeReleaseArchive.kt)、[作品](../app/src/main/java/cn/musicpilgrimage/app/ui/room/NativeWorkArchive.kt)、[地点](../app/src/main/java/cn/musicpilgrimage/app/ui/room/NativePlaceArchive.kt)和[行程](../app/src/main/java/cn/musicpilgrimage/app/ui/room/NativeTripArchive.kt)档案由 Compose 绘制。行程列表和新增入口见[行程页面](../app/src/main/java/cn/musicpilgrimage/app/ui/room/MusicTripScreens.kt)。 |
+| 演奏模块 | [选曲琴键墙](../app/src/main/java/cn/musicpilgrimage/app/ui/room/RoomPianoPlayWall.kt)、[演奏舞台](../app/src/main/java/cn/musicpilgrimage/app/performance/PerformanceScreen.kt)、[轨道与判定](../app/src/main/java/cn/musicpilgrimage/app/performance/RhythmPlayfield.kt)、[云端曲库同步](../app/src/main/java/cn/musicpilgrimage/app/performance/PerformanceCatalogSync.kt)与[原生音频引擎](../app/src/main/cpp/PianoEngine.cpp)。 |
 | 登录与个人资料 | [账号界面](../app/src/main/java/cn/musicpilgrimage/app/ui/room/MusicAccountScreens.kt)。足迹和收藏见[个人档案](../app/src/main/java/cn/musicpilgrimage/app/ui/room/MusicArchiveScreens.kt)。 |
 | 数据与规则 | [数据仓库](../app/src/main/java/cn/musicpilgrimage/app/data/Repositories.kt)、[作品目录与搜索](../app/src/main/java/cn/musicpilgrimage/app/data/MusicCatalogue.kt)、[地点搜索与到访规则](../app/src/main/java/cn/musicpilgrimage/app/data/CatalogSearch.kt)。 |
 | 构建与本机预览 | [构建说明](../README.md#本地配置与构建)、[独立预览入口](../scripts/start-standalone-preview.ps1)和[公开素材边界](PUBLIC_ASSETS.md)。 |
@@ -34,7 +35,7 @@
 - 需要特定界面截图时，支持选择截图的用例可加 `'-Pandroid.testInstrumentationRunnerArguments.captureScreenshots=sign-out-layout-fixture'`，直接运行设备测试时使用 `-e captureScreenshots sign-out-layout-fixture`。
 - 无类筛选的 `connectedDebugAndroidTest` 排除标注 `ExtendedDeviceTest` 的场景。整曲、重启、真实服务或本机私有目录验收按场景准备，再用 `class=完整类名#方法名` 或既有分阶段脚本运行。明确选择类时，先看该类是否混有需要额外准备的方法。
 - 涉及本机完整素材打包时，使用 `:app:testDebugUnitTest -PtingzongVerifyLocalAssets=true --tests '*RecordedSongTest' --tests '*ArchivePhotographyManifestTest'`。两组默认仍覆盖自包含的曲谱解析和清单合并逻辑。
-- Supabase 权限变更可用 `npm --prefix supabase/tests test` 验证该目录的 PGlite 测试，依赖按需安装。函数逻辑从对应 `*_test.ts` 选 Deno 用例。托管服务和真实测试账号按相关流程单独验收。
+- Supabase 函数逻辑使用 `deno test supabase/functions/pilgrimage-v2/` 验证对应 `*_test.ts` 用例。托管服务和真实测试账号按相关流程单独验收（`supabase/tests/` 为已退役的 V1 PGlite 套件）。
 - 跨模块的大批变更在合并前按风险补回归。正式源码交付包单独解压构建一次。
 
 提交和素材维护按[版本管理约定](VERSION_CONTROL.md)执行。本机 `CODEX_CONTEXT_INDEX.md` 记录阶段状态和验证结果，`DOCUMENT_INDEX.md` 索引现行文档、来源和留档。

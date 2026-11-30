@@ -28,11 +28,14 @@ export interface CachedPayload {
 export class ResponseCache {
  private entry: (CachedPayload & { expiresAt: number }) | null = null;
  private inflight: Promise<CachedPayload> | null = null;
+ private generation = 0;
 
  constructor(private readonly ttlMs: number = 60_000) {}
 
  invalidate(): void {
+  this.generation++;
   this.entry = null;
+  this.inflight = null;
  }
 
  async getOrLoad(loader: () => Promise<unknown>, now: () => number = Date.now): Promise<CachedPayload> {
@@ -41,16 +44,21 @@ export class ResponseCache {
    return { bodyText: cached.bodyText, etag: cached.etag };
   }
   if (!this.inflight) {
-   this.inflight = (async () => {
+   const gen = this.generation;
+   const pending = (async () => {
     const data = await loader();
     const bodyText = JSON.stringify({ data });
     const etag = await weakEtag(bodyText);
-    const next = { bodyText, etag, expiresAt: now() + this.ttlMs };
-    this.entry = next;
+    if (this.generation === gen) {
+     this.entry = { bodyText, etag, expiresAt: now() + this.ttlMs };
+    }
     return { bodyText, etag };
    })().finally(() => {
-    this.inflight = null;
+    if (this.inflight === pending) {
+     this.inflight = null;
+    }
    });
+   this.inflight = pending;
   }
   return await this.inflight;
  }

@@ -102,7 +102,7 @@ def main():
     env = pg_env(config)
     env.update(PGAPPNAME='musicpilgrimage_disk_io_repair', PGCONNECT_TIMEOUT='12',
                PGCLIENTENCODING='UTF8', PGOPTIONS='-c statement_timeout=30000 -c lock_timeout=2000')
-    report = json.loads(REPORT.read_text()) if REPORT.exists() else {'project_ref': config['project_ref'], 'samples': []}
+    report = json.loads(REPORT.read_text(encoding='utf-8')) if REPORT.exists() else {'project_ref': config['project_ref'], 'samples': []}
     if report['project_ref'] != config['project_ref']:
         raise RuntimeError('Unexpected project in repair record')
     if args.execute:
@@ -123,7 +123,7 @@ def main():
             "'total_bytes',sum(octet_length(query)),'largest_bytes',max(octet_length(query))) "
             "from extensions.pg_stat_statements(true);", env))
         after = snapshot(env, config)
-        if after['catalog_counts'] != report['samples'][0]['catalog_counts']:
+        if after['catalog_counts'] != report['samples'][-1]['catalog_counts']:
             raise RuntimeError('Catalog changed during repair; inspect concurrent activity')
         report['samples'].append(after)
         report['catalog_rpc_ok'] = query("select jsonb_typeof(v2.catalog())='object';", env).strip() == 't'

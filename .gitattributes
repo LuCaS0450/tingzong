@@ -7,5 +7,5 @@ gradlew text eol=lf
 *.ps1 text eol=crlf
 *.jar binary
 *.otf binary
-*.woff2 binary
-*.pcmz binary
+*.ttf binary
+*.png binary

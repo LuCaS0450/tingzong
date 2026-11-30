@@ -100,7 +100,7 @@ try {
     if(!$taskOwnsLock){exit 0}
     New-Item -ItemType Directory -Path (Split-Path $taskLog -Parent) -Force | Out-Null
     [System.IO.File]::WriteAllText($taskLog,'')
-    if(!(Test-Path -LiteralPath $taskEmulator) -or !(Test-Path -LiteralPath $taskConfig)){throw 'Android emulator or Pixel_10a configuration was not found.'}
+    if(!(Test-Path -LiteralPath $taskEmulator) -or !(Test-Path -LiteralPath $taskConfig)){throw "Android emulator or $Avd configuration was not found."}
     $taskSerial=@(Get-TaskDevices) | Select-Object -First 1
     $taskProcesses=Get-TaskEmulatorProcesses
     $taskColdBootRequested=$ColdBoot -and [bool]$taskSerial
