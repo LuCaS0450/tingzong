@@ -555,7 +555,7 @@ internal fun searchTripDestinations(options:List<MusicTripCity>,query:String,cat
 ) {
     var name by rememberSaveable{mutableStateOf("")}
     var note by rememberSaveable{mutableStateOf("")}
-    var city by rememberSaveable{mutableStateOf(trip.cities.first().key)}
+    var city by rememberSaveable{mutableStateOf(trip.cities.firstOrNull()?.key.orEmpty())}
     var choosingDestination by remember{mutableStateOf(false)}
     val selected=trip.cities.find{it.key==city}
     TripPanel("手动添加活动 · 第 ${day} 天",state.busy,onClose) {

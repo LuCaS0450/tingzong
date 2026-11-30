@@ -194,12 +194,14 @@ internal fun tripDragScrollSpeed(y:Float,height:Float,edge:Float,maxSpeed:Float)
     val edge=with(density){64.dp.toPx()}
     val speed=with(density){520.dp.toPx()}
     val velocity=tripDragScrollSpeed(drag.pointerY,drag.container.height,edge,speed)
-    LaunchedEffect(drag.dragging,velocity) {
-        if(drag.dragging&&velocity!=0f) {
+    val currentVelocity by rememberUpdatedState(velocity)
+    LaunchedEffect(drag.dragging,velocity!=0f) {
+        if(drag.dragging&&currentVelocity!=0f) {
             var previous=withFrameNanos{it}
             while(isActive&&drag.dragging) {
                 val now=withFrameNanos{it};val seconds=((now-previous)/1_000_000_000f).coerceAtMost(.032f);previous=now
-                if(list.scrollBy(velocity*seconds)==0f)break
+                val v=currentVelocity
+                if(v==0f||list.scrollBy(v*seconds)==0f)break
                 drag.retarget()
             }
         }

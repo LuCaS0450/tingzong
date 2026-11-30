@@ -60,7 +60,7 @@ import org.json.JSONObject
                 }
             }
         }
-        items(submissions){submission->
+        items(submissions,key={it.optString("id")}){submission->
             RoomPaper(Modifier.fillMaxWidth()) {
                 Column(Modifier.fillMaxWidth().padding(18.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
                     val status=when(submission.optString("status")){
@@ -151,7 +151,8 @@ import org.json.JSONObject
 
 @Composable private fun SubmissionField(key:String,label:String,fields:JSONObject,vm:FormViewModel,enabled:Boolean) {
     val url=key=="source_url"||key=="canonical_work_url"
-    OutlinedTextField(fields.optString(key),{vm.set(key,it.take(if(key=="source_url")1000 else 100))},
+    val maxLen=when(key){"source_url","canonical_work_url"->1000;"association_excerpt"->200;else->100}
+    OutlinedTextField(fields.optString(key),{vm.set(key,it.take(maxLen))},
         Modifier.fillMaxWidth(),label={Text(label)},singleLine=true,enabled=enabled,shape=RectangleShape,
         keyboardOptions=KeyboardOptions(keyboardType=if(url)KeyboardType.Uri else KeyboardType.Text))
 }

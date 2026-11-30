@@ -2,7 +2,6 @@ package cn.musicpilgrimage.app
 
 import android.app.Application
 import android.net.Uri
-import androidx.lifecycle.viewModelScope
 import cn.musicpilgrimage.app.data.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,29 +19,37 @@ class FormViewModel(app:Application):FeatureViewModel(app) {
  private var editing:ContentItem?=null
  private var cleanSignature=""
  private var saveJob:Job?=null
+ private var initializing=false
  fun initialize(type:String,id:String,item:ContentItem?) {
-  if(initialized.value || key.isNotEmpty())return
-  owner=services.userId.value.orEmpty();kind=type;target=id;editing=item;key="$type:$id:${item?.id.orEmpty()}"
+  if(initialized.value || initializing || busy.value)return
+  initializing=true
   work {
-   requireUserAction(type in setOf("message","visit","recreation","new_location","correction")){"暂时无法打开这条记录"}
-   requireUserAction(owner.isNotBlank()){"请先登录"}
-   val saved=services.drafts.read(owner,key)
-   cleanSignature=RecordDraftRules.signature(type,item?.raw?:JSONObject(),item?.mediaId)
-   fields.value=if(saved.length()>0)saved else JSONObject(item?.raw?.toString()?:"{}").apply{
-    put("request_id",UUID.randomUUID().toString());put("id",item?.id?:UUID.randomUUID().toString())
-    if(type=="correction"&&item==null)services.catalog.value.places.find{it.id==id}?.let{place->
-     put("place_name",place.name)
-     place.scenes.firstOrNull{it.publiclyVisible}?.let{scene->
-      put("title",scene.work);put("artist",scene.artistName);put("association_type",scene.kind)
-      put("source_url",scene.sourceUrl);put("association_excerpt",scene.associationExcerpt);put("canonical_work_url",scene.canonicalWorkUrl)
+   try {
+    val nextOwner=services.userId.value.orEmpty()
+    val nextKey="$type:$id:${item?.id.orEmpty()}"
+    requireUserAction(type in setOf("message","visit","recreation","new_location","correction")){"暂时无法打开这条记录"}
+    requireUserAction(nextOwner.isNotBlank()){"请先登录"}
+    owner=nextOwner;kind=type;target=id;editing=item;key=nextKey
+    val saved=services.drafts.read(owner,key)
+    cleanSignature=RecordDraftRules.signature(type,item?.raw?:JSONObject(),item?.mediaId)
+    fields.value=if(saved.length()>0)saved else JSONObject(item?.raw?.toString()?:"{}").apply{
+     put("request_id",UUID.randomUUID().toString());put("id",item?.id?:UUID.randomUUID().toString())
+     if(type=="correction"&&item==null)services.catalog.value.places.find{it.id==id}?.let{place->
+      put("place_name",place.name)
+      place.scenes.firstOrNull{it.publiclyVisible}?.let{scene->
+       put("title",scene.work);put("artist",scene.artistName);put("association_type",scene.kind)
+       put("source_url",scene.sourceUrl);put("association_excerpt",scene.associationExcerpt);put("canonical_work_url",scene.canonicalWorkUrl)
+      }
      }
     }
+    fields.value=RecordDraftRules.normalize(type,fields.value,item?.mediaId)
+    initialized.value=true
+    if(type in setOf("visit","recreation"))try { refreshPendingLocation() }
+    catch(cancel:CancellationException){throw cancel}
+    catch(_:Exception){notice.value=ArrivalRules.locationUpdateMessage}
+   } finally {
+    initializing=false
    }
-   fields.value=RecordDraftRules.normalize(type,fields.value,item?.mediaId)
-   initialized.value=true
-   if(type in setOf("visit","recreation"))try { refreshPendingLocation() }
-   catch(cancel:CancellationException){throw cancel}
-   catch(_:Exception){notice.value=ArrivalRules.locationUpdateMessage}
   }
  }
  private suspend fun refreshPendingLocation() {
@@ -70,26 +77,31 @@ class FormViewModel(app:Application):FeatureViewModel(app) {
   }
   for(media in pending)repositories.content.discardUpload(media,owner)
   services.drafts.remove(owner,key)
-  services.photos.delete(draft.stringOrNull("local_photo"));services.photos.delete(draft.stringOrNull("thumbnail"))
+  val photoPath=draft.stringOrNull("local_photo")
+  val thumbPath=draft.stringOrNull("thumbnail")
+  withContext(Dispatchers.IO){services.photos.delete(photoPath);services.photos.delete(thumbPath)}
   fields.value=JSONObject(editing?.raw?.toString()?:"{}")
   cleanSignature=RecordDraftRules.signature(kind,fields.value,editing?.mediaId)
   done()
  }
- fun photo(uri:Uri,finished:()->Unit={})=work {
-  try {
-  requireUserAction(services.userId.value==owner && owner.isNotBlank()){"账号已切换，请重新打开草稿"}
-  val paths=withContext(Dispatchers.IO){services.photos.import(uri,services.photos.draftId(owner))}
-  if(services.userId.value!=owner) {
-   services.photos.delete(paths.first);services.photos.delete(paths.second)
-   throw UserActionException("账号已切换，请重新打开草稿")
+ fun photo(uri:Uri,finished:()->Unit={}):Job {
+  if(busy.value){finished();return Job().apply{complete()}}
+  return work {
+   try {
+    requireUserAction(services.userId.value==owner && owner.isNotBlank()){"账号已切换，请重新打开草稿"}
+    val paths=withContext(Dispatchers.IO){services.photos.import(uri,services.photos.draftId(owner))}
+    if(services.userId.value!=owner) {
+     withContext(Dispatchers.IO){services.photos.delete(paths.first);services.photos.delete(paths.second)}
+     throw UserActionException("账号已切换，请重新打开草稿")
+    }
+    val previousPhoto=fields.value.stringOrNull("local_photo")
+    val previousThumbnail=fields.value.stringOrNull("thumbnail")
+    val next=RecordDraftRules.importedPhoto(retireUploadedPhoto(fields.value),paths.first,paths.second).put("request_id",UUID.randomUUID().toString())
+    saveJob?.join();services.drafts.write(owner,key,next)
+    fields.value=next
+    withContext(Dispatchers.IO){services.photos.delete(previousPhoto);services.photos.delete(previousThumbnail)}
+   } finally {finished()}
   }
-  val previousPhoto=fields.value.stringOrNull("local_photo")
-  val previousThumbnail=fields.value.stringOrNull("thumbnail")
-  val next=RecordDraftRules.importedPhoto(retireUploadedPhoto(fields.value),paths.first,paths.second).put("request_id",UUID.randomUUID().toString())
-  saveJob?.join();services.drafts.write(owner,key,next)
-  fields.value=next
-  services.photos.delete(previousPhoto);services.photos.delete(previousThumbnail)
-  } finally {finished()}
  }
  private fun retireUploadedPhoto(value:JSONObject):JSONObject {
   val draft=JSONObject(value.toString())
@@ -106,7 +118,7 @@ class FormViewModel(app:Application):FeatureViewModel(app) {
   val previousThumbnail=fields.value.stringOrNull("thumbnail")
   val next=RecordDraftRules.normalize(kind,retireUploadedPhoto(fields.value).apply{remove("local_photo");remove("thumbnail");put("clear_media",true)},editing?.mediaId)
   saveJob?.join();services.drafts.write(owner,key,next);fields.value=next
-  services.photos.delete(previousPhoto);services.photos.delete(previousThumbnail)
+  withContext(Dispatchers.IO){services.photos.delete(previousPhoto);services.photos.delete(previousThumbnail)}
  }
  fun submit(done:()->Unit)=work {
   requireUserAction(services.userId.value==owner && owner.isNotBlank()){"账号已切换，请重新打开草稿"}
@@ -132,7 +144,7 @@ class FormViewModel(app:Application):FeatureViewModel(app) {
    refreshPendingLocation()
    val place=services.catalog.value.places.find{if(kind=="visit")it.id==target else it.scenes.any{s->s.id==target}}
        ?: throw UserActionException("暂时找不到这个地点")
-   check(!place.arrivalLocationPendingSync){ArrivalRules.locationUpdateMessage}
+   requireUserAction(!place.arrivalLocationPendingSync){ArrivalRules.locationUpdateMessage}
    notice.value="正在获取本次现场位置…"
    val fix=services.location.locate()
    ArrivalRules.rejection(place,fix)?.let{throw UserActionException(it)}
@@ -157,7 +169,8 @@ class FormViewModel(app:Application):FeatureViewModel(app) {
   if(kind in listOf("new_location","correction"))payload.put("submission_type",kind).put("description",body).put("location_id",if(kind=="correction")target else "")
   repositories.content.save(action,payload,owner)
   saveJob?.join();services.drafts.remove(owner,key)
-  services.photos.delete(local);services.photos.delete(fields.value.stringOrNull("thumbnail"))
+  val thumbPath=fields.value.stringOrNull("thumbnail")
+  withContext(Dispatchers.IO){services.photos.delete(local);services.photos.delete(thumbPath)}
   cleanSignature=RecordDraftRules.signature(kind,fields.value,editing?.mediaId)
   done()
  }

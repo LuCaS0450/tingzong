@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -159,28 +160,30 @@ internal fun RollingTabularDigits(
         for (i in 0 until len) {
             val ch = valueText[i]
             val slotKey = len - 1 - i // Key from least-significant side so digit growth doesn't churn existing slots.
-            Box(contentAlignment = Alignment.Center) {
-                AnimatedContent(
-                    targetState = ch,
-                    transitionSpec = {
-                        if (!motion || !targetState.isDigit() || !initialState.isDigit()) {
-                            fadeIn(tween(0)) togetherWith fadeOut(tween(0))
-                        } else {
-                            (slideInVertically(tween(durationMillis, easing = AppNavEasing)) { h -> h / 2 } +
-                                fadeIn(tween(durationMillis, easing = AppNavEasing))) togetherWith
-                                (slideOutVertically(tween(durationMillis, easing = AppNavEasing)) { h -> -h / 2 } +
-                                    fadeOut(tween((durationMillis * 0.75f).toInt(), easing = AppNavEasing)))
-                        }.using(SizeTransform(clip = true))
-                    },
-                    label = "digit-slot-$slotKey",
-                ) { digit ->
-                    Text(
-                        text = digit.toString(),
-                        color = color,
-                        style = style,
-                        maxLines = 1,
-                        softWrap = false,
-                    )
+            key(slotKey) {
+                Box(contentAlignment = Alignment.Center) {
+                    AnimatedContent(
+                        targetState = ch,
+                        transitionSpec = {
+                            if (!motion || !targetState.isDigit() || !initialState.isDigit()) {
+                                fadeIn(tween(0)) togetherWith fadeOut(tween(0))
+                            } else {
+                                (slideInVertically(tween(durationMillis, easing = AppNavEasing)) { h -> h / 2 } +
+                                    fadeIn(tween(durationMillis, easing = AppNavEasing))) togetherWith
+                                    (slideOutVertically(tween(durationMillis, easing = AppNavEasing)) { h -> -h / 2 } +
+                                        fadeOut(tween((durationMillis * 0.75f).toInt(), easing = AppNavEasing)))
+                            }.using(SizeTransform(clip = true))
+                        },
+                        label = "digit-slot-$slotKey",
+                    ) { digit ->
+                        Text(
+                            text = digit.toString(),
+                            color = color,
+                            style = style,
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                    }
                 }
             }
         }

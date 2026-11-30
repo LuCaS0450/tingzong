@@ -374,7 +374,7 @@ private fun WorldSummaryPreview(entry: WorldPlaceEntry) {
     if (scene == null && sources.isEmpty()) return
 
     val initialRatio = scene?.aspectRatio ?: photo?.let { it.width.toFloat() / it.height.coerceAtLeast(1) } ?: 1f
-    var ratio by rememberSaveable(scene?.id, sceneSources) { mutableFloatStateOf(initialRatio.coerceIn(.65f, 1.85f)) }
+    var ratio by rememberSaveable(entry.place.id, scene?.id, sceneSources, photo?.asset) { mutableFloatStateOf(initialRatio.coerceIn(.65f, 1.85f)) }
     val artist = scene?.artistName.orEmpty().trim()
     Spacer(Modifier.height(12.dp))
     HorizontalDivider(color = RoomColors.Line.copy(alpha = 0.65f), thickness = 0.5.dp)

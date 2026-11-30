@@ -13,6 +13,7 @@
 #include <ctime>
 #include <memory>
 #include <mutex>
+#include <new>
 #include <thread>
 #include <vector>
 
@@ -21,6 +22,7 @@ constexpr int kOpusSampleRate = 48000;
 constexpr int kOpusChannels = 2;
 constexpr int kOpusMaxFrameSamples = 5760; // 120ms @ 48kHz
 constexpr int64_t kMaxEndPaddingFrames = 960;
+constexpr int64_t kMaxOpusExpectedFrames = 25165824; // ~201 MB stereo float32 (~8.7 min @ 48kHz)
 constexpr size_t kOpusInitialPrefillFrames = kOpusSampleRate * 2; // 2.0s synchronous prefill
 constexpr size_t kOpusBackgroundChunkFrames = kOpusSampleRate / 2; // publish every 0.5s
 
@@ -46,7 +48,6 @@ class OggOpusStream {
     OpusDecoder* decoder = nullptr;
     int skipRemaining = 0;
     float outputGain = 1.0f;
-    int packetIndex = 0;
     std::vector<uint8_t> packet;
     std::array<float, kOpusMaxFrameSamples * kOpusChannels> frameBuf{};
 
@@ -106,6 +107,12 @@ public:
     bool eof = false;
     bool error = false;
 
+    OggOpusStream() = default;
+    OggOpusStream(const OggOpusStream&) = delete;
+    OggOpusStream& operator=(const OggOpusStream&) = delete;
+    OggOpusStream(OggOpusStream&&) = delete;
+    OggOpusStream& operator=(OggOpusStream&&) = delete;
+
     ~OggOpusStream() {
         if (decoder) opus_decoder_destroy(decoder);
     }
@@ -138,11 +145,9 @@ public:
         int err = OPUS_OK;
         decoder = opus_decoder_create(kOpusSampleRate, kOpusChannels, &err);
         if (err != OPUS_OK || !decoder) return false;
-        packetIndex = 1;
 
         // Packet 1: OpusTags
         if (!nextPacket() || packet.size() < 8 || std::memcmp(packet.data(), "OpusTags", 8) != 0) return false;
-        packetIndex = 2;
         return true;
     }
 
@@ -195,7 +200,6 @@ public:
                     writtenFrames += copyFrames;
                 }
             }
-            packetIndex++;
         }
         return !error;
     }
@@ -314,9 +318,11 @@ public:
     }
     bool recorded(int sampleRate,double multiplier,std::vector<float> pcm) {
         pause();stopDecoder();
+        backingData.reset();backingTotalFrames=0;backingReadyFrames.store(0,std::memory_order_release);
         if(sampleRate<8000 || sampleRate>192000 || !(multiplier>0 && multiplier<=1) ||
             pcm.size()<4 || pcm.size()%2!=0 || !std::all_of(pcm.begin(),pcm.end(),[](float v){return std::isfinite(v);}))return false;
-        auto buf = std::unique_ptr<float[]>(new float[pcm.size()]);
+        auto buf = std::unique_ptr<float[]>(new (std::nothrow) float[pcm.size()]);
+        if (!buf) return false;
         std::memcpy(buf.get(), pcm.data(), pcm.size() * sizeof(float));
         backingData=std::move(buf);backingTotalFrames=pcm.size()/2;
         backingReadyFrames.store(backingTotalFrames,std::memory_order_release);
@@ -326,12 +332,14 @@ public:
     }
     bool recordedOpus(const char* path,double multiplier,int64_t expectedFrames) {
         pause();stopDecoder();
-        if(!path || !(multiplier>0 && multiplier<=1) || expectedFrames<2)return false;
+        backingData.reset();backingTotalFrames=0;backingReadyFrames.store(0,std::memory_order_release);
+        if(!path || !(multiplier>0 && multiplier<=1) || expectedFrames<2 || expectedFrames>kMaxOpusExpectedFrames)return false;
         const int64_t t0 = monotonicNowMs();
         auto opus = std::make_unique<OggOpusStream>();
         if (!opus->open(path, expectedFrames)) return false;
         const size_t totalFrames = static_cast<size_t>(expectedFrames);
-        auto buf = std::unique_ptr<float[]>(new float[totalFrames * kOpusChannels]);
+        auto buf = std::unique_ptr<float[]>(new (std::nothrow) float[totalFrames * kOpusChannels]);
+        if (!buf) return false;
         const size_t initialGoal = std::min(totalFrames, kOpusInitialPrefillFrames);
         if (!opus->decodeUntil(buf.get(), initialGoal, nullptr) || opus->writtenFrames < initialGoal) {
             return false;
@@ -361,6 +369,11 @@ public:
                     decoderCv.notify_all();
                 }
                 if (!decoderCancel.load(std::memory_order_acquire)) {
+                    if (s->error) {
+                        __android_log_print(ANDROID_LOG_WARN, "PerformanceTiming",
+                            "Native libopus background decode error at %zu/%zu frames; padding silence",
+                            s->writtenFrames, totalFrames);
+                    }
                     if (s->writtenFrames < totalFrames) {
                         const size_t missingSamples = (totalFrames - s->writtenFrames) * kOpusChannels;
                         std::memset(dst + s->writtenFrames * kOpusChannels, 0, missingSamples * sizeof(float));
@@ -383,7 +396,7 @@ public:
         return true;
     }
     bool begin(double seconds,double stopSeconds,double multiplier,int mask,double bpm,int beats) {
-        pause();if(failed.load() || (events.empty() && backingTotalFrames==0) || !(multiplier>0) ||
+        pause();if(!stream || failed.load() || (events.empty() && backingTotalFrames==0) || !(multiplier>0) ||
             !std::isfinite(seconds) || !std::isfinite(stopSeconds) || !(stopSeconds>seconds) || beats<0)return false;
         if(backingTotalFrames>0 && (std::abs(multiplier-backingSpeed)>1e-6 ||
             stopSeconds>static_cast<double>(backingTotalFrames)/backingRate*backingSpeed+1e-5))return false;
@@ -405,7 +418,7 @@ public:
         if(backingTotalFrames==0)restoreAutomaticVoices();
         backingCursor=frame/rate*backingRate/backingSpeed;
         visibleUs.store(lastReportedUs);
-        beatFrames=static_cast<int64_t>(rate*60.0/(std::max(1.0,bpm)*speed));
+        beatFrames=std::max<int64_t>(1,static_cast<int64_t>(rate*60.0/(std::max(1.0,bpm)*speed)));
         countRemaining=beatFrames*beats;countBeat.store(beats);clickRemaining=0;
         active.store(true,std::memory_order_release);
         const auto result=stream->requestStart();if(result!=oboe::Result::OK)active.store(false);
@@ -442,12 +455,12 @@ public:
                     const float click=static_cast<float>(std::sin(t*2*3.141592653589793*880)*t/.045*.15);
                     output[2*f]=output[2*f+1]=click;--clickRemaining;
                 }
-                --countRemaining;countBeat.store(static_cast<int>((countRemaining+beatFrames-1)/beatFrames));continue;
+                --countRemaining;continue;
             }
             if(backingTotalFrames>0) {
                 const auto index=static_cast<size_t>(backingCursor);
                 const auto length=backingTotalFrames;
-                if(index>=length){active.store(false);break;}
+                if(index>=length){frame=endFrame;active.store(false);break;}
                 const auto following=std::min(index+1,length-1);
                 const auto ready=backingReadyFrames.load(std::memory_order_acquire);
                 if(following<ready) {
@@ -488,6 +501,9 @@ public:
             output[2*f]=output[2*f+1]=std::clamp(mixed,-.98f,.98f);
             frame+=speed;
             if(frame>=endFrame){active.store(false);break;}
+        }
+        if(wasCounting) {
+            countBeat.store(static_cast<int>((countRemaining+beatFrames-1)/beatFrames), std::memory_order_release);
         }
         // Mute only the final output: the recording, note voices and source clock keep advancing.
         // This also covers the preparation clicks and both recorded/synthesized playback paths.
@@ -535,7 +551,9 @@ public:
             if(candidateUs>lastReportedUs)lastReportedUs=candidateUs;
             visibleUs.store(lastReportedUs,std::memory_order_release);
         }
-        voiceCount.store(static_cast<int>(std::count_if(voices.begin(),voices.end(),[](const Voice& v){return v.id>=0;})));
+        if(backingTotalFrames==0) {
+            voiceCount.store(static_cast<int>(std::count_if(voices.begin(),voices.end(),[](const Voice& v){return v.id>=0;})));
+        }
         return oboe::DataCallbackResult::Continue;
     }
     void onErrorAfterClose(oboe::AudioStream*,oboe::Result) override {
@@ -557,22 +575,28 @@ extern "C" JNIEXPORT jlong JNICALL Java_cn_musicpilgrimage_app_performance_Nativ
 }
 extern "C" JNIEXPORT void JNICALL Java_cn_musicpilgrimage_app_performance_NativePiano_destroy(JNIEnv*,jobject,jlong h){delete engine(h);}
 #ifndef NDEBUG
-extern "C" JNIEXPORT void JNICALL Java_cn_musicpilgrimage_app_PerformanceInterruptionTest_disconnectNative(JNIEnv*,jobject,jlong h){engine(h)->disconnectForTest();}
+extern "C" JNIEXPORT void JNICALL Java_cn_musicpilgrimage_app_PerformanceInterruptionTest_disconnectNative(JNIEnv*,jobject,jlong h){if(auto* e=engine(h))e->disconnectForTest();}
 #endif
 extern "C" JNIEXPORT void JNICALL Java_cn_musicpilgrimage_app_performance_NativePiano_setSample(JNIEnv* env,jobject,jlong h,jint root,jint rate,jfloatArray array) {
-    std::vector<float> pcm(static_cast<size_t>(env->GetArrayLength(array)));env->GetFloatArrayRegion(array,0,static_cast<jsize>(pcm.size()),pcm.data());engine(h)->sample(root,rate,std::move(pcm));
+    auto* e=engine(h);if(!e||!array)return;
+    const jsize len=env->GetArrayLength(array);if(len<0)return;
+    std::vector<float> pcm(static_cast<size_t>(len));env->GetFloatArrayRegion(array,0,len,pcm.data());e->sample(root,rate,std::move(pcm));
 }
 extern "C" JNIEXPORT jboolean JNICALL Java_cn_musicpilgrimage_app_performance_NativePiano_setScore(JNIEnv* env,jobject,jlong h,jdoubleArray array) {
-    std::vector<double> score(static_cast<size_t>(env->GetArrayLength(array)));env->GetDoubleArrayRegion(array,0,static_cast<jsize>(score.size()),score.data());return engine(h)->score(score);
+    auto* e=engine(h);if(!e||!array)return JNI_FALSE;
+    const jsize len=env->GetArrayLength(array);if(len<0)return JNI_FALSE;
+    std::vector<double> score(static_cast<size_t>(len));env->GetDoubleArrayRegion(array,0,len,score.data());return e->score(score);
 }
 extern "C" JNIEXPORT jboolean JNICALL Java_cn_musicpilgrimage_app_performance_NativePiano_setBacking(JNIEnv* env,jobject,jlong h,jint rate,jdouble speed,jfloatArray array) {
-    std::vector<float> pcm(static_cast<size_t>(env->GetArrayLength(array)));env->GetFloatArrayRegion(array,0,static_cast<jsize>(pcm.size()),pcm.data());return engine(h)->recorded(rate,speed,std::move(pcm));
+    auto* e=engine(h);if(!e||!array)return JNI_FALSE;
+    const jsize len=env->GetArrayLength(array);if(len<0)return JNI_FALSE;
+    std::vector<float> pcm(static_cast<size_t>(len));env->GetFloatArrayRegion(array,0,len,pcm.data());return e->recorded(rate,speed,std::move(pcm));
 }
 extern "C" JNIEXPORT jboolean JNICALL Java_cn_musicpilgrimage_app_performance_NativePiano_setOpusBacking(JNIEnv* env,jobject,jlong h,jstring jpath,jdouble speed,jint expectedFrames) {
-    if (!jpath || expectedFrames <= 0) return JNI_FALSE;
+    auto* e=engine(h);if (!e || !jpath || expectedFrames <= 0) return JNI_FALSE;
     const char* path = env->GetStringUTFChars(jpath, nullptr);
     if (!path) return JNI_FALSE;
-    const bool ok = engine(h)->recordedOpus(path, speed, expectedFrames);
+    const bool ok = e->recordedOpus(path, speed, expectedFrames);
     env->ReleaseStringUTFChars(jpath, path);
     if (!ok) {
         __android_log_print(ANDROID_LOG_WARN, "PerformanceTiming", "Native libopus decode failed, will fallback");
@@ -580,15 +604,15 @@ extern "C" JNIEXPORT jboolean JNICALL Java_cn_musicpilgrimage_app_performance_Na
     }
     return JNI_TRUE;
 }
-extern "C" JNIEXPORT jboolean JNICALL Java_cn_musicpilgrimage_app_performance_NativePiano_start(JNIEnv*,jobject,jlong h,jdouble start,jdouble end,jdouble speed,jint mask,jdouble bpm,jint beats){return engine(h)->begin(start,end,speed,mask,bpm,beats);}
-extern "C" JNIEXPORT void JNICALL Java_cn_musicpilgrimage_app_performance_NativePiano_pause(JNIEnv*,jobject,jlong h){engine(h)->pause();}
-extern "C" JNIEXPORT jlong JNICALL Java_cn_musicpilgrimage_app_performance_NativePiano_position(JNIEnv*,jobject,jlong h){return engine(h)->position();}
-extern "C" JNIEXPORT jint JNICALL Java_cn_musicpilgrimage_app_performance_NativePiano_counting(JNIEnv*,jobject,jlong h){return engine(h)->counting();}
-extern "C" JNIEXPORT jboolean JNICALL Java_cn_musicpilgrimage_app_performance_NativePiano_isPlaying(JNIEnv*,jobject,jlong h){return engine(h)->playing();}
-extern "C" JNIEXPORT jboolean JNICALL Java_cn_musicpilgrimage_app_performance_NativePiano_failed(JNIEnv*,jobject,jlong h){return engine(h)->hasFailed();}
-extern "C" JNIEXPORT jint JNICALL Java_cn_musicpilgrimage_app_performance_NativePiano_sampleRate(JNIEnv*,jobject,jlong h){return engine(h)->sampleRate();}
-extern "C" JNIEXPORT jint JNICALL Java_cn_musicpilgrimage_app_performance_NativePiano_playingVoices(JNIEnv*,jobject,jlong h){return engine(h)->playingVoices();}
-extern "C" JNIEXPORT void JNICALL Java_cn_musicpilgrimage_app_performance_NativePiano_setMuted(JNIEnv*,jobject,jlong h,jboolean muted){engine(h)->setMuted(muted);}
-extern "C" JNIEXPORT jfloat JNICALL Java_cn_musicpilgrimage_app_performance_NativePiano_outputPeak(JNIEnv*,jobject,jlong h){return engine(h)->outputPeak();}
-extern "C" JNIEXPORT jboolean JNICALL Java_cn_musicpilgrimage_app_performance_NativePiano_hit(JNIEnv*,jobject,jlong h,jint id,jdouble elapsed){return engine(h)->hit(id,elapsed);}
-extern "C" JNIEXPORT jboolean JNICALL Java_cn_musicpilgrimage_app_performance_NativePiano_release(JNIEnv*,jobject,jlong h,jint id){return engine(h)->release(id);}
+extern "C" JNIEXPORT jboolean JNICALL Java_cn_musicpilgrimage_app_performance_NativePiano_start(JNIEnv*,jobject,jlong h,jdouble start,jdouble end,jdouble speed,jint mask,jdouble bpm,jint beats){auto* e=engine(h);return e?e->begin(start,end,speed,mask,bpm,beats):JNI_FALSE;}
+extern "C" JNIEXPORT void JNICALL Java_cn_musicpilgrimage_app_performance_NativePiano_pause(JNIEnv*,jobject,jlong h){if(auto* e=engine(h))e->pause();}
+extern "C" JNIEXPORT jlong JNICALL Java_cn_musicpilgrimage_app_performance_NativePiano_position(JNIEnv*,jobject,jlong h){auto* e=engine(h);return e?e->position():0;}
+extern "C" JNIEXPORT jint JNICALL Java_cn_musicpilgrimage_app_performance_NativePiano_counting(JNIEnv*,jobject,jlong h){auto* e=engine(h);return e?e->counting():0;}
+extern "C" JNIEXPORT jboolean JNICALL Java_cn_musicpilgrimage_app_performance_NativePiano_isPlaying(JNIEnv*,jobject,jlong h){auto* e=engine(h);return e?e->playing():JNI_FALSE;}
+extern "C" JNIEXPORT jboolean JNICALL Java_cn_musicpilgrimage_app_performance_NativePiano_failed(JNIEnv*,jobject,jlong h){auto* e=engine(h);return e?e->hasFailed():JNI_TRUE;}
+extern "C" JNIEXPORT jint JNICALL Java_cn_musicpilgrimage_app_performance_NativePiano_sampleRate(JNIEnv*,jobject,jlong h){auto* e=engine(h);return e?e->sampleRate():0;}
+extern "C" JNIEXPORT jint JNICALL Java_cn_musicpilgrimage_app_performance_NativePiano_playingVoices(JNIEnv*,jobject,jlong h){auto* e=engine(h);return e?e->playingVoices():0;}
+extern "C" JNIEXPORT void JNICALL Java_cn_musicpilgrimage_app_performance_NativePiano_setMuted(JNIEnv*,jobject,jlong h,jboolean muted){if(auto* e=engine(h))e->setMuted(muted);}
+extern "C" JNIEXPORT jfloat JNICALL Java_cn_musicpilgrimage_app_performance_NativePiano_outputPeak(JNIEnv*,jobject,jlong h){auto* e=engine(h);return e?e->outputPeak():0.f;}
+extern "C" JNIEXPORT jboolean JNICALL Java_cn_musicpilgrimage_app_performance_NativePiano_hit(JNIEnv*,jobject,jlong h,jint id,jdouble elapsed){auto* e=engine(h);return e?e->hit(id,elapsed):JNI_FALSE;}
+extern "C" JNIEXPORT jboolean JNICALL Java_cn_musicpilgrimage_app_performance_NativePiano_release(JNIEnv*,jobject,jlong h,jint id){auto* e=engine(h);return e?e->release(id):JNI_FALSE;}

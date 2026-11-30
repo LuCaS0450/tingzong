@@ -139,10 +139,10 @@ class MusicArchiveViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {lock.withLock {
             try {
                 services.repositories.content.save("delete_content",JSONObject().put("id",item.id),owner)
-                if(services.userId.value==owner)done(null)
+                if(services.userId.value==owner)done(null) else done("账号已切换，请重新打开页面")
             }
             catch(e:CancellationException){throw e}
-            catch(e:Exception){if(services.userId.value==owner)done(FeatureViewModel.friendlyError(e))}
+            catch(e:Exception){done(if(services.userId.value==owner)FeatureViewModel.friendlyError(e) else "账号已切换，请重新打开页面")}
         }}
     }
 }

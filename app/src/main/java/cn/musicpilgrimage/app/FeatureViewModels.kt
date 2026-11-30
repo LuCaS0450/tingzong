@@ -126,7 +126,7 @@ class PersonalViewModel(app:Application):FeatureViewModel(app) {
  val publicProfile=MutableStateFlow<JSONObject?>(null)
  internal val records=MutableStateFlow<PersonalRecordLoad?>(null)
  private var recordJob:Job?=null
- init { viewModelScope.launch { services.userId.drop(1).collect { items.value=emptyList();submissions.value=emptyList();publicProfile.value=null;error.value=null } } }
+ init { viewModelScope.launch { services.userId.drop(1).collect { recordJob?.cancel();recordJob=null;records.value=null;items.value=emptyList();submissions.value=emptyList();publicProfile.value=null;error.value=null } } }
  fun load(kind:String,more:Boolean=false)=work {
   if(contentKind!=kind){items.value=emptyList();contentKind=kind}
   val owner=services.userId.value ?: return@work

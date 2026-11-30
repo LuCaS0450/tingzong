@@ -42,7 +42,7 @@ class MusicProfileEditorViewModel(app:Application):AndroidViewModel(app) {
         mutable.value=mutable.value.copy(processingPhoto=true,error=null)
         photoJob=viewModelScope.launch {
             try {
-                val encoded=withContext(Dispatchers.IO){AccountAvatar.import(getApplication(),services.photos,uri,owner)}
+                val encoded=withContext(Dispatchers.IO){AccountAvatar.import(services.photos,uri,owner)}
                 if(services.userId.value==owner&&version==photoRevision)mutable.value=mutable.value.copy(avatar=encoded,processingPhoto=false)
             }catch(e:CancellationException){throw e}
             catch(e:Exception){if(services.userId.value==owner&&version==photoRevision)mutable.value=mutable.value.copy(processingPhoto=false,error=FeatureViewModel.friendlyError(e))}

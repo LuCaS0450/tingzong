@@ -118,7 +118,7 @@ import coil.request.ImageRequest
     }
     if(portal!=null) {
         LaunchedEffect(request) { portal.open(request) }
-        DisposableEffect(Unit) { onDispose { portal.clearIfMatches(request) } }
+        DisposableEffect(portal, request) { onDispose { portal.clearIfMatches(request) } }
     } else {
         InPlacePhotoViewerStandalone(request)
     }

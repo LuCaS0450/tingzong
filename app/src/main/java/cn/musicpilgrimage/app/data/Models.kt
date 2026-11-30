@@ -52,7 +52,7 @@ data class ContentItem(val raw:JSONObject) {
  val song get()=raw.optString("song")
  val artist get()=raw.optString("artist")
  val location get()=raw.stringOrNull("location_id").orEmpty()
- val placeName get()=raw.optString("location_name",raw.optString("place_name"))
+ val placeName get()=raw.stringOrNull("location_name") ?: raw.stringOrNull("place_name").orEmpty()
  val sceneId get()=raw.stringOrNull("scene_id").orEmpty()
  val mediaId get()=raw.stringOrNull("media_id")
  val visibility get()=raw.optString("visibility","private")

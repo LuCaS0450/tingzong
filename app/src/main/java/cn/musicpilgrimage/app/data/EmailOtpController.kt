@@ -28,22 +28,42 @@ internal class EmailOtpController(
     val state=mutable.asStateFlow()
     private val cooldowns=mutableMapOf<String,Long>()
     private var operation:Job?=null
+    private var cooldownTicker:Job?=null
     private var revision=0L
-    init {scope.launch{while(isActive){delay(1000);tick()}}}
     companion object {
+        private val EmailPattern=Regex("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")
         fun normalized(email:String)=email.trim().lowercase(Locale.ROOT)
-        fun validEmail(email:String)=email.length<=254&&Regex("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$").matches(email.trim())
+        fun validEmail(email:String)=email.length<=254&&EmailPattern.matches(email.trim())
         fun validCode(code:String)=code.length in 6..10&&code.all{it in '0'..'9'}
     }
     private fun seconds(email:String)=(((cooldowns[normalized(email)]?:0L)-now()+999)/1000).coerceIn(0,60).toInt()
-    internal fun tick(){mutable.value=mutable.value.copy(remainingSeconds=seconds(mutable.value.email))}
+    private fun ensureCooldownTicker() {
+        if (seconds(mutable.value.email) <= 0) {
+            cooldownTicker?.cancel()
+            cooldownTicker = null
+            return
+        }
+        if (cooldownTicker?.isActive == true) return
+        cooldownTicker = scope.launch {
+            while (isActive && seconds(mutable.value.email) > 0) {
+                delay(1000)
+                tick()
+            }
+            cooldownTicker = null
+        }
+    }
+    internal fun tick(){
+        val next=seconds(mutable.value.email)
+        if(mutable.value.remainingSeconds!=next)mutable.value=mutable.value.copy(remainingSeconds=next)
+    }
     fun email(value:String) {
         if(value==mutable.value.email)return
         revision++;operation?.cancel()
         mutable.value=mutable.value.copy(email=value.take(254),code="",busy=null,emailError=null,codeError=null,formError=null,feedback=null,remainingSeconds=seconds(value),verified=false,registrationRequired=false)
+        ensureCooldownTicker()
     }
     fun code(value:String){mutable.value=mutable.value.copy(code=value.filter{it in '0'..'9'}.take(10),codeError=null,formError=null,registrationRequired=false)}
-    fun reset(){revision++;operation?.cancel();mutable.value=EmailOtpState()}
+    fun reset(){revision++;operation?.cancel();cooldownTicker?.cancel();cooldownTicker=null;mutable.value=EmailOtpState()}
     fun registration(value:Boolean){if(mutable.value.busy!=null)return;mutable.value=mutable.value.copy(register=value,code="",codeError=null,formError=null,feedback=null,registrationRequired=false)}
     fun help(value:Boolean){if(mutable.value.busy==null)mutable.value=mutable.value.copy(help=value,formError=null,feedback=null,registrationRequired=false)}
     fun send() {
@@ -59,6 +79,7 @@ internal class EmailOtpController(
                 if(request!=revision)return@launch
                 cooldowns[email]=now()+60_000
                 mutable.value=mutable.value.copy(email=email,code="",busy=null,help=false,remainingSeconds=60,feedback="验证码已发送，请查收邮件",focusCode=mutable.value.focusCode+1)
+                ensureCooldownTicker()
             }catch(e:CancellationException){throw e}
             catch(e:Exception){if(request==revision){
                 val failure=e as? EmailOtpFailure
@@ -66,6 +87,7 @@ internal class EmailOtpController(
                 val registrationRequired=failure?.kind==OtpFailureKind.REGISTRATION_REQUIRED
                 mutable.value=mutable.value.copy(busy=null,help=mutable.value.help&&!registrationRequired,
                     formError=failure?.message?:"暂时无法发送，请检查网络后重试",remainingSeconds=seconds(email),registrationRequired=registrationRequired)
+                ensureCooldownTicker()
             }}
         }
     }
@@ -80,7 +102,7 @@ internal class EmailOtpController(
         operation=scope.launch {
             try {
                 gateway.verify(normalized(previous.email),previous.code)
-                if(request==revision)mutable.value=mutable.value.copy(code="",verified=true)
+                if(request==revision)mutable.value=mutable.value.copy(busy=null,code="",verified=true)
             }catch(e:CancellationException){throw e}
             catch(e:Exception){if(request==revision){
                 val codeFailure=e is EmailOtpFailure&&e.kind==OtpFailureKind.CODE

@@ -84,10 +84,16 @@ internal class PerformanceLibraryViewModel(application: Application) : AndroidVi
                         if (entry.downloadReady) return@map item
                         val completed = infos.filter { matches(it, entry.song) && it.state == WorkInfo.State.SUCCEEDED }
                         val directory = completed.firstNotNullOfOrNull { work ->
-                            if (!checkedDownloads.containsKey(work.id)) {
-                                checkedDownloads[work.id] = store.verifiedDownloadDirectory(entry.song)
+                            val cached = synchronized(checkedDownloads) {
+                                if (checkedDownloads.containsKey(work.id)) true to checkedDownloads[work.id] else false to null
                             }
-                            checkedDownloads[work.id]
+                            if (cached.first) {
+                                cached.second
+                            } else {
+                                val verified = store.verifiedDownloadDirectory(entry.song)
+                                synchronized(checkedDownloads) { checkedDownloads[work.id] = verified }
+                                verified
+                            }
                         }
                         if (directory != null) {
                             val readyEntry = entry.copy(audioDirectory = directory, downloadReady = true)
@@ -244,7 +250,7 @@ internal class PerformanceLibraryViewModel(application: Application) : AndroidVi
                         store.pruneUnusedManifest(tracks)
                         buildItems(tracks)
                     }
-                    checkedDownloads.clear()
+                    synchronized(checkedDownloads) { checkedDownloads.clear() }
                     publishItems(updatedItems, loaded = true, syncing = false, catalogError = null)
                 }
             }
@@ -435,7 +441,7 @@ internal class PerformanceLibraryViewModel(application: Application) : AndroidVi
                     getApplication<Application>().contentResolver.openInputStream(uri)?.use { input ->
                         store.import(song, input) { progress ->
                             job.ensureActive()
-                            mutable.value = mutable.value.copy(progress = progress)
+                            mutable.update { it.copy(progress = progress) }
                         }
                     } ?: error("无法打开音源包，请重新选择")
                 }

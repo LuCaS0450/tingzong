@@ -8,6 +8,7 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -98,7 +99,7 @@ internal fun AppPredictiveBackHandler(
         }
     }
 
-    callback.isEnabled = enabled
+    SideEffect { callback.isEnabled = enabled }
     DisposableEffect(dispatcherOwner, lifecycleOwner, callback) {
         val dispatcher = dispatcherOwner.onBackPressedDispatcher
         dispatcher.addCallback(lifecycleOwner, callback)

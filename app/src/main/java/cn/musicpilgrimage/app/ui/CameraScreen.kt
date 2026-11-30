@@ -56,8 +56,9 @@ import java.util.UUID
     provider=future.get();val rotation=preview.display?.rotation?:android.view.Surface.ROTATION_0
     capture.targetRotation=rotation
     val viewfinder=Preview.Builder().setTargetRotation(rotation).build().also{it.setSurfaceProvider(preview.surfaceProvider)}
-    val image=(reference.state as AsyncImagePainter.State.Success).result.drawable
-    val viewport=ViewPort.Builder(Rational(image.intrinsicWidth,image.intrinsicHeight),rotation).setScaleType(ViewPort.FILL_CENTER).build()
+    val image=(reference.state as? AsyncImagePainter.State.Success)?.result?.drawable ?: return@addListener
+    val rational=if(image.intrinsicWidth>0&&image.intrinsicHeight>0) Rational(image.intrinsicWidth,image.intrinsicHeight) else Rational(16,9)
+    val viewport=ViewPort.Builder(rational,rotation).setScaleType(ViewPort.FILL_CENTER).build()
     val group=UseCaseGroup.Builder().addUseCase(viewfinder).addUseCase(capture).setViewPort(viewport).build()
     provider!!.bindToLifecycle(lifecycle,CameraSelector.DEFAULT_BACK_CAMERA,group);ready=true
    }catch(failure:Exception){android.util.Log.w("PilgrimageCamera","Camera binding failed",failure);error="相机启动失败，请退出相机后重试"}},ContextCompat.getMainExecutor(context))
@@ -73,8 +74,8 @@ import java.util.UUID
   else if(!allowed)Box(Modifier.padding(20.dp)){StatusCard("使用相机","需要相机权限才能拍摄。",Icons.Rounded.CameraAlt,"允许使用相机"){permission.launch(Manifest.permission.CAMERA)}}
   else {
    BoxWithConstraints(Modifier.fillMaxWidth().weight(1f).background(Color.Black),contentAlignment=Alignment.Center){
-    val drawable=(reference.state as AsyncImagePainter.State.Success).result.drawable
-    val ratio=drawable.intrinsicWidth.toFloat()/drawable.intrinsicHeight
+    val drawable=(reference.state as? AsyncImagePainter.State.Success)?.result?.drawable
+    val ratio=if(drawable!=null&&drawable.intrinsicWidth>0&&drawable.intrinsicHeight>0) drawable.intrinsicWidth.toFloat()/drawable.intrinsicHeight else 16f/9f
     val frame=if(maxWidth/maxHeight>ratio)Modifier.fillMaxHeight().aspectRatio(ratio) else Modifier.fillMaxWidth().aspectRatio(ratio)
     Box(frame.clipToBounds()){AndroidView({preview},Modifier.fillMaxSize());Image(reference,"原作叠图参考",Modifier.fillMaxSize(),alpha=opacity,contentScale=ContentScale.Fit)}
    }

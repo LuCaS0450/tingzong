@@ -19,29 +19,39 @@ internal class MusicTripViewModel(app:Application):AndroidViewModel(app) {
     private val lock=Mutex()
     private val mutable=MutableStateFlow(MusicTripState())
     val state=mutable.asStateFlow()
+    private var pendingMutations=0
     private fun owner()=services.userId.value?.let{"user:$it"} ?: LibraryDatabase.guestOwner(getApplication())
     init {viewModelScope.launch{combine(services.userId,services.library.changes){_,_->owner()}.collectLatest {key->lock.withLock {
         if(mutable.value.owner!=key)mutable.value=MusicTripState(key,busy=true)
         val rows=withContext(Dispatchers.IO){store.read(key)}
-        if(owner()==key)mutable.value=MusicTripState(key,rows,error=mutable.value.error)
+        if(owner()==key)mutable.value=MusicTripState(key,rows,busy=pendingMutations>0,error=mutable.value.error)
     }}}}
     private fun change(expected:String,block:(List<MusicTrip>)->List<MusicTrip>,done:()->Unit={},settled:()->Unit={},
         failureMessage:String="这次修改没有保存，请再试一次") {
-        if(expected!=owner()||mutable.value.owner!=expected||mutable.value.busy){settled();return}
+        if(expected!=owner()||mutable.value.owner!=expected||mutable.value.busy||pendingMutations>0){settled();return}
+        pendingMutations++
         mutable.value=mutable.value.copy(busy=true,error=null)
-        viewModelScope.launch {lock.withLock {
+        viewModelScope.launch {
             try {
-                if(owner()!=expected)return@withLock
-                val next=withContext(Dispatchers.IO){store.update(expected,block)}
-                if(owner()==expected){mutable.value=MusicTripState(expected,next.sortedBy{it.start});done()}
+                lock.withLock {
+                    if(owner()!=expected)return@withLock
+                    val next=withContext(Dispatchers.IO){store.update(expected,block)}
+                    if(owner()==expected){mutable.value=MusicTripState(expected,next.sortedBy{it.start});done()}
+                }
             } catch(cancel:CancellationException){throw cancel}
             catch (e: Exception) {
                 if (e !is UserActionException) android.util.Log.w("MusicTrips", "Unable to update the itinerary", e)
                 if (owner() == expected) mutable.value = mutable.value.copy(busy = false,
                     error = (e as? UserActionException)?.message ?: failureMessage)
             }
-            finally { settled() }
-        }}
+            finally {
+                pendingMutations--
+                if (owner() == expected && pendingMutations == 0 && mutable.value.busy) {
+                    mutable.value = mutable.value.copy(busy = false)
+                }
+                settled()
+            }
+        }
     }
     fun create(owner:String,name:String,start:LocalDate,end:LocalDate,cities:List<MusicTripCity>,done:(String)->Unit) {
         val id=UUID.randomUUID().toString()
