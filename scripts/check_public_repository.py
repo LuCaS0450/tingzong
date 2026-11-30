@@ -30,9 +30,6 @@ MEDIA = {'.png', '.jpg', '.jpeg', '.webp', '.gif', '.svg', '.mp3', '.m4a',
          '.wav', '.flac', '.ogg', '.mp4', '.webm', '.pcmz', '.otf', '.ttf',
          '.woff', '.woff2', '.pdf'}
 FONTS = {
-    'app/src/main/res/font/instrument_sans.otf',
-    'app/src/main/res/font/print_serif.otf',
-    'app/src/main/res/font/fusion_pixel.otf',
     'app/src/main/res/font/inter_variable.ttf',
 }
 LAUNCHER_ARTWORK = {

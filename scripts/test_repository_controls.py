@@ -61,7 +61,8 @@ class RepositoryControlsTest(unittest.TestCase):
         self.assertIsNotNone(path_problem('app/src/main/assets/performance/secret/song.json'))
         self.assertIsNotNone(path_problem('app/src/main/assets/performance/piano/cover.jpg'))
         self.assertIsNotNone(path_problem('app/src/main/assets/performance/piano/21.pcmz'))
-        self.assertIsNone(path_problem('app/src/main/res/font/instrument_sans.otf'))
+        self.assertIsNotNone(path_problem('app/src/main/res/font/instrument_sans.otf'))
+        self.assertIsNone(path_problem('app/src/main/res/font/inter_variable.ttf'))
 
     def test_private_snapshot_preserves_files_excludes_secrets_and_refuses_remote(self):
         with tempfile.TemporaryDirectory() as directory:

@@ -1,1 +1,1 @@
-Shared Source Han Sans CN / Source Han Serif CN fonts are bundled once under res/font. Their original font data is unchanged. See LICENSE-sans.txt and LICENSE-serif.txt for SIL OFL 1.1 attribution and terms. The manifest records original font identity and source tracing.
+Inter 4.1 variable font (`inter_variable.ttf`) is bundled under `res/font` with its original font data unchanged; CJK glyphs fall back to the Android system sans-serif family. See `LICENSE-inter.txt` for SIL OFL 1.1 attribution and terms. The manifest records font identity and source tracing.

@@ -4,11 +4,8 @@
 
 | 公开资源 | 项目路径 | 来源、许可与处理 |
 | --- | --- | --- |
-| Source Han Sans CN | `app/src/main/res/font/instrument_sans.otf` | [Adobe Source Han Sans](https://github.com/adobe-fonts/source-han-sans/blob/master/LICENSE.txt)，SIL OFL 1.1；保留原始字体数据及 `design/fonts/LICENSE-sans.txt`。文件名不代表真实字体家族名。 |
-| Source Han Serif CN | `app/src/main/res/font/print_serif.otf` | [Adobe Source Han Serif](https://github.com/adobe-fonts/source-han-serif/blob/release/LICENSE.txt)，SIL OFL 1.1；保留 `design/fonts/LICENSE-serif.txt`。 |
-| Fusion Pixel | `app/src/main/res/font/fusion_pixel.otf` | [TakWolf Fusion Pixel](https://github.com/TakWolf/fusion-pixel-font)，SIL OFL 1.1；原始署名和上游许可位于 `design/fonts/`。 |
 | 地点档案照片清单 | `app/src/main/assets/design/swiss-details/place-photos.json` | 逐张列出原始照片、作者、许可和可直接访问的图片。应用优先加载本机素材仓库的 WebP 副本，再尝试来源缩略图。照片经等比缩放和转码，沿用原始许可，署名显示在档案的「资料来源」。 |
-| Inter 4.1 | `app/src/main/res/font/inter_variable.ttf` | [Inter 4.1 官方发行包](https://github.com/rsms/inter/releases/tag/v4.1)，SIL OFL 1.1。原生字体使用同版拉丁字形，保留原始字体数据与 `design/fonts/LICENSE-inter.txt`。原退役 WebView 详情页的 `.woff2` 副本已于 2026-11-30 性能优化清理（可从 Git 历史恢复）。 |
+| Inter 4.1 | `app/src/main/res/font/inter_variable.ttf` | [Inter 4.1 官方发行包](https://github.com/rsms/inter/releases/tag/v4.1)，SIL OFL 1.1。原生字体使用同版拉丁字形并由系统回退 CJK，保留原始字体数据与 `design/fonts/LICENSE-inter.txt`。原退役 WebView 详情页的 `.woff2` 副本以及未被引用的 Source Han / Fusion Pixel `.otf` 字体（共 24 MB）已于 2026-11-30 移出公开仓库（可从 Git 历史恢复）。 |
 | Mapbox Maps SDK for Android | Maven 依赖 `com.mapbox.maps:android-ndk27:11.35.2` | [Mapbox SDK 与署名约定](https://docs.mapbox.com/android/maps/guides/)。世界页使用原生球面、街道和图钉图层，保留地图内标识与署名入口。卫星底图沿用项目内置素材与现有影像来源。访问令牌保存在忽略的本机配置。 |
 | Natural Earth 国家或地区轮廓 | `app/src/main/assets/design/swiss-world/countries.json` | 使用 Natural Earth 1:110m 轮廓，中国香港使用 [1:10m Map Units v5.1.2](https://github.com/nvkelso/natural-earth-vector/blob/v5.1.2/geojson/ne_10m_admin_0_map_units.geojson)。按 [Natural Earth 条款](https://www.naturalearthdata.com/about/terms-of-use/) 属于公有领域。用于世界页层级路径和地点档案的地图示意。 |
 | 听踪启动图标 | `app/src/main/design/launcher/tingzong-pin-note.svg`、`app/src/main/res/drawable-xxxhdpi/launcher_{background,foreground}.png` | 项目自有图标，按用户确认的音符与定位点方案矢量重绘。Android 的前景与背景均由该 SVG 渲染。使用 `resvg-py==0.5.0` 运行 `python app/src/main/design/launcher/render.py` 可重新生成两层。 |
