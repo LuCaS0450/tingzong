@@ -94,14 +94,16 @@ import kotlinx.coroutines.delay
 @Composable internal fun RoomMusicFavorites(catalog:MusicCatalogue,favorites:MusicFavorites,kind:String,onWork:(MusicWork)->Unit,onRelease:(MusicRelease)->Unit,onRemove:(String,Boolean)->Unit,onDiscover:()->Unit) {
     val release=kind=="releases"
     val ids=if(release)favorites.releases else favorites.songs
+    val worksById=remember(catalog.works){catalog.works.associateBy{it.id}}
+    val releasesById=remember(catalog.releases){catalog.releases.associateBy{it.id}}
     val motion=LocalPhysicalMotion.current
     Column(Modifier.fillMaxSize().testTag("room-music-favorites")) {
         RoomDrawerFrame(Modifier.weight(1f)) {
             LazyColumn(Modifier.fillMaxSize().testTag("archive-music-list"),contentPadding=PaddingValues(top=12.dp,bottom=88.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
                 if(ids.isEmpty())item(key="empty"){Column(Modifier.padding(vertical=24.dp),verticalArrangement=Arrangement.spacedBy(14.dp)){Text(if(release)"还没有收藏专辑"else "还没有收藏歌曲",fontSize=15.sp,color=RoomColors.Ink);SwissOutlinedButton(onDiscover,shape=SwissTokens.SharpShape){Text("浏览唱片架")}}}
                 items(ids,key={"$kind:$it"}) { id->
-                    val work=if(release)null else catalog.works.find{it.id==id}
-                    val album=if(release)catalog.releases.find{it.id==id} else null
+                    val work=if(release)null else worksById[id]
+                    val album=if(release)releasesById[id] else null
                     RoomPaper(Modifier.fillMaxWidth().animateItem(fadeInSpec=tween(if(motion)140 else 0),placementSpec=tween(if(motion)180 else 0),fadeOutSpec=tween(if(motion)110 else 0)).testTag("archive-card-$id")) {
                         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
                             Row(Modifier.weight(1f).clickable(role=Role.Button){if(release&&album!=null)onRelease(album)else if(work!=null)onWork(work)}.padding(start=14.dp,top=14.dp,bottom=14.dp),horizontalArrangement=Arrangement.spacedBy(14.dp),verticalAlignment=Alignment.CenterVertically) {
@@ -126,6 +128,7 @@ import kotlinx.coroutines.delay
     onLogin:()->Unit,onReload:()->Unit
 ) {
     val context=LocalContext.current
+    val placesById=remember(places){places.associateBy{it.id}}
     RoomDrawerFrame(Modifier.fillMaxSize().testTag("room-place-favorites")) {
         LazyColumn(Modifier.fillMaxSize(),contentPadding=PaddingValues(top=12.dp,bottom=88.dp),
             verticalArrangement=Arrangement.spacedBy(12.dp)) {
@@ -136,7 +139,7 @@ import kotlinx.coroutines.delay
                     Text("还没有收藏地点，在作品或地图中发现喜欢的地方。",fontSize=14.sp,lineHeight=23.sp,color=RoomColors.Muted)
                 }
                 items(archive.places,key={it}) {id->
-                    val place=places.find{it.id==id}
+                    val place=placesById[id]
                     RoomPaper(Modifier.fillMaxWidth().animateItem().testTag("archive-place-$id")) {
                         Row(verticalAlignment=Alignment.CenterVertically) {
                             Row(Modifier.weight(1f).clickable(role=Role.Button){onPlace(id)}
@@ -178,7 +181,8 @@ import kotlinx.coroutines.delay
         else tabState.SaveableStateProvider(tab) {
             if(tab!="visits")records(if(tab=="messages")"message" else "recreation")
             else RoomDrawerFrame(Modifier.weight(1f)) {
-                val grouped=archive.visits.groupBy{it.location}.entries.sortedByDescending{(_,rows)->rows.maxOf{visitDate(it)}}
+                val placesById=remember(places){places.associateBy{it.id}}
+                val grouped=remember(archive.visits){archive.visits.groupBy{it.location}.entries.sortedByDescending{(_,rows)->rows.maxOf{visitDate(it)}}}
                 LazyColumn(Modifier.fillMaxSize(),state=visitScroll,contentPadding=PaddingValues(top=12.dp,bottom=88.dp),
                     verticalArrangement=Arrangement.spacedBy(12.dp)) {
                     archiveStatus(archive,onReload)
@@ -186,7 +190,7 @@ import kotlinx.coroutines.delay
                         Text("还没有到访记录，到访地点后可以留下记录。",fontSize=14.sp,lineHeight=23.sp,color=RoomColors.Muted)
                     }
                     items(grouped,key={it.key}) {(id,records)->
-                        FootprintCard(places.find{it.id==id},records,{onPlace(id)},onEdit,onDelete,services)
+                        FootprintCard(placesById[id],records,{onPlace(id)},onEdit,onDelete,services)
                     }
                 }
             }
@@ -229,17 +233,19 @@ private fun visitDate(item:ContentItem)=item.raw.optString("verified_at").takeIf
 @Composable private fun FootprintCard(place:Place?,records:List<ContentItem>,onPlace:()->Unit,onEdit:(ContentItem)->Unit,onDelete:(ContentItem,(String?)->Unit)->Unit,services:AppServices) {
     var expanded by rememberSaveable{mutableStateOf(false)}
     val motion=LocalPhysicalMotion.current
+    val sortedRecords=remember(records){records.sortedByDescending{visitDate(it)}}
+    val latestDate=remember(sortedRecords){sortedRecords.firstOrNull()?.let(::visitDate).orEmpty()}
     RoomPaper(Modifier.fillMaxWidth().testTag("archive-footprint-${records.first().location}")) {
         Column {
             Row(verticalAlignment=Alignment.CenterVertically) {
                 Row(Modifier.weight(1f).clickable(role=Role.Button,onClick=onPlace).padding(start=14.dp,top=14.dp,bottom=14.dp),horizontalArrangement=Arrangement.spacedBy(14.dp),verticalAlignment=Alignment.CenterVertically){
                     ArchivePlaceImage(place,Modifier.width(88.dp).height(64.dp))
-                    Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(5.dp)){Text(place?.name?:records.first().placeName,maxLines=1,overflow=TextOverflow.Ellipsis,fontSize=16.sp,fontWeight=FontWeight.Medium,color=RoomColors.Ink);Text("最近到访 ${records.maxOf{visitDate(it)}}",fontSize=12.sp,color=RoomColors.Muted)}
+                    Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(5.dp)){Text(place?.name?:records.first().placeName,maxLines=1,overflow=TextOverflow.Ellipsis,fontSize=16.sp,fontWeight=FontWeight.Medium,color=RoomColors.Ink);Text("最近到访 $latestDate",fontSize=12.sp,color=RoomColors.Muted)}
                 }
                 IconButton({expanded=!expanded},Modifier.testTag("archive-expand-${records.first().location}")){Icon(if(expanded)Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,if(expanded)"收起历次到访" else "展开历次到访",tint=RoomColors.Navy)}
             }
             AnimatedVisibility(expanded,enter=expandVertically(tween(if(motion)160 else 0))+fadeIn(),exit=shrinkVertically(tween(if(motion)140 else 0))+fadeOut()) {
-                Column(Modifier.padding(start=14.dp,end=12.dp,bottom=12.dp)) {records.sortedByDescending{visitDate(it)}.forEach { record->key(record.id){VisitTimelineRow(record,onEdit,onDelete,services)}}}
+                Column(Modifier.padding(start=14.dp,end=12.dp,bottom=12.dp)) {sortedRecords.forEach { record->key(record.id){VisitTimelineRow(record,onEdit,onDelete,services)}}}
             }
         }
     }
@@ -252,12 +258,12 @@ private fun visitDate(item:ContentItem)=item.raw.optString("verified_at").takeIf
     var deleteError by remember{mutableStateOf<String?>(null)}
     var opened by remember{mutableStateOf(false)};var dragging by remember{mutableStateOf(false)};var raw by remember{mutableFloatStateOf(0f)}
     val width=with(LocalDensity.current){102.dp.toPx()}
-    val offset by animateFloatAsState(if(dragging)raw else if(opened)-width else 0f,tween(if(dragging)0 else 140),label="visit actions")
+    val offsetState = animateFloatAsState(if(dragging)raw else if(opened)-width else 0f,tween(if(dragging)0 else 140),label="visit actions")
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
         Box(Modifier.width(14.dp).fillMaxHeight()){Box(Modifier.align(Alignment.TopCenter).width(1.dp).fillMaxHeight().background(RoomColors.Line));Box(Modifier.align(Alignment.TopCenter).padding(top=9.dp).size(5.dp).background(RoomColors.Muted,RoundedCornerShape(50)))}
         Box(Modifier.weight(1f).testTag("archive-visit-${record.id}")) {
             Row(Modifier.align(Alignment.TopEnd),verticalAlignment=Alignment.CenterVertically){IconButton({onEdit(record)}){Icon(Icons.Outlined.Edit,"编辑到访记录",tint=RoomColors.Navy)};IconButton({remove=true}){Icon(Icons.Outlined.DeleteOutline,"删除感想与照片",tint=RoomColors.Navy)}}
-            Column(Modifier.fillMaxWidth().swipeCardOffset { offset }.background(RoomColors.Paper)
+            Column(Modifier.fillMaxWidth().swipeCardOffset { offsetState.value }.background(RoomColors.Paper)
                 .testTag("visit-surface-${record.id}")
                 .pointerInput(record.id){detectHorizontalDragGestures(onDragStart={dragging=true;raw=if(opened)-width else 0f},onHorizontalDrag={change,amount->change.consume();raw=(raw+amount).coerceIn(-width,0f)},onDragEnd={opened=raw < -width/2;dragging=false},onDragCancel={dragging=false})}
                 .combinedClickable(onClick={if(opened)opened=false else menu=true},onLongClick={menu=true}).padding(start=7.dp,bottom=13.dp),verticalArrangement=Arrangement.spacedBy(7.dp)) {

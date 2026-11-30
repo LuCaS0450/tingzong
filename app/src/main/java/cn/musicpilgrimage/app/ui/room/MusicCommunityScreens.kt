@@ -60,7 +60,7 @@ import org.json.JSONObject
     archive:@Composable ()->Unit,card:@Composable (ContentItem)->Unit
 ) {
     val motion=LocalPhysicalMotion.current
-    val filtered=rows.filter{RecordDraftRules.publiclyVisible(it)&&(if(tab==0)it.kind=="message"else it.kind in listOf("visit","recreation"))}.sortedByDescending{it.raw.optString("created_at")}
+    val filtered=remember(rows,tab){rows.filter{RecordDraftRules.publiclyVisible(it)&&(if(tab==0)it.kind=="message"else it.kind in listOf("visit","recreation"))}.sortedByDescending{it.raw.optString("created_at")}}
     val inset=Modifier.padding(horizontal=SwissTokens.ContentInset)
     LazyColumn(Modifier.fillMaxSize().testTag("room-community"),state=list,contentPadding=PaddingValues(bottom=36.dp),verticalArrangement=Arrangement.spacedBy(16.dp)) {
         item("archive"){archive()}
@@ -211,8 +211,8 @@ private fun PlaceCommunityTabs(selected: Int, onSelect: (Int) -> Unit) {
 ) {
     var tab by rememberSaveable {mutableIntStateOf(1)}
     val list=rememberLazyListState()
-    val rows=profile?.optJSONArray(if(tab==1)"recreations"else "visits")?.objects()?.map(::ContentItem)
-        ?.filter{RecordDraftRules.publiclyVisible(it)}?.sortedByDescending{it.raw.optString("created_at")}.orEmpty()
+    val rows=remember(profile,tab){profile?.optJSONArray(if(tab==1)"recreations"else "visits")?.objects()?.map(::ContentItem)
+        ?.filter{RecordDraftRules.publiclyVisible(it)}?.sortedByDescending{it.raw.optString("created_at")}.orEmpty()}
     val name=ownerName?:profile?.optString("nickname","听众")
     Column(Modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxWidth().weight(1f).testTag("room-profile"),state=list,

@@ -14,7 +14,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -32,6 +31,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -1061,24 +1061,31 @@ internal fun AppSavedConfirmNotice(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Canvas(Modifier.size(16.dp)) {
-                    val w = size.width
-                    val h = size.height
-                    val full = Path().apply {
-                        moveTo(w * 0.14f, h * 0.54f)
-                        lineTo(w * 0.41f, h * 0.80f)
-                        lineTo(w * 0.88f, h * 0.22f)
-                    }
-                    val segment = Path()
-                    val pm = PathMeasure()
-                    pm.setPath(full, false)
-                    pm.getSegment(0f, pm.length * drawProgress.value.coerceIn(0f, 1f), segment, true)
-                    drawPath(
-                        path = segment,
-                        color = RoomColors.Paper,
-                        style = Stroke(width = 1.9.dp.toPx(), cap = StrokeCap.Square, join = StrokeJoin.Miter),
-                    )
-                }
+                Box(
+                    Modifier
+                        .size(16.dp)
+                        .drawWithCache {
+                            val w = size.width
+                            val h = size.height
+                            val full = Path().apply {
+                                moveTo(w * 0.14f, h * 0.54f)
+                                lineTo(w * 0.41f, h * 0.80f)
+                                lineTo(w * 0.88f, h * 0.22f)
+                            }
+                            val pm = PathMeasure().apply { setPath(full, false) }
+                            val segment = Path()
+                            val stroke = Stroke(width = 1.9.dp.toPx(), cap = StrokeCap.Square, join = StrokeJoin.Miter)
+                            onDrawBehind {
+                                segment.rewind()
+                                pm.getSegment(0f, pm.length * drawProgress.value.coerceIn(0f, 1f), segment, true)
+                                drawPath(
+                                    path = segment,
+                                    color = RoomColors.Paper,
+                                    style = stroke,
+                                )
+                            }
+                        },
+                )
                 Text(message ?: rememberedMessage, color = RoomColors.Paper)
             }
         }

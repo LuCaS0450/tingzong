@@ -121,6 +121,9 @@ internal fun MusicLanes(
     val noteRedColor = CrimsonSignal
     val targets = controller.targets
     val maxHoldUs = controller.maxHoldDurationUs
+    val ribbonClipPath = remember { Path() }
+    val flickMainPath = remember { Path() }
+    val flickEchoPath = remember { Path() }
 
     Box(modifier.fillMaxSize().clipToBounds()) {
         // 1. Minimalist judgment hairline & falling notes passing cleanly through the strike line.
@@ -203,6 +206,7 @@ internal fun MusicLanes(
                                 alphaScale = holdAlpha,
                                 seed = t.id + t.lane * 17,
                                 heldFraction = controller.heldFractionAt(t, timeUs),
+                                clipBuffer = ribbonClipPath,
                             )
                         }
                     } else if (t.flick) {
@@ -210,7 +214,14 @@ internal fun MusicLanes(
                             (1f - ((y - line) / (strikeOffsetPx * 0.92f))).coerceIn(0f, 1f)
                         } else 1f
                         if (passAlpha <= 0.02f) continue
-                        drawFlickNote(x, y, w, alphaScale = if (j == Judgment.MISSED) 0.26f * passAlpha else passAlpha)
+                        drawFlickNote(
+                            x,
+                            y,
+                            w,
+                            alphaScale = if (j == Judgment.MISSED) 0.26f * passAlpha else passAlpha,
+                            mainPath = flickMainPath,
+                            echoPath = flickEchoPath,
+                        )
                     } else {
                         val passAlpha = if (y > line) {
                             (1f - ((y - line) / (strikeOffsetPx * 0.92f))).coerceIn(0f, 1f)
@@ -370,7 +381,14 @@ private fun DrawScope.drawIvoryTapNote(x: Float, y: Float, w: Float, alphaScale:
     )
 }
 
-private fun DrawScope.drawFlickNote(x: Float, y: Float, w: Float, alphaScale: Float) {
+private fun DrawScope.drawFlickNote(
+    x: Float,
+    y: Float,
+    w: Float,
+    alphaScale: Float,
+    mainPath: Path,
+    echoPath: Path,
+) {
     val nw = w * NoteWidthRatio
     val nh = 30.dp.toPx()
     val left = x - nw * 0.5f
@@ -421,7 +439,8 @@ private fun DrawScope.drawFlickNote(x: Float, y: Float, w: Float, alphaScale: Fl
     // Refined, silky-rounded ivory upward chevron with subtle shadow & faint echo arc above.
     val chevW = nw * 0.17f
     val chevH = 5.2.dp.toPx()
-    val mainChev = Path().apply {
+    val mainChev = mainPath.apply {
+        rewind()
         moveTo(x - chevW, cy + chevH * 0.45f)
         lineTo(x, cy - chevH * 0.55f)
         lineTo(x + chevW, cy + chevH * 0.45f)
@@ -439,7 +458,8 @@ private fun DrawScope.drawFlickNote(x: Float, y: Float, w: Float, alphaScale: Fl
     val echoW = nw * 0.105f
     val echoH = 3.dp.toPx()
     val echoY = cy - 4.2.dp.toPx()
-    val echoChev = Path().apply {
+    val echoChev = echoPath.apply {
+        rewind()
         moveTo(x - echoW, echoY + echoH * 0.45f)
         lineTo(x, echoY - echoH * 0.55f)
         lineTo(x + echoW, echoY + echoH * 0.45f)

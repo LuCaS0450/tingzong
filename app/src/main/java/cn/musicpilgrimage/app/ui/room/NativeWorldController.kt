@@ -422,16 +422,16 @@ internal class NativeWorldController(
     private val map: MapboxMap
     private val mapTexture: WorldMapTexture?
 
-    var ready by mutableStateOf(false)
+    @Volatile var ready: Boolean = false
         private set
-    var hasVisual by mutableStateOf(false)
+    @Volatile var hasVisual: Boolean = false
         private set
-    var isMoving by mutableStateOf(false)
+    var isMoving: Boolean = false
         private set
     var hudState by mutableStateOf(WorldHudState())
         private set
-    var activeGlobeBounds by mutableStateOf<GlobeBounds?>(null)
-        private set
+    private var lastGlobeCenterX: Float = Float.NaN
+    private var lastGlobeCenterY: Float = Float.NaN
     var onTapEvent: ((WorldTapEvent) -> Unit)? = null
 
     private val settleCamera = Runnable { onCameraSettled() }
@@ -842,9 +842,10 @@ internal class NativeWorldController(
             else if (zoom > previous) selectionRingZoom = zoom
         }
         val beyondGlobe = zoom >= 4.0
+        val globeX = stageWidth / 2f
         val globeY = (stageHeight - camera.padding.bottom.toFloat()) / 2f
         if (!beyondGlobe && zoom == hudState.zoom && overviewZoom == hudState.globeZoom &&
-            activeGlobeBounds?.x == stageWidth / 2f && activeGlobeBounds?.y == globeY
+            lastGlobeCenterX == globeX && lastGlobeCenterY == globeY
         ) return
         val scale = if (beyondGlobe && !summaryOpen) {
             WorldMapMath.scaleBarMetric(zoom, camera.center.latitude(), density)
@@ -866,10 +867,13 @@ internal class NativeWorldController(
             beyondGlobe = beyondGlobe, satelliteScale = zoom < StreetZoom,
             scaleLabel = scale?.first.orEmpty(), scaleWidthPx = scale?.second ?: 0f,
         )
-        activeGlobeBounds = if (zoom < 4.0) WorldMapMath.globeBounds(
-            zoom + MapboxGlobeZoomOffset, 0.0,
-            stageWidth / 2f, globeY, stageHeight.toFloat(), density,
-        ) else null
+        if (zoom < 4.0) {
+            lastGlobeCenterX = globeX
+            lastGlobeCenterY = globeY
+        } else {
+            lastGlobeCenterX = Float.NaN
+            lastGlobeCenterY = Float.NaN
+        }
         updateSatelliteVisibility(onStreet)
         if (previousStreet != onStreet) {
             refreshLoading()

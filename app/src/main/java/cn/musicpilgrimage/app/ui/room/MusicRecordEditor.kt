@@ -72,8 +72,8 @@ internal fun roomRecordTitle(kind:String)=when(kind){"message"->"地点留言";"
         }.onFailure{cameraPath?.let{File(it).delete()};cameraPath=null;vm.error.value="暂时无法打开相机，可使用相册选择。"}
     }
     val cameraPermission=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()){granted->if(granted)beginCapture()else vm.error.value="未开启相机权限，已有草稿会保留。"}
-    val scene=catalog.places.flatMap{it.scenes}.firstOrNull{it.id==target||it.id==editing?.sceneId}
-    val place=catalog.places.firstOrNull{it.id==target||it.id==editing?.location||it.scenes.any{s->s.id==scene?.id}}
+    val scene=remember(catalog,target,editing?.sceneId){catalog.places.firstNotNullOfOrNull{p->p.scenes.firstOrNull{it.id==target||it.id==editing?.sceneId}}}
+    val place=remember(catalog,target,editing?.location,scene?.id){catalog.places.firstOrNull{it.id==target||it.id==editing?.location||it.scenes.any{s->s.id==scene?.id}}}
     val local=fields.stringOrNull("local_photo")
     val stored=roomPrivatePhotoModel(editing?.mediaId?.takeUnless{fields.optBoolean("clear_media")},vm.services)
     val photo=local?.let{File(it).toURI().toString()} ?: stored

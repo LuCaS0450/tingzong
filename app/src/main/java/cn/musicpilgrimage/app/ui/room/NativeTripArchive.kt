@@ -22,7 +22,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -270,22 +270,28 @@ internal fun NativeTripArchive(
                                             Modifier.matchParentSize()
                                                 .clip(TripStopCardShape)
                                                 .background(RoomColors.Red.copy(alpha = 0.045f))
-                                                .drawBehind {
+                                                .drawWithCache {
                                                     val strokePx = 1.2.dp.toPx()
                                                     val radiusPx = 14.dp.toPx()
-                                                    drawRoundRect(
-                                                        color = strokeColor,
-                                                        topLeft = Offset(strokePx / 2f, strokePx / 2f),
-                                                        size = Size(size.width - strokePx, size.height - strokePx),
-                                                        cornerRadius = CornerRadius(radiusPx, radiusPx),
-                                                        style = Stroke(
-                                                            width = strokePx,
-                                                            pathEffect = PathEffect.dashPathEffect(
-                                                                floatArrayOf(6.dp.toPx(), 5.dp.toPx()),
-                                                                0f,
-                                                            ),
+                                                    val topLeft = Offset(strokePx / 2f, strokePx / 2f)
+                                                    val rectSize = Size(size.width - strokePx, size.height - strokePx)
+                                                    val corner = CornerRadius(radiusPx, radiusPx)
+                                                    val stroke = Stroke(
+                                                        width = strokePx,
+                                                        pathEffect = PathEffect.dashPathEffect(
+                                                            floatArrayOf(6.dp.toPx(), 5.dp.toPx()),
+                                                            0f,
                                                         ),
                                                     )
+                                                    onDrawBehind {
+                                                        drawRoundRect(
+                                                            color = strokeColor,
+                                                            topLeft = topLeft,
+                                                            size = rectSize,
+                                                            cornerRadius = corner,
+                                                            style = stroke,
+                                                        )
+                                                    }
                                                 }
                                                 .testTag("trip-drop-placeholder"),
                                         )

@@ -42,7 +42,7 @@ import cn.musicpilgrimage.app.ui.rememberDetailZoomSource
 import coil.compose.AsyncImage
 import kotlinx.coroutines.flow.first
 
-@Composable internal fun RoomWorkRow(work:MusicWork,releaseTitle:String,onClick:()->Unit) {
+@Composable internal fun RoomWorkRow(work:MusicWork,onClick:()->Unit) {
     Row(Modifier.fillMaxWidth().testTag("room-work-${work.id}").clickable(role=Role.Button,onClick=onClick).padding(vertical=12.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(14.dp)) {
         RoomWorkCover(work,Modifier.size(60.dp))
         Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(5.dp)) {
@@ -91,7 +91,7 @@ import kotlinx.coroutines.flow.first
             }
             if(query.isNotBlank()&&hits.isEmpty()) item { Text("没有找到相关歌曲，试试其他关键词。",color=RoomColors.Muted,fontSize=14.sp) }
             items(hits,key={it.id}) { work ->
-                RoomWorkRow(work,catalog.releases.find{it.id==work.releaseId}?.title.orEmpty()) {keyboard?.hide();onWork(work)}
+                RoomWorkRow(work) {keyboard?.hide();onWork(work)}
             }
         }
     }

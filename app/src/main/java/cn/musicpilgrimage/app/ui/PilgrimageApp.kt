@@ -375,7 +375,9 @@ private fun usesEdgeToEdgeArchiveLayout(route:String?)=when(route) {
    var playFilterOpen by rememberSaveable{mutableStateOf(false)}
    var playSearchQuery by rememberSaveable{mutableStateOf("")}
    var playSelectedArtist by rememberSaveable{mutableStateOf<String?>(null)}
-   val publicPlaces = remember(sourceCatalog) { sourceCatalog.publicOnly().places }
+   val publicCatalog = remember(sourceCatalog) { sourceCatalog.publicOnly() }
+   val publicPlaces = publicCatalog.places
+   val publicPlacesById = remember(publicPlaces) { publicPlaces.associateBy { it.id } }
    val worksById = remember(musicCatalog.works) { musicCatalog.works.associateBy { it.id } }
    val worksByNormPair = remember(musicCatalog.works) {
     musicCatalog.works.associateBy { musicTerm(it.artist) to musicTerm(it.title) }
@@ -773,9 +775,11 @@ private fun usesEdgeToEdgeArchiveLayout(route:String?)=when(route) {
        onPerform=playableTrack?.let{track-> {navigate("perform/${Uri.encode(track.id)}")}})
      }}
      page("explore"){e->
-      SwissWorldWall(sourceCatalog,wallBrowse,archiveState.places.toSet(),archiveState.loading,
+      val favoritePlaceIds=remember(archiveState.places){archiveState.places.toSet()}
+      val visitedPlaceIds=remember(archiveState.visits){archiveState.visits.mapTo(HashSet()){it.location}}
+      SwissWorldWall(sourceCatalog,wallBrowse,favoritePlaceIds,archiveState.loading,
        {navigate("place/${Uri.encode(it)}")},togglePlace,addToTrip,
-       {navigate("search")},back,archiveState.visits.map{it.location}.toSet(),active=entry==e)
+       {navigate("search")},back,visitedPlaceIds,active=entry==e)
      }
      page("performance"){
       val hasPlayFilter=playSearchQuery.isNotBlank()||playSelectedArtist!=null
@@ -874,7 +878,7 @@ private fun usesEdgeToEdgeArchiveLayout(route:String?)=when(route) {
      }
      page("archive/{kind}"){e->key(libraryOwner) {
       val kind=e.arguments?.getString("kind").orEmpty()
-      val places=sourceCatalog.publicOnly().places
+      val places=publicPlaces
       val openPlace:(String)->Unit={navigateTo("place/${Uri.encode(it)}",useThumbnail=true)}
       val initialKind=when(kind){"songs","releases","places"->kind;else->"footprints"}
       val initialFootprint=when(kind){"recreations","messages"->kind;else->"visits"}
@@ -897,7 +901,7 @@ private fun usesEdgeToEdgeArchiveLayout(route:String?)=when(route) {
       }
      }
      page("account-profile"){profileScreen(owner.orEmpty())}
-     page("place/{id}"){e->sourceCatalog.publicOnly().places.find{it.id==e.arguments?.getString("id")}?.let {place->
+     page("place/{id}"){e->e.arguments?.getString("id")?.let(publicPlacesById::get)?.let {place->
       val origin=e.savedStateHandle.get<Bundle>(PlaceArchiveEntry)
       RoomPlaceDetail(place,origin?.getStringArrayList("scenes").orEmpty().toSet(),
        viewModel(key="place-$owner-${place.id}"),session,place.id in archiveState.places,archiveState.loading,{togglePlace(place.id)},login,openForm,openProfile,
@@ -906,7 +910,7 @@ private fun usesEdgeToEdgeArchiveLayout(route:String?)=when(route) {
        onBack=back,onMap={wallBrowse.focusWorld(place.id);navigate("explore")})
      }?:Text("这个地点暂未收录，请返回重试。",Modifier.padding(24.dp))}
      page("trips"){if(!canUseTrips)LaunchedEffect(Unit){login()}else key(libraryOwner){RoomTripList(tripState,libraryOwner,tripCities,trips){navigate("trip/${Uri.encode(it)}")}}}
-     page("trip/{id}"){e->if(!canUseTrips)LaunchedEffect(Unit){login()}else key(libraryOwner){tripState.trips.find{it.id==e.arguments?.getString("id")}?.let{RoomTripDetail(it,tripState,libraryOwner,trips,{id->navigate("place/${Uri.encode(id)}")},onBack=back,onDiscover={chooseModule("explore")},catalog=sourceCatalog.publicOnly())}?:Text(if(tripState.busy)"正在载入行程…"else "这个行程暂不可用，请返回重试。",Modifier.padding(24.dp))}}
+     page("trip/{id}"){e->if(!canUseTrips)LaunchedEffect(Unit){login()}else key(libraryOwner){tripState.trips.find{it.id==e.arguments?.getString("id")}?.let{RoomTripDetail(it,tripState,libraryOwner,trips,{id->navigate("place/${Uri.encode(id)}")},onBack=back,onDiscover={chooseModule("explore")},catalog=publicCatalog)}?:Text(if(tripState.busy)"正在载入行程…"else "这个行程暂不可用，请返回重试。",Modifier.padding(24.dp))}}
      page("auth"){if(recovery)AuthScreen(session,{authPending=false;pendingForm=null;back()})else RoomEmailLoginRoute(account,{account.otp.reset();authPending=false;pendingForm=null;back()})}
      page("edit-profile"){e->
       LaunchedEffect(owner){editor.load(true)}
@@ -952,7 +956,8 @@ private fun usesEdgeToEdgeArchiveLayout(route:String?)=when(route) {
       AppPredictiveBackHandler(enabled=entry?.id==e.id&&kind in listOf("message","visit","recreation")&&(recordSaving||recordDirty),onBack=back)
      }
      page("camera/{scene}"){e->
-      val catalog by session.services.catalog.collectAsState();val scene=catalog.places.flatMap{it.scenes}.find{it.id==e.arguments?.getString("scene")}
+      val sceneId=e.arguments?.getString("scene")
+      val scene=remember(sourceCatalog,sceneId){sourceCatalog.places.firstNotNullOfOrNull{p->p.scenes.firstOrNull{it.id==sceneId}}}
       CameraScreen(scene,back){uri->nav.previousBackStackEntry?.savedStateHandle?.set("camera_photo",uri.toString());nav.popBackStack()}
      }
     }
@@ -973,9 +978,7 @@ private fun usesEdgeToEdgeArchiveLayout(route:String?)=when(route) {
      .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal+WindowInsetsSides.Bottom))
      .padding(bottom=if(wallSection!=null)SwissWallTabsHeight+12.dp else 20.dp),
    )
-   addTripPlace?.takeIf{addTripEntry==entry?.id}?.let { id ->
-    sourceCatalog.publicOnly().places.find{it.id==id}
-   }?.let{place->
+   addTripPlace?.takeIf{addTripEntry==entry?.id}?.let(publicPlacesById::get)?.let{place->
     RoomAddToTripDialog(place,tripState,libraryOwner,tripCities,trips,onAdded={
      val onSource=nav.currentBackStackEntry?.id==addTripEntry
      closeAddTrip()

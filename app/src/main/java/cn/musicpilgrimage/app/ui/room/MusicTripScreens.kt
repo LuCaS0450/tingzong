@@ -310,6 +310,7 @@ internal val tripCardBorder = Brush.verticalGradient(
 
     val compact=trip==null&&choices.isEmpty()
     val dateFormat=remember{DateTimeFormatter.ofPattern("M月d日")}
+    val fullDateFormat=remember{DateTimeFormatter.ofPattern("yyyy年M月d日")}
     AppBottomSheet(visible=true,busy=state.busy,onDismissRequest=onClose,allowExpandDetent=!compact) { _,_ ->
         Column(Modifier.fillMaxWidth().padding(start=SwissTokens.ContentInset,end=SwissTokens.ContentInset,bottom=24.dp,top=2.dp),
             verticalArrangement=Arrangement.spacedBy(14.dp)) {
@@ -344,7 +345,7 @@ internal val tripCardBorder = Brush.verticalGradient(
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         items(choices,key={it.id}){row->
-                            val format=if(row.start.year==row.end.year)dateFormat else DateTimeFormatter.ofPattern("yyyy年M月d日")
+                            val format=if(row.start.year==row.end.year)dateFormat else fullDateFormat
                             AddTripOption(row.displayName,"${row.start.format(format)} – ${row.end.format(format)}",
                                 !state.busy,Modifier.testTag("trip-choice-${row.id}")) {
                                 selected=row.id

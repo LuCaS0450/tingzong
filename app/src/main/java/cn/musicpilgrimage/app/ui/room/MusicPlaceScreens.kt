@@ -100,7 +100,7 @@ import cn.musicpilgrimage.app.data.*
                     Text("${scene.work} · ${scene.artistName}",fontSize=18.sp,lineHeight=27.sp,color=RoomColors.Ink)
                     Text(scene.archiveConnection().label,fontSize=12.sp,color=RoomColors.Muted)
                     scene.timestampSeconds?.let{Text("原作 ${it/60}:${(it%60).toString().padStart(2,'0')}",fontSize=12.sp,color=RoomColors.Muted)}
-                    val credit=scene.imageCredit.orEmpty().replace(Regex("https?://\\S+"),"").trim(' ','·')
+                    val credit=stripCreditUrls(scene.imageCredit.orEmpty(), trimMidDot = true)
                     if(credit.isNotBlank())Text(credit,fontSize=12.sp,lineHeight=20.sp,color=RoomColors.Muted)
                     if(scene.sourceUrl.startsWith("http"))RoomSourceLink("查看作品来源",scene.sourceUrl)
                     if(scene.canonicalWorkUrl.startsWith("http")&&scene.canonicalWorkUrl!=scene.sourceUrl)RoomSourceLink("查看原作版本",scene.canonicalWorkUrl)

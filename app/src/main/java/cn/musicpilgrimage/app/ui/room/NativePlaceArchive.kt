@@ -132,7 +132,7 @@ internal fun NativePlaceArchive(
                                 "$entryId:connection:${place.id}:$groupIndex:$rowIndex", image, "《$work》$label",
                                 Modifier.width(88.dp).aspectRatio(if (media.optBoolean("isMv") || media.optBoolean("showLabel")) 16f / 9f else 1.32f)
                                     .testTag("place-archive-connection-image"),
-                                fallback = fallbacks.optString(image), credit = media.optString("credit").replace(Regex("https?://\\S+"), "").trim().takeIf(String::isNotBlank),
+                                fallback = fallbacks.optString(image), credit = stripCreditUrls(media.optString("credit")).takeIf(String::isNotBlank),
                                 timestamp = seconds.takeIf { it >= 0 }?.let { "${it / 60}:${(it % 60).toString().padStart(2, '0')}" },
                                 scale = if (media.optBoolean("isMv")) ContentScale.Crop else ContentScale.Fit,
                                 onSources = onSources,

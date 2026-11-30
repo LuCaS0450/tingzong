@@ -154,6 +154,11 @@ internal fun Scene.archiveMediaLabel():String=when(referenceKind) {
     else->if(kindLabel.startsWith("官方现场"))"官方现场画面" else "MV 画面"
 }
 
+private val CreditUrlRegex = Regex("https?://\\S+")
+
+internal fun stripCreditUrls(raw: String, trimMidDot: Boolean = false): String =
+    raw.replace(CreditUrlRegex, "").let { if (trimMidDot) it.trim(' ', '·') else it.trim() }
+
 @Composable internal fun SwissArtworkSources(art:ReleaseArtwork?,title:String,links:List<MusicPlaceLink> = emptyList(),onClose:()->Unit) {
     val context=LocalContext.current
     AppMotionDialog(onClose,properties=androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth=false)) {
@@ -165,7 +170,7 @@ internal fun Scene.archiveMediaLabel():String=when(referenceKind) {
                 item { Text(title,fontSize=25.sp,lineHeight=34.sp,color=RoomColors.Ink) }
                 if(art!=null)item {
                     Column(verticalArrangement=Arrangement.spacedBy(6.dp)) {
-                        val credit=art.imageCredit.replace(Regex("https?://\\S+"),"").trim(' ','·')
+                        val credit=stripCreditUrls(art.imageCredit, trimMidDot = true)
                         if(credit.isNotBlank())Text(credit,fontSize=14.sp,lineHeight=24.sp,color=RoomColors.Muted)
                         if(art.sourceUrl.startsWith("http"))RoomSourceLink("查看原始发行资料",art.sourceUrl)
                         else Text("这张图片暂无来源信息。",fontSize=13.sp,color=RoomColors.Muted)

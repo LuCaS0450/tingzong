@@ -150,7 +150,7 @@ internal fun NativeReleaseArchive(
                                                 id = coverId,
                                                 model = model,
                                                 description = release.title,
-                                                credit = art?.imageCredit?.replace(Regex("https?://\\S+"), "")?.trim(),
+                                                credit = art?.imageCredit?.let(::stripCreditUrls),
                                                 sourceBoundsInRoot = coverBounds.takeIf { atTop },
                                                 sourceAspectRatio = ratio,
                                                 sourceIsCroppedCover = false,

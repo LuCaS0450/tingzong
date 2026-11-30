@@ -410,23 +410,7 @@ private val RackBearings = listOf(151f, 336f, 521f)
                         Box(Modifier.offset(x=u*(31f+157f*(index%2)),y=u*(10f+185f*(index/2))).size(u*141f)
                             .onGloballyPositioned { coords ->
                                 val bounds=coords.boundsInRoot()
-                                cellBounds=bounds
-                                coordinator?.updateShelfState(routeEntryId,pager.settledPage,pagerLayoutVersion)
-                                coordinator?.updateSource(
-                                    key=coverKey,
-                                    model=coverModel,
-                                    aspectRatio=release.artwork?.aspectRatio?:1f,
-                                    bounds=bounds,
-                                    sleeve=true,
-                                    visible=cellVisible,
-                                    ownerEntryId=routeEntryId,
-                                    page=page,
-                                    layoutVersion=pagerLayoutVersion,
-                                    orientation=orientation,
-                                    memoryCacheKey=imageState.second,
-                                    imageLoaded=imageState.first,
-                                    coverBitmap=coverBitmap,
-                                )
+                                if(cellBounds!=bounds)cellBounds=bounds
                             }
                             .graphicsLayer{alpha=if(hidden)0f else 1f}
                             .testTag("room-release-${release.id}").clickable(role=Role.Button,onClickLabel="打开${release.title}专辑"){onRelease(release)}) {

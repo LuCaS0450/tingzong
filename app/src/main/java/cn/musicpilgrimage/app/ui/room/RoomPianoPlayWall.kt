@@ -601,107 +601,122 @@ internal fun BauhausCrimsonSeal(modifier: Modifier = Modifier, horizontalPadding
 
 @Composable
 internal fun LidAcousticVent(modifier: Modifier = Modifier) {
-    Canvas(modifier.clip(RoundedCornerShape(1.5.dp))) {
-        drawRect(Color(0xFF0E100F).copy(alpha = 0.68f))
-        drawRect(
-            Brush.verticalGradient(
-                listOf(Color.Black.copy(alpha = 0.82f), Color.Transparent),
-                startY = 0f,
-                endY = 3.5.dp.toPx(),
-            )
-        )
-        drawLine(
-            Color.White.copy(alpha = 0.09f),
-            Offset(0f, size.height - 0.5.dp.toPx()),
-            Offset(size.width, size.height - 0.5.dp.toPx()),
-            1.dp.toPx(),
-        )
-        val padX = 6.dp.toPx()
-        val padY = 3.dp.toPx()
-        val slotW = (size.width - padX * 2).coerceAtLeast(0f)
-        val slotH = 1.5.dp.toPx()
-        val lipH = 0.6.dp.toPx()
-        val usableH = (size.height - padY * 2 - slotH).coerceAtLeast(1f)
-        for (i in 0 until 6) {
-            val y = padY + usableH * (i / 5f)
-            drawRect(Color(0xFF0A0C0B), topLeft = Offset(padX, y), size = Size(slotW, slotH))
-            drawRect(Color(0xFFA4AEAE).copy(alpha = 0.18f), topLeft = Offset(padX, y + slotH), size = Size(slotW, lipH))
-        }
-    }
+    Box(
+        modifier
+            .clip(RoundedCornerShape(1.5.dp))
+            .drawWithCache {
+                val topShadow = Brush.verticalGradient(
+                    listOf(Color.Black.copy(alpha = 0.82f), Color.Transparent),
+                    startY = 0f,
+                    endY = 3.5.dp.toPx(),
+                )
+                val bottomY = size.height - 0.5.dp.toPx()
+                val hairline = 1.dp.toPx()
+                val padX = 6.dp.toPx()
+                val padY = 3.dp.toPx()
+                val slotW = (size.width - padX * 2).coerceAtLeast(0f)
+                val slotH = 1.5.dp.toPx()
+                val lipH = 0.6.dp.toPx()
+                val usableH = (size.height - padY * 2 - slotH).coerceAtLeast(1f)
+                onDrawBehind {
+                    drawRect(Color(0xFF0E100F).copy(alpha = 0.68f))
+                    drawRect(topShadow)
+                    drawLine(
+                        Color.White.copy(alpha = 0.09f),
+                        Offset(0f, bottomY),
+                        Offset(size.width, bottomY),
+                        hairline,
+                    )
+                    for (i in 0 until 6) {
+                        val y = padY + usableH * (i / 5f)
+                        drawRect(Color(0xFF0A0C0B), topLeft = Offset(padX, y), size = Size(slotW, slotH))
+                        drawRect(Color(0xFFA4AEAE).copy(alpha = 0.18f), topLeft = Offset(padX, y + slotH), size = Size(slotW, lipH))
+                    }
+                }
+            }
+    )
 }
 
 @Composable
 private fun LidScaleIndex(modifier: Modifier = Modifier) {
-    Canvas(modifier.clip(RoundedCornerShape(1.5.dp))) {
-        drawRect(
-            Brush.verticalGradient(
-                listOf(Color(0xFF141716).copy(alpha = 0.82f), Color(0xFF1D2220).copy(alpha = 0.72f))
-            )
-        )
-        drawRect(
-            Brush.verticalGradient(
-                listOf(Color.Black.copy(alpha = 0.72f), Color.Transparent),
-                startY = 0f,
-                endY = 3.dp.toPx(),
-            )
-        )
-        drawLine(
-            Color.White.copy(alpha = 0.09f),
-            Offset(0f, size.height - 0.5.dp.toPx()),
-            Offset(size.width, size.height - 0.5.dp.toPx()),
-            1.dp.toPx(),
-        )
-        val startX = 8.dp.toPx()
-        val jewelDiameter = 3.5.dp.toPx()
-        val jewelCenter = Offset(size.width - 4.dp.toPx() - jewelDiameter * 0.5f, size.height * 0.5f)
-        val endX = (jewelCenter.x - 7.dp.toPx()).coerceAtLeast(startX + 1f)
-        val baselineY = size.height * 0.5f + 4.dp.toPx()
-        val tickW = 1.dp.toPx()
-        for (i in 0 until 9) {
-            val major = i % 4 == 0
-            val tickH = (if (major) 7.dp else 4.dp).toPx()
-            val x = startX + (endX - startX) * (i / 8f)
-            drawRect(
-                color = if (major) Color(0xFFE2E8E8).copy(alpha = 0.62f) else Color(0xFFBCC3C4).copy(alpha = 0.34f),
-                topLeft = Offset(x, baselineY - tickH),
-                size = Size(tickW, tickH),
-            )
-        }
-        drawCircle(Color(0xFFBD382B).copy(alpha = 0.32f), radius = jewelDiameter * 1.15f, center = jewelCenter)
-        drawCircle(
-            Brush.radialGradient(
-                listOf(Color(0xFFE36154), Color(0xFFBD382B), Color(0xFF6E1A12)),
-                center = Offset(jewelCenter.x - jewelDiameter * 0.15f, jewelCenter.y - jewelDiameter * 0.15f),
-                radius = jewelDiameter * 0.6f,
-            ),
-            radius = jewelDiameter * 0.5f,
-            center = jewelCenter,
-        )
-    }
+    Box(
+        modifier
+            .clip(RoundedCornerShape(1.5.dp))
+            .drawWithCache {
+                val bgBrush = Brush.verticalGradient(
+                    listOf(Color(0xFF141716).copy(alpha = 0.82f), Color(0xFF1D2220).copy(alpha = 0.72f))
+                )
+                val topShadow = Brush.verticalGradient(
+                    listOf(Color.Black.copy(alpha = 0.72f), Color.Transparent),
+                    startY = 0f,
+                    endY = 3.dp.toPx(),
+                )
+                val bottomY = size.height - 0.5.dp.toPx()
+                val hairline = 1.dp.toPx()
+                val startX = 8.dp.toPx()
+                val jewelDiameter = 3.5.dp.toPx()
+                val jewelCenter = Offset(size.width - 4.dp.toPx() - jewelDiameter * 0.5f, size.height * 0.5f)
+                val endX = (jewelCenter.x - 7.dp.toPx()).coerceAtLeast(startX + 1f)
+                val baselineY = size.height * 0.5f + 4.dp.toPx()
+                val tickW = 1.dp.toPx()
+                val majorTickH = 7.dp.toPx()
+                val minorTickH = 4.dp.toPx()
+                val jewelBrush = Brush.radialGradient(
+                    listOf(Color(0xFFE36154), Color(0xFFBD382B), Color(0xFF6E1A12)),
+                    center = Offset(jewelCenter.x - jewelDiameter * 0.15f, jewelCenter.y - jewelDiameter * 0.15f),
+                    radius = jewelDiameter * 0.6f,
+                )
+                onDrawBehind {
+                    drawRect(bgBrush)
+                    drawRect(topShadow)
+                    drawLine(
+                        Color.White.copy(alpha = 0.09f),
+                        Offset(0f, bottomY),
+                        Offset(size.width, bottomY),
+                        hairline,
+                    )
+                    for (i in 0 until 9) {
+                        val major = i % 4 == 0
+                        val tickH = if (major) majorTickH else minorTickH
+                        val x = startX + (endX - startX) * (i / 8f)
+                        drawRect(
+                            color = if (major) Color(0xFFE2E8E8).copy(alpha = 0.62f) else Color(0xFFBCC3C4).copy(alpha = 0.34f),
+                            topLeft = Offset(x, baselineY - tickH),
+                            size = Size(tickW, tickH),
+                        )
+                    }
+                    drawCircle(Color(0xFFBD382B).copy(alpha = 0.32f), radius = jewelDiameter * 1.15f, center = jewelCenter)
+                    drawCircle(jewelBrush, radius = jewelDiameter * 0.5f, center = jewelCenter)
+                }
+            }
+    )
 }
 
 @Composable
 internal fun MicroScrew() {
-    Canvas(Modifier.size(5.dp)) {
-        val r = size.minDimension * 0.5f
-        drawCircle(Color(0xFF0A0C0B).copy(alpha = 0.72f), radius = r + 0.9.dp.toPx())
-        drawCircle(
-            Brush.radialGradient(
-                0f to Color(0xFFEEF2F1),
-                0.52f to Color(0xFF8E9798),
-                1f to Color(0xFF3A4042),
-                center = Offset(size.width * 0.35f, size.height * 0.30f),
-                radius = r * 1.15f,
-            ),
-            radius = r,
-        )
-        drawLine(
-            Color(0xFF141816).copy(alpha = 0.68f),
-            Offset(size.width * 0.22f, size.height * 0.68f),
-            Offset(size.width * 0.78f, size.height * 0.32f),
-            0.8.dp.toPx(),
-        )
-    }
+    Box(
+        Modifier
+            .size(5.dp)
+            .drawWithCache {
+                val r = size.minDimension * 0.5f
+                val shadowR = r + 0.9.dp.toPx()
+                val screwBrush = Brush.radialGradient(
+                    0f to Color(0xFFEEF2F1),
+                    0.52f to Color(0xFF8E9798),
+                    1f to Color(0xFF3A4042),
+                    center = Offset(size.width * 0.35f, size.height * 0.30f),
+                    radius = r * 1.15f,
+                )
+                val slotStart = Offset(size.width * 0.22f, size.height * 0.68f)
+                val slotEnd = Offset(size.width * 0.78f, size.height * 0.32f)
+                val slotStroke = 0.8.dp.toPx()
+                onDrawBehind {
+                    drawCircle(Color(0xFF0A0C0B).copy(alpha = 0.72f), radius = shadowR)
+                    drawCircle(screwBrush, radius = r)
+                    drawLine(Color(0xFF141816).copy(alpha = 0.68f), slotStart, slotEnd, slotStroke)
+                }
+            }
+    )
 }
 
 @Composable
@@ -1153,22 +1168,25 @@ internal fun BauhausBottomFooter(ebony: ImageBitmap?, metal: ImageBitmap?) {
                 .height(20.dp)
                 .clip(RoundedCornerShape(2.dp))
                 .background(Brush.verticalGradient(0f to Color(0xFF0D0F0E), 0.75f to Color(0xFF151917), 1f to Color(0xFF1C211E)))
-                .drawWithContent {
-                    drawContent()
-                    drawRect(
-                        Brush.verticalGradient(
-                            listOf(Color.Black.copy(alpha = 0.9f), Color.Transparent),
-                            startY = 0f,
-                            endY = 4.dp.toPx(),
-                        ),
-                        size = Size(size.width, 4.dp.toPx()),
+                .drawWithCache {
+                    val topH = 4.dp.toPx()
+                    val topShade = Brush.verticalGradient(
+                        listOf(Color.Black.copy(alpha = 0.9f), Color.Transparent),
+                        startY = 0f,
+                        endY = topH,
                     )
-                    drawLine(
-                        Color.White.copy(alpha = 0.13f),
-                        Offset(0f, size.height - 0.5.dp.toPx()),
-                        Offset(size.width, size.height - 0.5.dp.toPx()),
-                        1.dp.toPx(),
-                    )
+                    val bottomY = size.height - 0.5.dp.toPx()
+                    val hairline = 1.dp.toPx()
+                    onDrawWithContent {
+                        drawContent()
+                        drawRect(topShade, size = Size(size.width, topH))
+                        drawLine(
+                            Color.White.copy(alpha = 0.13f),
+                            Offset(0f, bottomY),
+                            Offset(size.width, bottomY),
+                            hairline,
+                        )
+                    }
                 }
                 .padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically,

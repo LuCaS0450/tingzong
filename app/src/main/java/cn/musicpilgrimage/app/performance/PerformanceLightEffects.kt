@@ -85,6 +85,7 @@ internal fun DrawScope.performanceRibbon(
     alphaScale: Float = 1f,
     seed: Int = 0,
     heldFraction: Float = 0f,
+    clipBuffer: Path? = null,
 ) {
     if (bottom <= top) return
     val alpha = alphaScale.coerceIn(0f, 1f)
@@ -126,7 +127,8 @@ internal fun DrawScope.performanceRibbon(
     }
 
     // 3. True rounded clip path for silky Apple Music-style Gaussian multi-blob fluid mesh.
-    val pillarClip = Path().apply {
+    val pillarClip = (clipBuffer ?: Path()).apply {
+        rewind()
         addRoundRect(RoundRect(left, top, left + rw, bottom, cornerPx, cornerPx))
     }
     clipPath(pillarClip) {

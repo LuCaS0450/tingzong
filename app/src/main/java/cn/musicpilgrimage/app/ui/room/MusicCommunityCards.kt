@@ -79,7 +79,7 @@ import kotlin.math.roundToInt
     val reaction by reactionFlow.collectAsState(initial=likes.states.value[item.id])
     val catalog by session.services.catalog.collectAsState()
     val context=LocalContext.current
-    val scene=catalog.places.flatMap{it.scenes}.firstOrNull{it.id==item.sceneId}
+    val scene=remember(catalog,item.sceneId){if(item.sceneId.isBlank())null else catalog.places.firstNotNullOfOrNull{p->p.scenes.firstOrNull{it.id==item.sceneId}}}
     val original=remember(scene?.id,scene?.imageUrl){scene?.let{BundledCovers.model(context,"reference-${it.id}",it.imageUrl)}}
     RoomContentEntry(item,owner,profile?.optString("id")==owner&&profile?.optString("status")=="active",busy,
         roomPrivatePhotoModel(item.mediaId,session.services),original,scene?.let{"${it.kindLabel} · 《${it.work}》"},showAuthor,
