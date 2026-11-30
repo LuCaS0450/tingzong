@@ -201,7 +201,7 @@ internal fun NativeTripArchive(
                                 Column(
                                     Modifier.fillMaxWidth()
                                         .animateItem(fadeInSpec = null, fadeOutSpec = null, placementSpec = placementSpec)
-                                        .padding(top = 24.dp, bottom = if (stops.isEmpty()) 6.dp else 6.dp),
+                                        .padding(top = 24.dp, bottom = 6.dp),
                                 ) {
                                     Row(
                                         Modifier.fillMaxWidth()

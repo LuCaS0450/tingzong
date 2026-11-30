@@ -18,9 +18,3 @@ fun placeHeading(name:String,id:String=""):PlaceHeading = when {
   if(match==null)PlaceHeading(name) else PlaceHeading(match.groupValues[1].trim(),match.groupValues[2].trim())
  }
 }
-
-/** Only remove a whole, identical sentence already present in the visible place information. */
-fun Place.sourceNote(scene:Scene):String {
- val sentences=description.split(Regex("(?<=[。！？])")).map(String::trim).filter(String::isNotBlank)
- return sentences.fold(scene.note){note,sentence->if(sentence.length>=12)note.replace(sentence,"")else note}.trim()
-}

@@ -247,10 +247,6 @@ internal class CoverTransitionCoordinator {
         }
     }
 
-    fun removeSourceIfInactive(key: String) {
-        if (activeMorph?.key != key) sources.remove(key)
-    }
-
     fun registerWebInstance(navEntryId: String?, webInstanceId: Long) {
         if (navEntryId == null || webInstanceId <= 0L) return
         if (webInstanceId in destroyedWebInstanceIds) return

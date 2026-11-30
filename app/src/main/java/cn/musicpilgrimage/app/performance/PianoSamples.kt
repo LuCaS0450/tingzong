@@ -1,34 +1,13 @@
 package cn.musicpilgrimage.app.performance
 
 import android.content.Context
-import org.json.JSONObject
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
-import java.util.zip.GZIPInputStream
 import kotlin.math.PI
 import kotlin.math.exp
 import kotlin.math.sin
 
 /** Invoke during preparation on a serialized worker, before publishing the player to UI. */
 internal object PianoSamples {
-    fun load(context:Context,engine:NativePiano) {
-        val assets=context.assets
-        val manifest = runCatching {
-            assets.open("performance/piano/samples.json").bufferedReader().use { it.readText() }
-        }.getOrNull()
-        if (manifest != null) {
-            val samples = JSONObject(manifest).getJSONArray("samples")
-            for (i in 0 until samples.length()) {
-                val row = samples.getJSONObject(i)
-                val name = row.getString("file"); require(Regex("[0-9]+\\.pcmz").matches(name))
-                val bytes = assets.open("performance/piano/$name").use { input -> GZIPInputStream(input).use { it.readBytes() } }
-                require(bytes.size % 4 == 0 && bytes.size <= 48000 * 16 * 4)
-                val pcm = FloatArray(bytes.size / 4)
-                ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).asFloatBuffer().get(pcm)
-                engine.setSample(engine.handle, row.getInt("root"), row.getInt("sampleRate"), pcm)
-            }
-            return
-        }
+    fun load(@Suppress("UNUSED_PARAMETER") context:Context,engine:NativePiano) {
         // Studio tracks use Opus backing audio; synthesize a clean lightweight A4 (MIDI 69)
         // harmonic piano tone on demand for score-only fallback and native audio tests.
         val sampleRate = 44100

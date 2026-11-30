@@ -76,9 +76,6 @@ internal val SwissWallMuted=cn.musicpilgrimage.app.design.AppArt.WallMuted
     private val prefs=context.applicationContext.getSharedPreferences("three-walls-browsing",Context.MODE_PRIVATE)
     var shelfPage by mutableIntStateOf(prefs.getInt("shelf-page",0)); private set
     var hintSeen=prefs.getBoolean("shelf-hint",false); private set
-    var street by mutableStateOf(prefs.getBoolean("street",false)); private set
-    var selected by mutableStateOf(prefs.getString("place","").orEmpty()); private set
-    var streetCamera by mutableStateOf(prefs.getString("street-camera",null)?.split(',')?.mapNotNull(String::toDoubleOrNull)?.takeIf{it.size==3&&it.all(Double::isFinite)}); private set
     var playIndex=prefs.getInt("play-index",0); private set
     var playOffset=prefs.getInt("play-offset",0); private set
     var worldState by mutableStateOf<WorldCameraSnapshot?>(null)
@@ -111,13 +108,6 @@ internal val SwissWallMuted=cn.musicpilgrimage.app.design.AppArt.WallMuted
     fun reopenWorldSummary(id:String){if(worldSelection?.placeId==id)worldSelection=WorldSelection(id,true)}
     fun page(value:Int){shelfPage=value.coerceAtLeast(0);prefs.edit().putInt("shelf-page",shelfPage).apply()}
     fun sawHint(){hintSeen=true;prefs.edit().putBoolean("shelf-hint",true).apply()}
-    fun select(id:String){selected=id;prefs.edit().putString("place",id).apply()}
-    fun street(value:Boolean){street=value;prefs.edit().putBoolean("street",value).apply()}
-    fun camera(value:List<Double>){
-        if(value.size!=3||value.any{!it.isFinite()}||value[0] !in -90.0..90.0||value[1] !in -180.0..180.0||value[2] !in 0.0..24.0)return
-        streetCamera=value.toList();prefs.edit().putString("street-camera",value.joinToString(",")).apply()
-    }
-    fun openStreet(place:Place){select(place.id);camera(listOf(place.latitude,place.longitude,15.0));street(true)}
     fun play(index:Int,offset:Int){playIndex=index;playOffset=offset;prefs.edit().putInt("play-index",index).putInt("play-offset",offset).apply()}
 }
 

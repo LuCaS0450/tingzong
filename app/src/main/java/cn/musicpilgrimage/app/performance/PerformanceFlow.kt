@@ -23,7 +23,6 @@ internal data class PerformanceEntry(val song:SongPackage,val preview:Boolean=fa
     val downloadReady:Boolean=audioDirectory!=null || song.recording?.local!=true,val onImport:(()->Unit)?=null) {
     val audioReady get()=if(preview||song.recording?.local==true)audioDirectory!=null else true
 }
-internal val LocalPerformancePreviews=staticCompositionLocalOf<List<PerformanceEntry>>{emptyList()}
 
 /** One native engine per navigation entry; preserve it when visiting a related song/place page. */
 internal class PerformanceSessionViewModel:ViewModel() {

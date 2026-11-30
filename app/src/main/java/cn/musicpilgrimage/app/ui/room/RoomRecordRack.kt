@@ -96,7 +96,7 @@ internal object RackImages {
 }
 
 /** Geometry and satin-metal shading follow the approved 338px-wide front-end rack. */
-@Composable internal fun RoomRecordRack(modifier:Modifier,bearings:List<Float>,backPlate:Boolean=false) {
+@Composable internal fun RoomRecordRack(modifier:Modifier,bearings:List<Float>) {
     val context=LocalContext.current
     // Decode only the exact 1678x60 wood plank strip instead of the full multi-megapixel PNG.
     val wood=remember(context){RackImages.loadRegion(context,"design/music-space/shelf-natural.png",48,634,1678,60,rgb565=true)}
@@ -142,10 +142,6 @@ internal object RackImages {
                 center=Offset(x+1.5f*u,postHeight-u),radius=5f*u
             )
         }
-        val backPlateY = if (backPlate && bearings.isNotEmpty()) (bearings.last() + 17f) * u else 0f
-        val backPlateBrush = if (backPlate && bearings.isNotEmpty()) {
-            Brush.verticalGradient(listOf(Color(0xFF244E64),Color(0xFF24465A),Color(0xFF183949)),startY=backPlateY,endY=backPlateY+20f*u)
-        } else null
         val plankHeightPx = (14f*u).roundToInt().coerceAtLeast(1)
         val plankWidthPx = size.width.roundToInt().coerceAtLeast(1)
         val rivetXs = floatArrayOf(5f*u, size.width-5f*u)
@@ -174,10 +170,6 @@ internal object RackImages {
                 val x = postXs[i]
                 drawRoundRect(postBrushes[i], topLeft=Offset(x,0f), size=postSize, cornerRadius=postCorner)
                 drawCircle(capBrushes[i], radius=3.5f*u, center=Offset(x+2.5f*u,postHeight))
-            }
-            if (backPlateBrush != null) {
-                drawRect(backPlateBrush, Offset(9f*u,backPlateY), Size(size.width-18f*u,20f*u))
-                drawLine(Color(0xFF849C9D), Offset(9f*u,backPlateY), Offset(size.width-9f*u,backPlateY), .7f*u)
             }
             for (bIdx in bearings.indices) {
                 val y = bearings[bIdx] * u

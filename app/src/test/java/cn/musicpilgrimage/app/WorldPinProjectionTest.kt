@@ -18,10 +18,10 @@ import kotlin.math.sqrt
 class WorldPinProjectionTest {
 
     @Test
-    fun globeZoom_remainsWithinNativeMapLibreBounds() {
+    fun globeZoom_remainsWithinNativeMapBounds() {
         for (lat in listOf(-75.0, -33.87, 0.0, 24.0, 48.85, 75.0)) {
             val z = WorldMapMath.globeZoom(lat, 360.0, 560.0)
-            assertTrue("globeZoom($lat)=$z must be >= 0.0 for MapLibre Native", z >= 0.0)
+            assertTrue("globeZoom($lat)=$z must be >= 0.0 for native map", z >= 0.0)
             assertTrue("globeZoom($lat)=$z must fit overview scale", z <= 3.0)
         }
     }

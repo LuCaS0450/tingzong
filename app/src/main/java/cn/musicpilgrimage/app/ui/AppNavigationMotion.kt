@@ -17,9 +17,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 
 internal val AppNavEasing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
 internal val appMotionEasing = CubicBezierEasing(.22f, .61f, .36f, 1f)
-internal const val ContentFadeMillis = 130
 internal const val WallTabFadeMillis = 110
-internal const val LiveFadeMillis = 100
 internal const val SubpageTransitionMillis = 320
 internal const val DetailParallaxFraction = .28f
 internal const val DetailScrimAlpha = .12f

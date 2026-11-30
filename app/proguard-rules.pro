@@ -4,11 +4,7 @@
     native <methods>;
 }
 
-# 2. MapLibre Native Android SDK (supplementing AAR consumer rules)
--keep class org.maplibre.android.** { *; }
--dontwarn org.maplibre.android.**
-
-# 3. Supabase Auth + kotlinx.serialization (used by UserSession in SecureSettings.kt)
+# 2. Supabase Auth + kotlinx.serialization (used by UserSession in SecureSettings.kt)
 -keepattributes *Annotation*, InnerClasses, Signature, EnclosingMethod
 -keep class io.github.jan.supabase.** { *; }
 -keepclassmembers class kotlinx.serialization.json.** { *** Companion; }

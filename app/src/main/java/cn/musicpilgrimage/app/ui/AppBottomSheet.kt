@@ -102,9 +102,6 @@ internal class AppSheetCoordinator {
     private val progresses = mutableStateMapOf<Any, Float>()
     val entries = mutableStateListOf<AppSheetPortalEntry>()
 
-    val hasActiveSheet: Boolean
-        get() = entries.isNotEmpty() || progresses.values.any { it > 0.001f }
-
     val backdropFraction: Float
         get() = progresses.values.maxOrNull()?.coerceIn(0f, 1.15f) ?: 0f
 

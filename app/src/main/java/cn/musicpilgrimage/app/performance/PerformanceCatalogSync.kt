@@ -55,19 +55,6 @@ internal data class PerformanceCatalogItem(
     val entry: PerformanceEntry? = null,
 )
 
-internal fun PerformanceEntry.toCatalogItem(): PerformanceCatalogItem = PerformanceCatalogItem(
-    id = song.id,
-    version = song.version,
-    title = song.title,
-    artist = song.artist,
-    durationUs = song.durationUs,
-    placeIds = song.placeIds,
-    opusBytes = song.recording?.downloadFile?.second?.bytes ?: 0L,
-    chartReady = true,
-    audioReady = audioReady,
-    entry = this,
-)
-
 internal data class CloudCatalogManifest(
     val schemaVersion: Int,
     val catalogRevision: Int,

@@ -20,8 +20,6 @@ class AuthRepository(private val api:AppServices) {
 }
 class CatalogRepository(private val api:AppServices) {
  suspend fun refresh(force: Boolean = false)=api.refreshCatalog(force)
- suspend fun search(query:String)=(api.call("search",JSONObject().put("query",query)) as JSONArray).objects()
- suspend fun nearby(fix:LocationFix)=api.call("nearby",fix.json()) as JSONObject
 }
 class ContentRepository(private val api:AppServices) {
  internal val likes=ContentLikes(api.scope,api.userId) { owner,id,enabled ->

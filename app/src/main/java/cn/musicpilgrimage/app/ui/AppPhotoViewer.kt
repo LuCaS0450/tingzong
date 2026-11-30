@@ -97,22 +97,11 @@ internal class AppPhotoViewerCoordinator {
         hiddenPhotoId = request.id.takeIf { it.isNotBlank() && request.sourceBoundsInRoot != null }
     }
 
-    fun updateActive(request: PhotoViewerRequest) {
-        if (activeRequest?.id == request.id || activeRequest != null) {
-            activeRequest = request
-        }
-    }
-
     fun clearIfMatches(request: PhotoViewerRequest) {
         if (activeRequest?.id == request.id && activeRequest?.onClosed == request.onClosed) {
             activeRequest = null
             hiddenPhotoId = null
         }
-    }
-
-    fun clearAll() {
-        activeRequest = null
-        hiddenPhotoId = null
     }
 }
 
@@ -206,12 +195,10 @@ private fun InPlacePhotoViewerContent(
     // Downward swipe-to-dismiss state (only active at zoom <= 1.02f).
     val dragOffsetX = remember { Animatable(0f) }
     val dragOffsetY = remember { Animatable(0f) }
-    var draggingDismiss by remember { mutableStateOf(false) }
     LaunchedEffect(configuration.orientation) {
         zoomScale = 1f
         panOffset = Offset.Zero
         zoomControlsVisible = false
-        draggingDismiss = false
         dragOffsetX.snapTo(0f)
         dragOffsetY.snapTo(0f)
     }
@@ -529,7 +516,6 @@ private fun InPlacePhotoViewerContent(
                                         abs(totalFromDown.y) >= abs(totalFromDown.x) * 0.85f
                                     ) {
                                         isDismissGesture = true
-                                        draggingDismiss = true
                                     }
                                 }
                                 if (isDismissGesture) {
@@ -556,7 +542,6 @@ private fun InPlacePhotoViewerContent(
                             panOffset = Offset.Zero
                         }
                         if (isDismissGesture) {
-                            draggingDismiss = false
                             val velocityY = tracker.calculateVelocity().y
                             if (dragOffsetY.value > dismissDistancePx || velocityY > dismissVelocityPx) {
                                 triggerClose()

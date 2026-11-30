@@ -98,11 +98,6 @@ internal val Line=AppArt.Line
  ErrorNotice(error)
  notice?.let {Text(it,color=Muted,modifier=Modifier.padding(vertical=8.dp),style=MaterialTheme.typography.bodySmall)}
 }
-@Composable internal fun LoginGate(onLogin:()->Unit) {StatusCard("登录账号","收藏地点与发布内容需要登录。",Icons.Rounded.Person,"登录",onLogin)}
-@Composable internal fun Cover(place:Place,modifier:Modifier=Modifier,compact:Boolean=false) {
- val scene=place.primaryScene()
- ReferenceImage(if(compact)scene?.thumbnailUrl?:scene?.imageUrl else scene?.imageUrl,"${place.name}作品参考图",modifier,compact=compact)
-}
 @Composable internal fun ReleaseCover(place:Place,modifier:Modifier=Modifier,compact:Boolean=false) {
  val cover=place.displayCover()
  ReferenceImage(if(compact)cover?.thumbnailUrl?:cover?.imageUrl else cover?.imageUrl,"${place.name}发行封面",modifier,compact=compact,
@@ -139,17 +134,6 @@ internal val Line=AppArt.Line
  }
  HorizontalDivider(color=Line)
 }
-@Composable internal fun ActionRow(icon:ImageVector,title:String,subtitle:String?=null,onClick:()->Unit) {
- Row(Modifier.fillMaxWidth().heightIn(min=60.dp).clickable(onClick=onClick).padding(vertical=12.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(16.dp)) {
-  Icon(icon,null,tint=Muted);Column(Modifier.weight(1f)){Text(title);subtitle?.let{Text(it,color=Muted,style=MaterialTheme.typography.bodySmall)}};Icon(Icons.Rounded.ChevronRight,null,tint=Muted)
- };HorizontalDivider(color=Line)
-}
-@Composable internal fun ToggleIcon(selected:Boolean,icon:ImageVector,description:String,enabled:Boolean=true,onClick:()->Unit) {
- IconButton(onClick,enabled=enabled){Icon(icon,description,tint=if(selected)Acid else Muted)}
-}
-@Composable internal fun Avatar(name:String,id:String,modifier:Modifier=Modifier) {
-  BauhausPanel(modifier.size(52.dp)) {Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center){Text(name.take(1).ifBlank{"听"},fontWeight=FontWeight.SemiBold,color=Ink)}}
-}
 @Composable internal fun ExternalLink(label:String,url:String) {
  val context=LocalContext.current
  TextButton({if(url.startsWith("https://")||url.startsWith("http://")||url.startsWith("geo:"))runCatching{context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(url)))}}){Text(label,style=MaterialTheme.typography.bodySmall)}
@@ -164,7 +148,4 @@ internal val Line=AppArt.Line
 
 @Composable internal fun Button(onClick:()->Unit,modifier:Modifier=Modifier,enabled:Boolean=true,content:@Composable RowScope.()->Unit) {
  androidx.compose.material3.Button(onClick,modifier,enabled=enabled,shape=androidx.compose.ui.graphics.RectangleShape,content=content)
-}
-@Composable internal fun OutlinedButton(onClick:()->Unit,modifier:Modifier=Modifier,enabled:Boolean=true,content:@Composable RowScope.()->Unit) {
- androidx.compose.material3.OutlinedButton(onClick,modifier,enabled=enabled,shape=androidx.compose.ui.graphics.RectangleShape,content=content)
 }

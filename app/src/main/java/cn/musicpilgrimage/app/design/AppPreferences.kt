@@ -54,12 +54,4 @@ internal class AppPreferences(context: Context) {
     }
     suspend fun setMuted(value:Boolean){store.edit{it[mutedKey]=value}}
     suspend fun setReducedMotion(value:Boolean){store.edit{it[motionKey]=value}}
-    suspend fun setAudioVisualOffsetMs(value: Int) {
-        store.edit { it[avOffsetKey] = value.coerceIn(MIN_AV_OFFSET_MS, MAX_AV_OFFSET_MS) }
-    }
-    suspend fun importOnce(value: AppPreferencesState) { store.edit {
-        if (mutedKey !in it) it[mutedKey] = value.muted
-        if (motionKey !in it) it[motionKey] = value.reducedMotion
-        if (avOffsetKey !in it) it[avOffsetKey] = value.audioVisualOffsetMs.coerceIn(MIN_AV_OFFSET_MS, MAX_AV_OFFSET_MS)
-    } }
 }

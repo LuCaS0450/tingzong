@@ -125,7 +125,8 @@ class PrototypeMainNavigationUiTest {
         })
         val instrumentation=InstrumentationRegistry.getInstrumentation()
         File(instrumentation.targetContext.getExternalFilesDir(null),"native-release-archive.png").outputStream().use {
-            instrumentation.uiAutomation.takeScreenshot().compress(Bitmap.CompressFormat.PNG,100,it)
+            val shot = instrumentation.uiAutomation.takeScreenshot()
+            try { shot.compress(Bitmap.CompressFormat.PNG,100,it) } finally { shot.recycle() }
         }
 
         // System back returns via shared cover/route transition and restores Shelf state cleanly.
@@ -275,7 +276,8 @@ class PrototypeMainNavigationUiTest {
             if (capture) {
                 val instrumentation = InstrumentationRegistry.getInstrumentation()
                 File(instrumentation.targetContext.filesDir, "world-summary-layout-$placeId.png").outputStream().use {
-                    instrumentation.uiAutomation.takeScreenshot().compress(Bitmap.CompressFormat.PNG, 100, it)
+                    val shot = instrumentation.uiAutomation.takeScreenshot()
+            try { shot.compress(Bitmap.CompressFormat.PNG, 100, it) } finally { shot.recycle() }
                 }
             }
             close.performClick()
@@ -354,13 +356,15 @@ class PrototypeMainNavigationUiTest {
         compose.onNodeWithText(mediaLabel).assertIsDisplayed()
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         File(instrumentation.targetContext.getExternalFilesDir(null), "native-place-soundtrack.png").outputStream().use {
-            instrumentation.uiAutomation.takeScreenshot().compress(Bitmap.CompressFormat.PNG, 100, it)
+            val shot = instrumentation.uiAutomation.takeScreenshot()
+            try { shot.compress(Bitmap.CompressFormat.PNG, 100, it) } finally { shot.recycle() }
         }
         compose.onNodeWithText("Stay Alive").performScrollTo().performClick()
         compose.onNodeWithTag("native-work-archive").assertIsDisplayed()
         compose.onNodeWithTag("work-archive-title").assertTextEquals("Stay Alive")
         File(instrumentation.targetContext.getExternalFilesDir(null), "native-work-archive.png").outputStream().use {
-            instrumentation.uiAutomation.takeScreenshot().compress(Bitmap.CompressFormat.PNG, 100, it)
+            val shot = instrumentation.uiAutomation.takeScreenshot()
+            try { shot.compress(Bitmap.CompressFormat.PNG, 100, it) } finally { shot.recycle() }
         }
         Espresso.pressBack()
         compose.onNodeWithText(mediaLabel).assertIsDisplayed()
@@ -393,7 +397,8 @@ class PrototypeMainNavigationUiTest {
             }
             if (work == "Love 119") {
                 File(context.getExternalFilesDir(null), "place-archive-mv-original.png").outputStream().use {
-                    instrumentation.uiAutomation.takeScreenshot().compress(Bitmap.CompressFormat.PNG, 100, it)
+                    val shot = instrumentation.uiAutomation.takeScreenshot()
+            try { shot.compress(Bitmap.CompressFormat.PNG, 100, it) } finally { shot.recycle() }
                 }
             }
             compose.onNodeWithContentDescription("关闭大图").performClick()
@@ -436,7 +441,8 @@ class PrototypeMainNavigationUiTest {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext
         File(context.getExternalFilesDir(null), "place-archive-mv-landscape.png").outputStream().use {
-            instrumentation.uiAutomation.takeScreenshot().compress(Bitmap.CompressFormat.PNG, 100, it)
+            val shot = instrumentation.uiAutomation.takeScreenshot()
+            try { shot.compress(Bitmap.CompressFormat.PNG, 100, it) } finally { shot.recycle() }
         }
 
         compose.onNodeWithContentDescription("图片信息").performTouchInput { click() }
@@ -493,7 +499,8 @@ class PrototypeMainNavigationUiTest {
         assertFalse(photo.fetchSemanticsNode().boundsInRoot.overlaps(controls.fetchSemanticsNode().boundsInRoot))
         compose.onNodeWithText("《淵明》MV 截图").assertDoesNotExist()
         File(context.getExternalFilesDir(null), "place-archive-mv-landscape-yuanming.png").outputStream().use {
-            instrumentation.uiAutomation.takeScreenshot().compress(Bitmap.CompressFormat.PNG, 100, it)
+            val shot = instrumentation.uiAutomation.takeScreenshot()
+            try { shot.compress(Bitmap.CompressFormat.PNG, 100, it) } finally { shot.recycle() }
         }
         viewer.performTouchInput { doubleClick() }
         controls.assertDoesNotExist()
@@ -521,7 +528,8 @@ class PrototypeMainNavigationUiTest {
             compose.onNodeWithText("实景 ·", substring = true).assertDoesNotExist()
             val instrumentation = InstrumentationRegistry.getInstrumentation()
             File(instrumentation.targetContext.getExternalFilesDir(null), "place-layout-$id.png").outputStream().use {
-                instrumentation.uiAutomation.takeScreenshot().compress(Bitmap.CompressFormat.PNG, 100, it)
+                val shot = instrumentation.uiAutomation.takeScreenshot()
+            try { shot.compress(Bitmap.CompressFormat.PNG, 100, it) } finally { shot.recycle() }
             }
             Espresso.pressBack()
             compose.waitUntil(5_000) { compose.onNodeWithTag("world-place-list").isDisplayed() }

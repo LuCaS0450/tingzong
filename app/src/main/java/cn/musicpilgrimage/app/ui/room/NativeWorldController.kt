@@ -343,8 +343,6 @@ internal object WorldMapMath {
     }
 
     fun globenessForZoom(zoom: Double): Float = ((6.0 - zoom) / 1.0).toFloat().coerceIn(0f, 1f)
-
-    fun placeRadiusDp(zoom: Double): Float = 5.0f + 2.8f * smoothstep(2f, 14f, zoom.toFloat())
 }
 
 internal object WorldTestRegistry {

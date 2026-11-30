@@ -6,7 +6,6 @@ Lcn/musicpilgrimage/app/MusicArchiveState;
 Lcn/musicpilgrimage/app/MusicArchiveViewModel;
 Lcn/musicpilgrimage/app/MusicProfileDraft;
 Lcn/musicpilgrimage/app/MusicProfileEditorViewModel;
-Lcn/musicpilgrimage/app/MusicSpacePreviewActivity;
 Lcn/musicpilgrimage/app/MusicSpaceViewModel;
 Lcn/musicpilgrimage/app/MusicTripState;
 Lcn/musicpilgrimage/app/MusicTripViewModel;
@@ -189,10 +188,6 @@ SPLcn/musicpilgrimage/app/MusicProfileDraft;->equals(Ljava/lang/Object;)Z
 SPLcn/musicpilgrimage/app/MusicProfileEditorViewModel;-><clinit>()V
 SPLcn/musicpilgrimage/app/MusicProfileEditorViewModel;-><init>(Landroid/app/Application;)V
 SPLcn/musicpilgrimage/app/MusicProfileEditorViewModel;->getState()Lkotlinx/coroutines/flow/StateFlow;
-SPLcn/musicpilgrimage/app/MusicSpacePreviewActivity;-><clinit>()V
-SPLcn/musicpilgrimage/app/MusicSpacePreviewActivity;-><init>()V
-SPLcn/musicpilgrimage/app/MusicSpacePreviewActivity;->getSession()Lcn/musicpilgrimage/app/SessionViewModel;
-SPLcn/musicpilgrimage/app/MusicSpacePreviewActivity;->onCreate(Landroid/os/Bundle;)V
 SPLcn/musicpilgrimage/app/MusicSpaceViewModel;-><clinit>()V
 SPLcn/musicpilgrimage/app/MusicSpaceViewModel;-><init>(Landroid/app/Application;)V
 SPLcn/musicpilgrimage/app/MusicSpaceViewModel;->access$getContextPreferences$p(Lcn/musicpilgrimage/app/MusicSpaceViewModel;)Landroid/content/SharedPreferences;
@@ -579,8 +574,6 @@ SPLcn/musicpilgrimage/app/performance/PerformanceCatalogSync;-><init>(Lcn/musicp
 SPLcn/musicpilgrimage/app/performance/PerformanceCatalogSync;->sync$default(Lcn/musicpilgrimage/app/performance/PerformanceCatalogSync;ZZILjava/lang/Object;)Lcn/musicpilgrimage/app/performance/CatalogSyncOutcome;
 SPLcn/musicpilgrimage/app/performance/PerformanceCatalogSync;->sync(ZZ)Lcn/musicpilgrimage/app/performance/CatalogSyncOutcome;
 SPLcn/musicpilgrimage/app/performance/PerformanceCatalogSync;->validatedBaseUrl()Ljava/lang/String;
-SPLcn/musicpilgrimage/app/performance/PerformanceFlowKt;-><clinit>()V
-SPLcn/musicpilgrimage/app/performance/PerformanceFlowKt;->getLocalPerformancePreviews()Landroidx/compose/runtime/ProvidableCompositionLocal;
 SPLcn/musicpilgrimage/app/performance/PerformanceHttp;-><clinit>()V
 SPLcn/musicpilgrimage/app/performance/PerformanceHttp;-><init>()V
 SPLcn/musicpilgrimage/app/performance/PerformanceHttp;->getClient()Lokhttp3/OkHttpClient;

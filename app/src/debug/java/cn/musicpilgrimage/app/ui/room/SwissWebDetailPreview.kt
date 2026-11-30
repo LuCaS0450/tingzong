@@ -70,7 +70,6 @@ import java.util.concurrent.atomic.AtomicLong
 import kotlin.coroutines.resume
 
 private val webViewInstanceSeq = AtomicLong(1L)
-private const val DetailFontOrigin = "https://details.tingzong.local/fonts/"
 private const val DetailMapUrl = "https://details.tingzong.local/map/countries.json"
 private const val DetailPage = "file:///android_asset/design/swiss-details/index.html"
 private const val CoverPreviewWaitMillis = 120L
@@ -504,14 +503,7 @@ private data class CachedCoverPreview(val entryId: String?, val data: String?)
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
                 if (request.url.toString() == DetailMapUrl) return WebResourceResponse("application/json", "UTF-8", 200, "OK",
                     mapOf("Access-Control-Allow-Origin" to "*"), context.assets.open("design/swiss-world/countries.json"))
-                // The file-backed document needs a CORS-enabled origin for bundled web fonts.
-                val name = when (request.url.toString()) {
-                    DetailFontOrigin + "inter-variable.woff2" -> "inter-variable.woff2"
-                    DetailFontOrigin + "swiss-sans.woff2" -> "swiss-sans.woff2"
-                    else -> return null
-                }
-                return WebResourceResponse("font/woff2", null, 200, "OK",
-                    mapOf("Access-Control-Allow-Origin" to "*"), context.assets.open("design/swiss-details/fonts/$name"))
+                return null
             }
 
             override fun onPageFinished(view:WebView,url:String) {

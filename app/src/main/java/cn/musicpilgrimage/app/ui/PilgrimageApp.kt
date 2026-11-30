@@ -296,7 +296,6 @@ private fun usesEdgeToEdgeArchiveLayout(route:String?)=when(route) {
   val owner by session.signedIn.collectAsState();val recovery by session.recovery.collectAsState();val profile by session.profile.collectAsState()
   val openAuth by session.openAuth.collectAsState()
   key(Unit) {
-   var authPending by rememberSaveable {mutableStateOf(false)}
    var pendingForm by rememberSaveable {mutableStateOf<String?>(null)}
    val nav=rememberNavController();val entry by nav.currentBackStackEntryAsState();val route=entry?.destination?.route
    val navigationReady=entry!=null
@@ -367,10 +366,7 @@ private fun usesEdgeToEdgeArchiveLayout(route:String?)=when(route) {
    LaunchedEffect(route){
     if(route=="performance"||route=="perform/{song}")performanceLibrary.onWallEntered()
    }
-   val previewPlayable=LocalPerformancePreviews.current
-   val performanceItems=remember(performanceLibraryUi.items,previewPlayable) {
-    performanceLibraryUi.items+previewPlayable.filter{preview->performanceLibraryUi.items.none{it.id==preview.song.id}}.map{it.toCatalogItem()}
-   }
+   val performanceItems=performanceLibraryUi.items
    var performanceImmersive by remember{mutableStateOf(false)}
    var playFilterOpen by rememberSaveable{mutableStateOf(false)}
    var playSearchQuery by rememberSaveable{mutableStateOf("")}
@@ -491,14 +487,13 @@ private fun usesEdgeToEdgeArchiveLayout(route:String?)=when(route) {
     else leaveProfile {nav.popBackStack()}
    }
    val canUseTrips=owner!=null||allowGuestTrips
-   val login:()->Unit={authPending=true;session.clearError();session.notice.value=null;navigate("auth")}
+   val login:()->Unit={session.clearError();session.notice.value=null;navigate("auth")}
    val openTrips:()->Unit={if(!canUseTrips)login()else navigate("trips")}
    val addToTrip:(Place)->Unit={place->if(!canUseTrips)login()else {
     trips.dismissError();addTripEntry=nav.currentBackStackEntry?.id;addTripPlace=place.id
    }}
    val togglePlace:(String)->Unit={id->if(owner==null)login()else archive.togglePlace(id)}
    fun finishAuth() {
-    authPending=false
     pendingForm=null
     nav.navigate("room"){popUpTo(nav.graph.id){inclusive=true};launchSingleTop=true}
    }
@@ -509,8 +504,8 @@ private fun usesEdgeToEdgeArchiveLayout(route:String?)=when(route) {
    }
    val openProfile:(String)->Unit={if(owner==null)login() else navigate("profile/${Uri.encode(it)}")}
    // Cold-start callbacks can arrive before NavHost installs its graph.
-   LaunchedEffect(recovery,navigationReady){if(recovery&&navigationReady){authPending=true;navigate("auth")}}
-   LaunchedEffect(openAuth,navigationReady){if(openAuth&&navigationReady){authPending=true;navigate("auth");session.openAuth.value=false}}
+   LaunchedEffect(recovery,navigationReady){if(recovery&&navigationReady){navigate("auth")}}
+   LaunchedEffect(openAuth,navigationReady){if(openAuth&&navigationReady){navigate("auth");session.openAuth.value=false}}
    LaunchedEffect(owner,navigationReady,route,recovery) {
     if(navigationReady&&owner!=null&&!recovery&&route=="auth")finishAuth()
    }
@@ -911,7 +906,7 @@ private fun usesEdgeToEdgeArchiveLayout(route:String?)=when(route) {
      }?:Text("这个地点暂未收录，请返回重试。",Modifier.padding(24.dp))}
      page("trips"){if(!canUseTrips)LaunchedEffect(Unit){login()}else key(libraryOwner){RoomTripList(tripState,libraryOwner,tripCities,trips){navigate("trip/${Uri.encode(it)}")}}}
      page("trip/{id}"){e->if(!canUseTrips)LaunchedEffect(Unit){login()}else key(libraryOwner){tripState.trips.find{it.id==e.arguments?.getString("id")}?.let{RoomTripDetail(it,tripState,libraryOwner,trips,{id->navigate("place/${Uri.encode(id)}")},onBack=back,onDiscover={chooseModule("explore")},catalog=publicCatalog)}?:Text(if(tripState.busy)"正在载入行程…"else "这个行程暂不可用，请返回重试。",Modifier.padding(24.dp))}}
-     page("auth"){if(recovery)AuthScreen(session,{authPending=false;pendingForm=null;back()})else RoomEmailLoginRoute(account,{account.otp.reset();authPending=false;pendingForm=null;back()})}
+     page("auth"){if(recovery)AuthScreen(session,{pendingForm=null;back()})else RoomEmailLoginRoute(account,{account.otp.reset();pendingForm=null;back()})}
      page("edit-profile"){e->
       LaunchedEffect(owner){editor.load(true)}
       RoomProfileEditor(draft,editor::nickname,editor::choosePhoto,editor::removePhoto,{

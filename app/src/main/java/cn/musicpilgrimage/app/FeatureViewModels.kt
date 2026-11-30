@@ -7,7 +7,6 @@ import androidx.lifecycle.viewModelScope
 import cn.musicpilgrimage.app.data.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
-import org.json.JSONArray
 import org.json.JSONObject
 
 open class FeatureViewModel(app:Application):AndroidViewModel(app) {
@@ -78,12 +77,6 @@ class SessionViewModel(app:Application):FeatureViewModel(app) {
  fun resend(email:String) = work { repositories.auth.resend(email);notice.value="已请求重发验证邮件，请同时检查垃圾邮件" }
  fun reset(email:String) = work { repositories.auth.reset(email);notice.value="如果邮箱已注册，你将收到重置密码邮件" }
  fun password(value:String,done:()->Unit) = work { repositories.auth.password(value);done() }
- fun updateProfile(value:JSONObject,done:()->Unit)=work {
-  val expected=services.userId.value ?: return@work
-  repositories.content.save("profile_update",value)
-  val refreshed=repositories.auth.self()
-  if(services.userId.value==expected){profile.value=refreshed;done()}
- }
  fun callback(uri:Uri) = work { openAuth.value=true;repositories.auth.callback(uri);notice.value="邮箱验证已完成" }
  fun signOut(done:()->Unit) = work { repositories.auth.signOut();profile.value=null;done() }
  fun deleteAccount(done:()->Unit) = work {
@@ -119,20 +112,12 @@ internal data class PersonalRecordLoad(
 )
 
 class PersonalViewModel(app:Application):FeatureViewModel(app) {
- private var contentKind=""
  private var profileId=""
- val items=MutableStateFlow<List<ContentItem>>(emptyList())
  val submissions=MutableStateFlow<List<JSONObject>>(emptyList())
  val publicProfile=MutableStateFlow<JSONObject?>(null)
  internal val records=MutableStateFlow<PersonalRecordLoad?>(null)
  private var recordJob:Job?=null
- init { viewModelScope.launch { services.userId.drop(1).collect { recordJob?.cancel();recordJob=null;records.value=null;items.value=emptyList();submissions.value=emptyList();publicProfile.value=null;error.value=null } } }
- fun load(kind:String,more:Boolean=false)=work {
-  if(contentKind!=kind){items.value=emptyList();contentKind=kind}
-  val owner=services.userId.value ?: return@work
-  val rows=repositories.content.list(kind=kind,mine=true,offset=if(more)items.value.size else 0)
-  if(owner==services.userId.value)items.value=(if(more)items.value else emptyList())+rows
- }
+ init { viewModelScope.launch { services.userId.drop(1).collect { recordJob?.cancel();recordJob=null;records.value=null;submissions.value=emptyList();publicProfile.value=null;error.value=null } } }
  internal fun cachedRecords(owner:String,kind:String)=repositories.content.personalHistory.cached(owner,kind)
  internal fun refreshRecords(kind:String,force:Boolean=false,more:Boolean=false) {
   val owner=services.userId.value ?: return

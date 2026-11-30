@@ -77,7 +77,6 @@ internal object RoomColors {
     val Line = AppArt.Line
     val ArchiveWall = Wall
 }
-internal fun roomAsset(name:String,extension:String="webp") = "file:///android_asset/design/music-space/$name.$extension"
 internal object BundledCovers {
     private var index:JSONObject?=null
     @Synchronized fun model(context:android.content.Context,id:String,remote:String?):String? {

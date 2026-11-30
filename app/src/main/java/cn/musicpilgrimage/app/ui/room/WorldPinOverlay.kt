@@ -519,12 +519,11 @@ internal fun renderWorldPinArtwork(
     visited: Boolean = false,
     selected: Boolean = false,
     cluster: Boolean = false,
-    showClusterText: Boolean = false,
 ): Bitmap {
     val bitmap = worldPinBitmap(density)
     val bitmapSize = bitmap.width
     val center = bitmapSize / 2f
-    val zoom = if (snapToStreet) 11.0 else if (showClusterText) 3.0 else 1.0
+    val zoom = if (snapToStreet) 11.0 else 1.0
     val pointRadius = if (snapToStreet) 6.4f else 5.0f
     val radius = if (cluster) 7.6f else if (selected) pointRadius + 2.4f else pointRadius
     val stem = if (snapToStreet) {
@@ -539,17 +538,13 @@ internal fun renderWorldPinArtwork(
         face = 1f, stand = if (snapToStreet) 1f else 0f, opacity = 1f, light = 1f,
         highlight = 0f, lat = 0.0, lon = 0.0,
     )
-    val countPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        textAlign = Paint.Align.CENTER
-        typeface = Typeface.create("sans-serif", Typeface.BOLD)
-    }
     CanvasDrawScope().draw(
         Density(density),
         LayoutDirection.Ltr,
         GraphicsCanvas(bitmap.asImageBitmap()),
         Size(bitmapSize.toFloat(), bitmapSize.toFloat()),
     ) {
-        drawEnamelPin(artwork, zoom, density, countPaint, drawClusterCount = false)
+        drawEnamelPin(artwork, zoom, density)
     }
     return bitmap
 }
@@ -637,8 +632,6 @@ private fun DrawScope.drawEnamelPin(
     pin: ProjectedPin,
     zoom: Double,
     density: Float,
-    countPaint: Paint,
-    drawClusterCount: Boolean,
 ) {
     val opacity = pin.opacity
     val stand = pin.stand
@@ -811,22 +804,6 @@ private fun DrawScope.drawEnamelPin(
                 radius = coreR,
                 center = headCenter,
             )
-        }
-        if (drawClusterCount && numOpacity > 0.04f) {
-            val fontScale = when {
-                pin.pointCount >= 100 -> 0.78f
-                pin.pointCount >= 10 -> 0.88f
-                else -> 0.96f
-            }
-            countPaint.textSize = rPx * fontScale
-            countPaint.color = android.graphics.Color.argb(
-                (opacity * numOpacity * 255).roundToInt().coerceIn(0, 255),
-                36,
-                43,
-                39,
-            )
-            val baseline = pin.hy - (countPaint.descent() + countPaint.ascent()) / 2f
-            drawContext.canvas.nativeCanvas.drawText(pin.pointCount.toString(), pin.hx, baseline, countPaint)
         }
     }
 }
