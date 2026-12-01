@@ -134,7 +134,7 @@ class FormViewModel(app:Application):FeatureViewModel(app) {
   requireUserAction(body.length<=RECORD_BODY_LIMIT){"文字最多${RECORD_BODY_LIMIT}字"}
   if(kind=="message")requireUserAction(body.isNotBlank()){"请填写内容"}
   if(kind in listOf("new_location","correction")){
-   requireUserAction(payload.optString("association_type") in setOf("mv","album","song_title","lyric")){"请选择作品与地点的关联类型"}
+   requireUserAction(payload.optString("association_type") in setOf("mv","album","song_title","lyric","movie_soundtrack")){"请选择作品与地点的关联类型"}
    requireUserAction(payload.optString("association_excerpt").length<=200){"关联文字最多200字"}
    if(payload.optString("association_type") in setOf("song_title","lyric"))requireUserAction(payload.optString("association_excerpt").isNotBlank()){"请填写歌名或提到地点的短歌词"}
   }

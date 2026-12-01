@@ -14,8 +14,8 @@ const cors = {
 };
 const guestActions = new Set(["catalog", "search", "config"]);
 const allowedActions = new Set(["catalog","search","config","self","profile","content","nearby","submissions","admin",
- "profile_update","favorite","create_message","create_capsule","verify_visit","publish_recreation","update_content","delete_content","make_private",
- "like","report","submit","admin_status","admin_config","admin_hide","review_submission","resolve_report","revoke_badge",
+ "profile_update","favorite","create_message","verify_visit","publish_recreation","update_content","delete_content","make_private",
+ "like","report","submit","admin_status","admin_config","admin_hide","review_submission","resolve_report",
  "upload","cancel_upload","delete_account"]);
 const catalogCache = new ResponseCache(60_000);
 class BusinessError extends Error { constructor(message: string, readonly status=400) { super(message); } }
@@ -96,6 +96,8 @@ Deno.serve(async (req:Request) => {
    try {parsed=JSON.parse(body);} catch {throw new BusinessError("请求格式无效");}
    action=parsed.action;payload=parsed.payload??{};
    if(["challenges","scrapbook","answer"].includes(action)) throw new BusinessError("旧版挑战已下线",410);
+   if(action==="create_capsule") throw new BusinessError("音乐胶囊已下线，功能已关闭",410);
+   if(action==="revoke_badge") throw new BusinessError("徽章已下线，功能已关闭",410);
    if(!allowedActions.has(action) || !payload || Array.isArray(payload) || typeof payload!=="object") throw new BusinessError("未知操作");
   } else throw new BusinessError("不支持的请求",405);
   let actor:string|null=null;

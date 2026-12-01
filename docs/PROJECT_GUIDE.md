@@ -35,7 +35,7 @@
 - 需要特定界面截图时，支持选择截图的用例可加 `'-Pandroid.testInstrumentationRunnerArguments.captureScreenshots=sign-out-layout-fixture'`，直接运行设备测试时使用 `-e captureScreenshots sign-out-layout-fixture`。
 - 无类筛选的 `connectedDebugAndroidTest` 排除标注 `ExtendedDeviceTest` 的场景。整曲、重启、真实服务或本机私有目录验收按场景准备，再用 `class=完整类名#方法名` 或既有分阶段脚本运行。明确选择类时，先看该类是否混有需要额外准备的方法。
 - 涉及本机完整素材打包时，使用 `:app:testDebugUnitTest -PtingzongVerifyLocalAssets=true --tests '*RecordedSongTest' --tests '*ArchivePhotographyManifestTest'`。两组默认仍覆盖自包含的曲谱解析和清单合并逻辑。
-- Supabase 函数逻辑使用 `deno test supabase/functions/pilgrimage-v2/` 验证对应 `*_test.ts` 用例。托管服务和真实测试账号按相关流程单独验收（`supabase/tests/` 为已退役的 V1 PGlite 套件）。
+- Supabase 函数逻辑使用 `deno test supabase/functions/pilgrimage-v2/` 验证对应 `*_test.ts` 用例，数据库规则使用 `python scripts/cloud_sql_check.py`（基于 `supabase/v2/tests/rules.sql` 事务回滚校验）。托管服务和真实测试账号按相关流程单独验收。
 - 跨模块的大批变更在合并前按风险补回归。正式源码交付包单独解压构建一次。
 
 提交和素材维护按[版本管理约定](VERSION_CONTROL.md)执行。本机 `CODEX_CONTEXT_INDEX.md` 记录阶段状态和验证结果，`DOCUMENT_INDEX.md` 索引现行文档、来源和留档。

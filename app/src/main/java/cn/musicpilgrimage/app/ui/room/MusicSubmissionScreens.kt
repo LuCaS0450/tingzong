@@ -107,7 +107,7 @@ import org.json.JSONObject
                 SubmissionField("title","相关作品",fields,vm,!busy)
                 SubmissionField("artist","歌手",fields,vm,!busy)
                 Text("关联类型",fontSize=14.sp,color=RoomColors.Ink)
-                listOf(listOf("mv","album"),listOf("song_title","lyric")).forEach { row ->
+                listOf(listOf("mv","album"),listOf("song_title","lyric"),listOf("movie_soundtrack")).forEach { row ->
                     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                         row.forEach { type ->
                             val selected=fields.optString("association_type")==type

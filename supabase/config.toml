@@ -1,5 +1,7 @@
 project_id = "music-pilgrimage"
 
+# Live signup is dynamically gated by the V2 Auth Hook (public.pilgrimage_before_user_created)
+# reading v2.app_config.registration_enabled and v2.registration_guard.
 [auth]
 enable_signup = false
 
@@ -10,9 +12,6 @@ enable_confirmations = true
 [auth.rate_limit]
 sign_in_sign_ups = 30
 token_refresh = 150
-
-[functions.app-api]
-verify_jwt = false
 
 [functions.pilgrimage-v2]
 verify_jwt = false
