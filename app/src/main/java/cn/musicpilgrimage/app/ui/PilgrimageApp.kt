@@ -762,7 +762,6 @@ private fun usesEdgeToEdgeArchiveLayout(route:String?)=when(route) {
       LaunchedEffect(e.id,kind){replaceLegacyRoute(e,"archive/$kind")}
      }
      page("song/{id}"){e->musicCatalog.works.find{it.id==e.arguments?.getString("id")}?.let {work->
-      LaunchedEffect(work.id,libraryOwner){music.browseWork(work.id)}
       val playableTrack=findPerformanceForWork(work)
       RoomSong(work,musicCatalog.releases.find{it.id==work.releaseId}?.title.orEmpty(),work.id in musicFavorites.songs,{music.toggleFavorite(work.id)},
        {openArchivePlace(e,it,work.places)},
@@ -848,8 +847,7 @@ private fun usesEdgeToEdgeArchiveLayout(route:String?)=when(route) {
          PerformanceFlow(readyEntry,libraryOwner,back,
            performanceArtworkFor(song.title,song.artist,performanceItem.workKey,song.placeIds.ifEmpty{performanceItem.placeIds}),
            related,{performanceImmersive=it},
-           importing=performanceLibraryUi.importing==song.id,importProgress=performanceLibraryUi.progress,
-           importMessage=performanceLibraryUi.error ?: performanceLibraryUi.notice,directStart=true)
+           importMessage=performanceLibraryUi.error,directStart=true)
         } else {
           val status=performanceLibraryUi.downloads[performanceItem.id]
           RoomPerformanceLoading(

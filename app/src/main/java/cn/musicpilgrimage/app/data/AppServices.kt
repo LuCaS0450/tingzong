@@ -39,10 +39,6 @@ class AppServices(context:Context) {
  val photos=PhotoFiles(app)
  val location=DeviceLocation(app)
  val scope=CoroutineScope(SupervisorJob()+Dispatchers.Main.immediate)
- init {
-  scope.launch(Dispatchers.IO) { LegacyChallengeCleanup.run(app) }
-  scope.launch { drafts.retireCapsules() }
- }
  // The SDK updates its current session after metadata saves; serialize this with login/logout.
  private val authMutation=Mutex()
  private val catalogLock=Mutex()

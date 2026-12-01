@@ -56,14 +56,6 @@
 
 # Commercial recordings, song charts, artwork and old fixtures stay local.
 /app/src/debug/assets/*
-!/app/src/debug/assets/design/
-/app/src/debug/assets/design/*
-!/app/src/debug/assets/design/swiss-details/
-/app/src/debug/assets/design/swiss-details/*
-!/app/src/debug/assets/design/swiss-details/index.html
-!/app/src/debug/assets/design/swiss-details/approved-renderers.js
-!/app/src/debug/assets/design/swiss-details/approved-styles.css
-!/app/src/debug/assets/design/swiss-details/native-adapter.js
 
 # Media is opt-in; see docs/PUBLIC_ASSETS.md before adding an exception.
 *.png

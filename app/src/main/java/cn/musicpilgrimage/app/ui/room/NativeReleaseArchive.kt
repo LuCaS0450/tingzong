@@ -95,7 +95,6 @@ internal fun NativeReleaseArchive(
             firstPaint = imageReady,
             failed = failed,
             expectedGeneration = entering?.generation,
-            nativeDestination = true,
         )
     }
 

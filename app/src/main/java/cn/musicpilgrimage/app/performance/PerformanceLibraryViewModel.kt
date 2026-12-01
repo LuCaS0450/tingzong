@@ -3,7 +3,6 @@ package cn.musicpilgrimage.app.performance
 import android.app.Application
 import android.content.Context
 import android.net.ConnectivityManager
-import android.net.Uri
 import android.os.SystemClock
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
@@ -30,9 +29,6 @@ internal data class PerformanceLibraryUi(
     val syncing: Boolean = false,
     val items: List<PerformanceCatalogItem> = emptyList(),
     val entries: List<PerformanceEntry> = emptyList(),
-    val importing: String? = null,
-    val progress: Float = 0f,
-    val notice: String? = null,
     val error: String? = null,
     val catalogError: String? = null,
     val downloads: Map<String, AudioDownloadState> = emptyMap(),
@@ -140,8 +136,6 @@ internal class PerformanceLibraryViewModel(application: Application) : AndroidVi
         loaded: Boolean = mutable.value.loaded,
         syncing: Boolean = mutable.value.syncing,
         catalogError: String? = mutable.value.catalogError,
-        notice: String? = mutable.value.notice,
-        importing: String? = mutable.value.importing,
     ) {
         mutable.value = mutable.value.copy(
             loaded = loaded,
@@ -149,8 +143,6 @@ internal class PerformanceLibraryViewModel(application: Application) : AndroidVi
             items = items,
             entries = items.mapNotNull { it.entry },
             catalogError = catalogError,
-            notice = notice,
-            importing = importing,
         )
     }
 
@@ -428,36 +420,6 @@ internal class PerformanceLibraryViewModel(application: Application) : AndroidVi
 
     fun waitForWifi() {
         mutable.value = mutable.value.copy(mobileConfirmationSongId = null)
-    }
-
-    fun importAudio(songId: String, uri: Uri) {
-        if (mutable.value.importing != null) return
-        val song = mutable.value.entries.find { it.song.id == songId }?.song ?: return
-        mutable.value = mutable.value.copy(importing = songId, progress = 0f, notice = null, error = null)
-        viewModelScope.launch {
-            try {
-                withContext(Dispatchers.IO) {
-                    val job = currentCoroutineContext()
-                    getApplication<Application>().contentResolver.openInputStream(uri)?.use { input ->
-                        store.import(song, input) { progress ->
-                            job.ensureActive()
-                            mutable.update { it.copy(progress = progress) }
-                        }
-                    } ?: error("无法打开音源包，请重新选择")
-                }
-                val refreshed = loadFromLocalCache()
-                publishItems(refreshed, loaded = true, notice = "音源已就绪", importing = null)
-            } catch (cancel: CancellationException) {
-                throw cancel
-            } catch (error: Exception) {
-                Log.w("PerformanceLibrary", "Unable to import the music", error)
-                mutable.value = mutable.value.copy(importing = null, error = "这份音乐无法导入，请重新选择文件")
-            }
-        }
-    }
-
-    fun dismissNotice() {
-        mutable.value = mutable.value.copy(notice = null, error = null)
     }
 
     companion object {

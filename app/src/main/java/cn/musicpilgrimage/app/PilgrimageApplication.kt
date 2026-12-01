@@ -2,7 +2,6 @@ package cn.musicpilgrimage.app
 
 import android.app.Application
 import android.content.ComponentCallbacks2
-import android.os.Build
 import cn.musicpilgrimage.app.data.AppHttp
 import cn.musicpilgrimage.app.data.AppServices
 import cn.musicpilgrimage.app.ui.room.PianoWallTextures
@@ -11,9 +10,6 @@ import cn.musicpilgrimage.app.ui.room.RoomShadowCache
 import coil.Coil
 import coil.ImageLoader
 import coil.ImageLoaderFactory
-import coil.decode.GifDecoder
-import coil.decode.ImageDecoderDecoder
-import coil.decode.SvgDecoder
 import coil.disk.DiskCache
 import coil.memory.MemoryCache
 import java.io.File
@@ -60,14 +56,6 @@ class PilgrimageApplication : Application(), ImageLoaderFactory {
                     .build()
             }
             .allowRgb565(true)
-            .components {
-                if (Build.VERSION.SDK_INT >= 28) {
-                    add(ImageDecoderDecoder.Factory())
-                } else {
-                    add(GifDecoder.Factory())
-                }
-                add(SvgDecoder.Factory())
-            }
             .crossfade(true)
             .build()
     }

@@ -31,7 +31,6 @@ Lcn/musicpilgrimage/app/data/EmailOtpController$Companion;
 Lcn/musicpilgrimage/app/data/EmailOtpController;
 Lcn/musicpilgrimage/app/data/EmailOtpState;
 Lcn/musicpilgrimage/app/data/JsonCodecKt;
-Lcn/musicpilgrimage/app/data/LegacyChallengeCleanup;
 Lcn/musicpilgrimage/app/data/LibrarySyncStatus;
 Lcn/musicpilgrimage/app/data/LocalCatalogCorrection;
 Lcn/musicpilgrimage/app/data/LocalCatalogCorrectionsKt;
@@ -306,7 +305,6 @@ SPLcn/musicpilgrimage/app/data/DeviceLocation;-><clinit>()V
 SPLcn/musicpilgrimage/app/data/DeviceLocation;-><init>(Landroid/content/Context;)V
 SPLcn/musicpilgrimage/app/data/DraftStore;-><clinit>()V
 SPLcn/musicpilgrimage/app/data/DraftStore;-><init>(Landroid/content/Context;)V
-SPLcn/musicpilgrimage/app/data/DraftStore;->retireCapsules(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 SPLcn/musicpilgrimage/app/data/DraftStoreKt;-><clinit>()V
 SPLcn/musicpilgrimage/app/data/DraftStoreKt;->access$getDraftDataStore(Landroid/content/Context;)Landroidx/datastore/core/DataStore;
 SPLcn/musicpilgrimage/app/data/DraftStoreKt;->getDraftDataStore(Landroid/content/Context;)Landroidx/datastore/core/DataStore;
@@ -339,9 +337,6 @@ SPLcn/musicpilgrimage/app/data/JsonCodecKt;->releaseArtworkFromJson(Lorg/json/JS
 SPLcn/musicpilgrimage/app/data/JsonCodecKt;->sceneFromJson(Lorg/json/JSONObject;)Lcn/musicpilgrimage/app/data/Scene;
 SPLcn/musicpilgrimage/app/data/JsonCodecKt;->stringOrNull(Lorg/json/JSONObject;Ljava/lang/String;)Ljava/lang/String;
 SPLcn/musicpilgrimage/app/data/JsonCodecKt;->strings(Lorg/json/JSONArray;)Ljava/util/List;
-SPLcn/musicpilgrimage/app/data/LegacyChallengeCleanup;-><clinit>()V
-SPLcn/musicpilgrimage/app/data/LegacyChallengeCleanup;-><init>()V
-SPLcn/musicpilgrimage/app/data/LegacyChallengeCleanup;->run(Landroid/content/Context;)V
 SPLcn/musicpilgrimage/app/data/LibrarySyncStatus;->$values()[Lcn/musicpilgrimage/app/data/LibrarySyncStatus;
 SPLcn/musicpilgrimage/app/data/LibrarySyncStatus;-><clinit>()V
 SPLcn/musicpilgrimage/app/data/LibrarySyncStatus;-><init>(Ljava/lang/String;I)V
@@ -487,7 +482,6 @@ SPLcn/musicpilgrimage/app/design/AppArt;->getSubtle-0d7_KjU()J
 SPLcn/musicpilgrimage/app/design/AppArt;->getWallMuted-0d7_KjU()J
 SPLcn/musicpilgrimage/app/design/AppPreferences$Companion;-><init>()V
 SPLcn/musicpilgrimage/app/design/AppPreferences$Companion;-><init>(Lkotlin/jvm/internal/DefaultConstructorMarker;)V
-SPLcn/musicpilgrimage/app/design/AppPreferences$Companion;->migrateLegacyFile(Landroid/content/Context;)V
 SPLcn/musicpilgrimage/app/design/AppPreferences;-><clinit>()V
 SPLcn/musicpilgrimage/app/design/AppPreferences;-><init>(Landroid/content/Context;)V
 SPLcn/musicpilgrimage/app/design/AppPreferences;->access$getAvOffsetKey$p(Lcn/musicpilgrimage/app/design/AppPreferences;)Landroidx/datastore/preferences/core/Preferences$Key;
@@ -583,10 +577,8 @@ SPLcn/musicpilgrimage/app/performance/PerformanceLibraryUi;-><init>(ZZLjava/util
 SPLcn/musicpilgrimage/app/performance/PerformanceLibraryUi;->copy$default(Lcn/musicpilgrimage/app/performance/PerformanceLibraryUi;ZZLjava/util/List;Ljava/util/List;Ljava/lang/String;FLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Ljava/lang/String;ILjava/lang/Object;)Lcn/musicpilgrimage/app/performance/PerformanceLibraryUi;
 SPLcn/musicpilgrimage/app/performance/PerformanceLibraryUi;->copy(ZZLjava/util/List;Ljava/util/List;Ljava/lang/String;FLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Ljava/lang/String;)Lcn/musicpilgrimage/app/performance/PerformanceLibraryUi;
 SPLcn/musicpilgrimage/app/performance/PerformanceLibraryUi;->equals(Ljava/lang/Object;)Z
-SPLcn/musicpilgrimage/app/performance/PerformanceLibraryUi;->getImporting()Ljava/lang/String;
 SPLcn/musicpilgrimage/app/performance/PerformanceLibraryUi;->getItems()Ljava/util/List;
 SPLcn/musicpilgrimage/app/performance/PerformanceLibraryUi;->getMobileConfirmationSongId()Ljava/lang/String;
-SPLcn/musicpilgrimage/app/performance/PerformanceLibraryUi;->getNotice()Ljava/lang/String;
 SPLcn/musicpilgrimage/app/performance/PerformanceLibraryUi;->getSyncing()Z
 SPLcn/musicpilgrimage/app/performance/PerformanceLibraryViewModel$Companion;-><init>()V
 SPLcn/musicpilgrimage/app/performance/PerformanceLibraryViewModel$Companion;-><init>(Lkotlin/jvm/internal/DefaultConstructorMarker;)V

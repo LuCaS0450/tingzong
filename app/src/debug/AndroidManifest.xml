@@ -1,17 +1,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
-        <activity android:name="cn.musicpilgrimage.app.SwissDetailReviewActivity"
-            android:exported="true" android:label="听踪 · 详情只读样本"
-            android:theme="@style/Theme.MusicPilgrimage" />
         <activity android:name="cn.musicpilgrimage.app.MusicSpacePreviewActivity"
             android:exported="true" android:label="听踪 · 音乐空间预览"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout"
             android:windowSoftInputMode="adjustResize|stateAlwaysHidden"
             android:theme="@style/Theme.MusicPilgrimage" />
-        <activity android:name="cn.musicpilgrimage.app.piano.PianoPilotActivity"
-            android:exported="true" android:label="听踪 · 钢琴试奏"
-            android:theme="@style/Theme.MusicPilgrimage">
-        </activity>
         <activity android:name="cn.musicpilgrimage.app.performance.RhythmComparisonActivity"
             android:exported="false" android:theme="@style/Theme.MusicPilgrimage" />
     </application>

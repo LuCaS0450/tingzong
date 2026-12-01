@@ -20,16 +20,6 @@ class DraftStore(private val context:Context) {
   context.draftDataStore.edit { it[key(owner,form)]=copy.toString() }
  }
  suspend fun remove(owner:String,form:String) { context.draftDataStore.edit { it.remove(key(owner,form)) } }
- /** Keys are owner-hash:kind:target:record. Remove only the retired kind, across owners. */
- suspend fun retireCapsules():Int {
-  var removed=0
-  context.draftDataStore.edit { prefs ->
-   val keys=prefs.asMap().keys.filter { it.name.substringAfter(':',"").startsWith("capsule:") }
-   removed=keys.size
-   keys.forEach { prefs.remove(stringPreferencesKey(it.name)) }
-  }
-  return removed
- }
  suspend fun clearOwner(owner:String) {
   val paths=mutableSetOf<String>()
   context.draftDataStore.edit { prefs ->

@@ -16,8 +16,7 @@
     public static final *** Companion;
 }
 
-# 4. AndroidSVG / Ktor / OkHttp / Room rules
--keep class com.caverock.androidsvg.** { *; }
+# 4. Ktor / OkHttp / Room rules
 -dontwarn io.ktor.**
 -dontwarn okhttp3.**
 -dontwarn okio.**
