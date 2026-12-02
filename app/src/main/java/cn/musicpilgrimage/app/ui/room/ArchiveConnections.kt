@@ -1,6 +1,7 @@
 package cn.musicpilgrimage.app.ui.room
 
 import android.content.Context
+import androidx.compose.ui.unit.IntSize
 import cn.musicpilgrimage.app.data.MusicCatalogue
 import cn.musicpilgrimage.app.data.MusicPlaceLink
 import cn.musicpilgrimage.app.data.Place
@@ -103,6 +104,7 @@ internal fun Place.archiveConnections(
 internal data class ArchivePhoto(
     val asset: String, val url: String, val description: String, val width: Int, val height: Int,
     val author: String, val license: String, val licenseUrl: String, val source: String,
+    val originalSize: IntSize,
 ) {
     val previewSources get() = listOf(asset, url).filter(String::isNotBlank).distinct()
 
@@ -137,11 +139,14 @@ internal object ArchivePhotography {
     @Synchronized fun photo(context: Context, place: Place): ArchivePhoto? {
         val data = manifest ?: loadManifest(context).also { manifest = it }
         val row = data.optJSONObject(place.id) ?: return null
+        val width = row.getInt("width")
+        val height = row.getInt("height")
         return ArchivePhoto(
             asset = "file:///android_asset/design/swiss-details/media/place-photography/${place.id}.webp",
             url = row.getString("url"), description = row.getString("description"),
-            width = row.getInt("width"), height = row.getInt("height"), author = row.getString("author"),
+            width = width, height = height, author = row.getString("author"),
             license = row.getString("license"), licenseUrl = row.getString("licenseUrl"), source = row.getString("source"),
+            originalSize = IntSize(row.optInt("originalWidth", width), row.optInt("originalHeight", height)),
         )
     }
 }

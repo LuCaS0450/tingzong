@@ -323,7 +323,7 @@ internal fun WorldPlaceSummary(
                         }
                     }
                     Column(Modifier.fillMaxWidth().padding(horizontal = SwissTokens.ContentInset)) {
-                        WorldSummaryPreview(presented)
+                        WorldSummaryPreview(presented, enabled = actionsEnabled)
                         HorizontalDivider(color = RoomColors.Line.copy(alpha = 0.85f), thickness = 0.5.dp)
                         Spacer(Modifier.height(12.dp))
                         val id = presented.place.id
@@ -355,26 +355,21 @@ internal fun WorldPlaceSummary(
 }
 
 @Composable
-private fun WorldSummaryPreview(entry: WorldPlaceEntry) {
+private fun WorldSummaryPreview(entry: WorldPlaceEntry, enabled: Boolean) {
     val context = LocalContext.current
     val scene = entry.scene
-    val sceneSources = remember(context, scene) {
-        if (scene?.imageApproved == true) {
-            listOfNotNull(SwissDetailMedia(context).scene(scene), scene.thumbnailUrl, scene.imageUrl)
-                .filter(String::isNotBlank).distinct()
-        } else emptyList()
-    }
-    var sceneUnavailable by rememberSaveable(scene?.id, sceneSources) { mutableStateOf(false) }
-    val useScene = sceneSources.isNotEmpty() && !sceneUnavailable
+    val scenePicture = remember(context, scene) { SwissDetailMedia(context).scenePicture(scene) }
+    var sceneUnavailable by rememberSaveable(scene?.id, scenePicture) { mutableStateOf(false) }
+    val useScene = scenePicture != null && !sceneUnavailable
     val photo = remember(context, entry.place, useScene) {
         if (useScene) null else ArchivePhotography.photo(context, entry.place)
     }
     var photoUnavailable by rememberSaveable(photo?.asset) { mutableStateOf(false) }
-    val sources = if (useScene) sceneSources else photo?.takeUnless { photoUnavailable }?.previewSources.orEmpty()
-    if (scene == null && sources.isEmpty()) return
+    val picture = if (useScene) scenePicture else photo?.takeUnless { photoUnavailable }?.picture()
+    if (scene == null && picture == null) return
 
     val initialRatio = scene?.aspectRatio ?: photo?.let { it.width.toFloat() / it.height.coerceAtLeast(1) } ?: 1f
-    var ratio by rememberSaveable(entry.place.id, scene?.id, sceneSources, photo?.asset) { mutableFloatStateOf(initialRatio.coerceIn(.65f, 1.85f)) }
+    var ratio by rememberSaveable(entry.place.id, scene?.id, picture) { mutableFloatStateOf(initialRatio.coerceIn(.65f, 1.85f)) }
     val artist = scene?.artistName.orEmpty().trim()
     Spacer(Modifier.height(12.dp))
     HorizontalDivider(color = RoomColors.Line.copy(alpha = 0.65f), thickness = 0.5.dp)
@@ -386,17 +381,20 @@ private fun WorldSummaryPreview(entry: WorldPlaceEntry) {
         if (scene != null) {
             WorldSummaryPreviewText(scene, artist, Modifier.weight(1f))
         }
-        if (sources.isNotEmpty()) {
+        if (picture != null) {
             val imageHeight = 56f
             val imageWidth = (imageHeight * ratio).coerceIn(42f, 100f)
-            ArchivePreviewImage(
-                sources,
+            ArchiveImage(
+                "world-summary:${entry.place.id}:${if (useScene) scene?.id else "photo"}",
+                picture,
+                if (useScene && scene != null) "《${scene.work}》${scene.archiveMediaLabel()}" else photo?.description.orEmpty(),
                 Modifier.size(imageWidth.dp, imageHeight.dp)
                     .shadow(2.dp, clip = false)
                     .border(0.5.dp, RoomColors.Ink.copy(alpha = 0.09f))
                     .clipToBounds()
                     .background(RoomColors.Wall),
-                ContentScale.Fit,
+                credit = if (useScene) scene?.imageCredit?.let(::stripCreditUrls) else photo?.let { "${it.author} · ${it.license}" },
+                enabled = enabled,
                 loadedTag = if (useScene) "world-summary-art" else "world-summary-place-photo",
                 onLoaded = { drawable ->
                     if (drawable.intrinsicWidth > 1 && drawable.intrinsicHeight > 1) {

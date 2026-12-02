@@ -118,24 +118,26 @@ internal fun ArchiveFavoriteIcon(favorite: Boolean, description: String?, modifi
 @Composable
 internal fun ArchiveImage(
     id: String,
-    model: String,
+    picture: ArchivePicture,
     description: String,
     modifier: Modifier,
-    fallback: String? = null,
     credit: String? = null,
     timestamp: String? = null,
     scale: ContentScale = ContentScale.Fit,
     onSources: (() -> Unit)? = null,
     onUnavailable: (() -> Unit)? = null,
-    fullImage: String? = null,
-    fullImageSize: IntSize = IntSize.Zero,
     thumbnail: ImageBitmap? = null,
     sleeve: Boolean = false,
+    enabled: Boolean = true,
+    loadedTag: String? = null,
+    onLoaded: (Drawable) -> Unit = {},
 ) {
     val viewer = LocalPhotoViewerCoordinator.current
-    var source by remember(model, fallback) { mutableStateOf(model) }
+    var index by remember(picture.previewSources) { mutableIntStateOf(0) }
+    val source = picture.previewSources.getOrNull(index) ?: return
     var ratio by remember(source) { mutableFloatStateOf(1f) }
-    var loaded by remember(source) { mutableStateOf(false) }
+    var drawable by remember(source) { mutableStateOf<Drawable?>(null) }
+    val loaded = drawable != null
     var failed by remember(source) { mutableStateOf(false) }
     var viewing by remember(id, source) { mutableStateOf(false) }
     var bounds by remember(id, source) { mutableStateOf<Rect?>(null) }
@@ -143,13 +145,13 @@ internal fun ArchiveImage(
     val unavailable by rememberUpdatedState(onUnavailable)
     val placeholder = remember(thumbnail) { thumbnail?.let { BitmapPainter(it) } }
     Box(
-        modifier.onGloballyPositioned { coordinates ->
+        (if (loaded && loadedTag != null) modifier.testTag(loadedTag) else modifier).onGloballyPositioned { coordinates ->
             val visible = coordinates.boundsInRoot()
             val measured = coordinates.size
             bounds = visible.takeIf {
                 it.width >= measured.width - 1 && it.height >= measured.height - 1
             }
-        }.clickable(enabled = loaded && !hidden, role = Role.Button, onClickLabel = "查看$description") { viewing = true }
+        }.clickable(enabled = enabled && loaded && !hidden, role = Role.Button, onClickLabel = "查看大图") { viewing = true }
             .drawWithContent { if (viewer?.hiddenPhotoId != id) drawContent() }
             .then(if (sleeve) Modifier.sleeveShadow().coverSleeve() else Modifier)
             .clipToBounds()
@@ -158,15 +160,16 @@ internal fun ArchiveImage(
         AsyncImage(
             source, description, Modifier.fillMaxSize(), placeholder = placeholder, contentScale = scale,
             onSuccess = {
-                val drawable = it.result.drawable
-                if (drawable.intrinsicWidth > 0 && drawable.intrinsicHeight > 0) {
-                    ratio = drawable.intrinsicWidth.toFloat() / drawable.intrinsicHeight
+                val result = it.result.drawable
+                if (result.intrinsicWidth > 0 && result.intrinsicHeight > 0) {
+                    ratio = result.intrinsicWidth.toFloat() / result.intrinsicHeight
                 }
-                loaded = true
+                drawable = result
                 failed = false
+                onLoaded(result)
             },
             onError = {
-                if (!fallback.isNullOrBlank() && source != fallback) source = fallback
+                if (index + 1 < picture.previewSources.size) index++
                 else {
                     failed = true
                     unavailable?.invoke()
@@ -187,20 +190,17 @@ internal fun ArchiveImage(
     }
     if (viewing) {
         val context = LocalContext.current
-        val originalImage by produceState<ImageRequest?>(null, source, fullImage, fullImageSize) {
-            if (fullImage != null) {
-                val original = archiveOriginalSource(context, source, fullImage, fullImageSize)
-                // The viewer starts at the thumbnail's bounds. Decode independent of the morph size.
-                value = ImageRequest.Builder(context).data(original).size(Size.ORIGINAL)
-                    .memoryCacheKey("archive-original:$original").build()
-            }
+        val originalImage by produceState<ImageRequest?>(null, source, picture.original, picture.originalSize) {
+            val original = picture.original?.let { archiveOriginalSource(context, source, it, picture.originalSize) } ?: source
+            // Keep the decode size independent of the thumbnail bounds used for the opening animation.
+            value = ImageRequest.Builder(context).data(original).size(Size.ORIGINAL).placeholder(drawable).error(drawable)
+                .memoryCacheKey("archive-original:$original").build()
         }
-        val viewerImage = if (fullImage == null) source else originalImage
-        viewerImage?.let { image ->
+        originalImage?.let { image ->
             RoomCommunityPhotoViewer(
                 image, description, credit = credit, sourceBoundsInRoot = bounds, sourceAspectRatio = ratio,
                 sourceIsCroppedCover = scale == ContentScale.Crop, sourceId = id, onSources = onSources,
-                showOriginalLoadStatus = fullImage != null,
+                showOriginalLoadStatus = true,
             ) { viewing = false }
         }
     }
@@ -216,6 +216,6 @@ private suspend fun archiveOriginalSource(context: Context, preview: String, ori
                 BitmapFactory.decodeStream(it, null, bounds)
             }
         }
-        if (bounds.outWidth == expected.width && bounds.outHeight == expected.height) preview else original
+        if (bounds.outWidth >= expected.width && bounds.outHeight >= expected.height) preview else original
     }
 }

@@ -70,10 +70,12 @@ internal fun NativeWorkArchive(
                 ) {
                     if (cover.isNotBlank()) {
                         ArchiveImage(
-                            "$entryId:work:${work.id}", cover, "作品发行封面",
+                            "$entryId:work:${work.id}",
+                            ArchivePicture(cover, art?.thumbnailUrl, art?.imageUrl, art?.imageWidth, art?.imageHeight),
+                            "作品发行封面",
                             Modifier.padding(start = inset, top = 20.dp, end = inset)
                                 .fillMaxWidth().aspectRatio(ratio).testTag("work-archive-cover"),
-                            fallback = art?.imageUrl, credit = art?.imageCredit?.let { stripCreditUrls(it, trimMidDot = true) },
+                            credit = art?.imageCredit?.let { stripCreditUrls(it, trimMidDot = true) },
                             onSources = { sources = true },
                             thumbnail = transitionThumbnail,
                             sleeve = true,

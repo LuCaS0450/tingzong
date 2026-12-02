@@ -29,7 +29,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cn.musicpilgrimage.app.R
@@ -47,7 +46,6 @@ internal fun NativePlaceArchive(
     archive: JSONObject,
     photo: ArchivePhoto?,
     targets: Map<String, MusicArchiveTarget>,
-    fallbacks: JSONObject,
     favorite: Boolean,
     favoriteBusy: Boolean,
     onFavorite: () -> Unit,
@@ -77,9 +75,9 @@ internal fun NativePlaceArchive(
                         .padding(start = 4.dp, top = 4.dp, end = 4.dp, bottom = 5.dp),
                 ) {
                     ArchiveImage(
-                        "$entryId:place-photo:${place.id}", photo.asset, photo.description,
+                        "$entryId:place-photo:${place.id}", photo.picture(), photo.description,
                         Modifier.heightIn(max = 330.dp).aspectRatio(ratio).testTag("place-archive-photo"),
-                        fallback = photo.url, credit = "${photo.author} · ${photo.license}",
+                        credit = "${photo.author} · ${photo.license}",
                         onSources = onSources, onUnavailable = { useLocator = true },
                         thumbnail = transitionThumbnail,
                     )
@@ -125,19 +123,16 @@ internal fun NativePlaceArchive(
                         val work = row.optString("work")
                         val media = row.optJSONObject("media")
                         if (media != null) {
-                            val image = media.optString("image")
                             val label = media.optString("label")
                             val seconds = media.optInt("timestamp", -1)
                             ArchiveImage(
-                                "$entryId:connection:${place.id}:$groupIndex:$rowIndex", image, "《$work》$label",
+                                "$entryId:connection:${place.id}:$groupIndex:$rowIndex", media.archivePicture(), "《$work》$label",
                                 Modifier.width(88.dp).aspectRatio(if (media.optBoolean("isMv") || media.optBoolean("showLabel")) 16f / 9f else 1.32f)
                                     .testTag("place-archive-connection-image"),
-                                fallback = fallbacks.optString(image), credit = stripCreditUrls(media.optString("credit")).takeIf(String::isNotBlank),
+                                credit = stripCreditUrls(media.optString("credit")).takeIf(String::isNotBlank),
                                 timestamp = seconds.takeIf { it >= 0 }?.let { "${it / 60}:${(it % 60).toString().padStart(2, '0')}" },
                                 scale = if (media.optBoolean("isMv")) ContentScale.Crop else ContentScale.Fit,
                                 onSources = onSources,
-                                fullImage = media.optString("fullImage").takeIf(String::isNotBlank),
-                                fullImageSize = IntSize(media.optInt("originalWidth"), media.optInt("originalHeight")),
                             )
                         }
                         Row(

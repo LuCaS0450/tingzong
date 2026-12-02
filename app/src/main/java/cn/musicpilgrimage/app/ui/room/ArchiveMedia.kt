@@ -13,6 +13,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cn.musicpilgrimage.app.data.*
@@ -27,6 +28,26 @@ internal data class ArchivePlaceLink(
     val location: String,
     val relations: String,
     val photo: ArchivePhoto?,
+)
+
+internal data class ArchivePicture(
+    val previewSources: List<String>,
+    val original: String?,
+    val originalSize: IntSize,
+) {
+    constructor(preview: String?, thumbnail: String?, original: String?, width: Int?, height: Int?) : this(
+        listOfNotNull(preview, thumbnail, original).filter(String::isNotBlank).distinct(),
+        original?.takeIf(String::isNotBlank),
+        IntSize(width ?: 0, height ?: 0),
+    )
+}
+
+internal fun ArchivePhoto.picture() = ArchivePicture(previewSources, url.takeIf(String::isNotBlank), originalSize)
+
+internal fun JSONObject.archivePicture() = ArchivePicture(
+    optJSONArray("previewSources")?.let { array -> List(array.length(), array::getString) }.orEmpty(),
+    optString("fullImage").takeIf(String::isNotBlank),
+    IntSize(optInt("originalWidth"), optInt("originalHeight")),
 )
 
 private object SwissDetailMediaCache {
@@ -53,22 +74,25 @@ private object SwissDetailMediaCache {
 
 internal class SwissDetailMedia(private val context:Context) {
     private val reviewed: JSONObject get() = SwissDetailMediaCache.reviewed(context)
-    val fallbacks=JSONObject()
     fun artwork(art:ReleaseArtwork?):String {
         if(art?.approved!=true)return ""
         return reviewed.optString(art.id).ifBlank{BundledCovers.model(context,art.id,art.imageUrl).orEmpty()}
     }
-    fun scene(scene:Scene?, preferReleaseArtwork:Boolean=true):String {
-        if(scene?.imageApproved!=true)return ""
-        reviewed.optString(scene.id).takeIf{it.isNotBlank()}?.let{return it}
-        if(preferReleaseArtwork&&scene.referenceKind=="release_cover")scene.displayCover?.takeIf{it.approved}?.let{return artwork(it)}
-        val source=scene.imageUrl.orEmpty()
-        BundledCovers.model(context,"reference-${scene.id}",source)?.takeIf{it!=source}?.let{return it}
-        return source
+    fun scenePicture(scene: Scene?, preferReleaseArtwork: Boolean = true): ArchivePicture? {
+        if (scene?.imageApproved != true) return null
+        val reviewedScene = reviewed.optString(scene.id).takeIf(String::isNotBlank)
+        val release = scene.displayCover?.takeIf {
+            reviewedScene == null && preferReleaseArtwork && scene.referenceKind == "release_cover" && it.approved
+        }
+        if (release != null) {
+            return ArchivePicture(artwork(release), release.thumbnailUrl, release.imageUrl, release.imageWidth, release.imageHeight)
+        }
+        return ArchivePicture(
+            reviewedScene ?: BundledCovers.model(context, "reference-${scene.id}", null),
+            scene.thumbnailUrl, scene.imageUrl, scene.imageWidth, scene.imageHeight,
+        )
     }
-    fun archivePhoto(place: Place): ArchivePhoto? = ArchivePhotography.photo(context, place)?.also {
-        fallbacks.put(it.asset, it.url)
-    }
+    fun archivePhoto(place: Place): ArchivePhoto? = ArchivePhotography.photo(context, place)
 
     private fun archivePlaceIdentity(place: Place): JSONObject {
         val name=PlaceEditorialCopy.name(context,place)
@@ -103,21 +127,11 @@ internal class SwissDetailMedia(private val context:Context) {
             "film_preview", "film_frame", "soundtrack_mv_frame" -> scene.archiveMediaLabel()
             else -> return null
         }
-        val original = scene.imageUrl.orEmpty()
+        val picture = scenePicture(scene, preferReleaseArtwork = false) ?: return null
         val isMv = scene.referenceKind == "mv_frame"
-        val image = if (isMv) {
-            reviewed.optString(scene.id).ifBlank {
-                val thumbnail = scene.thumbnailUrl?.takeIf(String::isNotBlank) ?: original
-                BundledCovers.model(context, "reference-${scene.id}", thumbnail).orEmpty()
-            }
-        } else scene(scene, preferReleaseArtwork = false)
-        if (image.isBlank()) return null
-        if (image != original && original.startsWith("https://")) fallbacks.put(image, original)
-        // The bundled covers index can resolve to a low-resolution copy of the thumbnail.
-        // Reviewed detail overrides and catalog repair URLs are approved original frames.
-        val fullImage = if (isMv) reviewed.optString(scene.id).ifBlank { original } else null
-        return JSONObject().put("image", image).put("fullImage", fullImage).put("label", label).put("isMv", isMv)
-            .put("originalWidth", scene.imageWidth.takeIf { isMv }).put("originalHeight", scene.imageHeight.takeIf { isMv })
+        return JSONObject().put("previewSources", JSONArray(picture.previewSources)).put("fullImage", picture.original)
+            .put("label", label).put("isMv", isMv)
+            .put("originalWidth", picture.originalSize.width).put("originalHeight", picture.originalSize.height)
             .put("showLabel", scene.kind == "movie_soundtrack")
             .put("timestamp", scene.timestampSeconds.takeIf { isMv })
             .put("credit", scene.imageCredit.orEmpty())
@@ -137,7 +151,8 @@ internal class SwissDetailMedia(private val context:Context) {
         .put("connections", place.archiveConnections(entryScenes, targets, ::connectionImage))
 
     fun place(place:Place,scene:Scene?=place.mapScene()):JSONObject=archivePlaceIdentity(place)
-        .put("description",PlaceEditorialCopy.intro(context,place,scene)).put("image",scene(scene)).put("work",scene?.work.orEmpty())
+        .put("description",PlaceEditorialCopy.intro(context,place,scene))
+        .put("image",scenePicture(scene)?.previewSources?.firstOrNull().orEmpty()).put("work",scene?.work.orEmpty())
         .put("artist",scene?.artistName.orEmpty()).put("kind",scene?.kind.orEmpty()).put("associationLabel",scene?.kindLabel.orEmpty())
         .put("source",scene?.sourceUrl.orEmpty()).put("credit",scene?.imageCredit.orEmpty())
         .put("timestamp",scene?.timestampSeconds?:JSONObject.NULL).put("arrivalNote","")

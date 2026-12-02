@@ -61,7 +61,7 @@ import cn.musicpilgrimage.app.data.*
             )
             Box(Modifier.weight(1f)) {
                 RoomPlaceCommunity(place,vm,session,onLogin,onForm,onProfile,listState=listState) {
-                    NativePlaceArchive(place,archivePlace,photo,targets,media.fallbacks,favorite,favoriteBusy,
+                    NativePlaceArchive(place,archivePlace,photo,targets,favorite,favoriteBusy,
                         onFavorite,onAdd,onMap,onMusicArchive,{sources=true})
                 }
             }
