@@ -343,8 +343,8 @@ class PrototypeMainNavigationUiTest {
         compose.waitUntil(5_000) { compose.onNodeWithTag("world-place-list").isDisplayed() }
 
         chooseWorldPlace("Stay Alive")
+        compose.onNodeWithTag("world-summary-media-credit").assertTextContains("José González", substring = true)
         val mediaLabel = "电影片段公开预览图"
-        compose.onNodeWithTag("world-summary-media-credit").assertTextContains(mediaLabel, substring = true)
         compose.onNodeWithTag("world-summary-detail").performClick()
         compose.onNodeWithTag("native-place-archive").assertIsDisplayed()
         compose.onNodeWithText(mediaLabel).performScrollTo().assertIsDisplayed()

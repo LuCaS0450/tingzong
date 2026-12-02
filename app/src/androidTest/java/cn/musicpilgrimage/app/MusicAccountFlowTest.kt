@@ -30,7 +30,7 @@ class MusicFirstLoginTest {
         val services=(compose.activity.application as PilgrimageApplication).services
         runBlocking{services.ready()};assumeTrue(services.userId.value==null)
         compose.waitUntil(10000){compose.onAllNodesWithTag("room-email-login").fetchSemanticsNodes().isNotEmpty()}
-        compose.onNodeWithTag("room-home").assertDoesNotExist()
+        compose.onNodeWithTag("swiss-record-wall").assertDoesNotExist()
         captureAccountScreen("login",compose)
         compose.onNodeWithTag("account-email").performTextInput("wrong")
         compose.onNodeWithTag("account-send-code").performClick()
@@ -45,7 +45,7 @@ class MusicFirstLoginTest {
         compose.onNodeWithText("收不到验证码？").assertIsDisplayed()
         compose.onNodeWithTag("account-email").assertTextContains("layout@example.invalid")
         captureAccountScreen("code-help",compose)
-        compose.onNodeWithContentDescription("返回登录").performClick()
+        compose.onNodeWithTag("room-back").performClick()
         compose.onNodeWithTag("account-code").assertExists()
         compose.onNodeWithTag("account-registration").performScrollTo().performClick()
         compose.onNodeWithText("注册并进入").assertIsDisplayed()

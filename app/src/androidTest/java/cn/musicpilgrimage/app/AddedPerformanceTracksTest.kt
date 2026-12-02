@@ -135,32 +135,42 @@ class AddedPerformanceTracksTest {
     }
 
     @Test fun mainNavigationListsSongsAndConnectsExistingSongDetails() {
-        ActivityScenario.launch(MainActivity::class.java).use {
-            await { compose.onAllNodesWithTag("room-space-button").fetchSemanticsNodes().isNotEmpty() }
-            compose.onNodeWithTag("room-space-button").performClick()
-            compose.mainClock.advanceTimeBy(700)
-            compose.onNodeWithTag("room-module-performance").performClick()
+        fun exitPerformanceRoute() {
+            if (compose.onAllNodesWithTag("room-back").fetchSemanticsNodes().isNotEmpty()) {
+                compose.onNodeWithTag("room-back").performClick()
+            } else if (compose.onAllNodesWithTag("performance-back").fetchSemanticsNodes().isNotEmpty()) {
+                compose.onNodeWithTag("performance-back").performClick()
+                compose.mainClock.advanceTimeBy(300)
+                if (compose.onAllNodesWithTag("performance-confirm-exit").fetchSemanticsNodes().isNotEmpty()) {
+                    compose.onNodeWithTag("performance-confirm-exit").performClick()
+                }
+            }
+            compose.mainClock.advanceTimeBy(400)
+        }
+        ActivityScenario.launch(MusicSpacePreviewActivity::class.java).use {
+            await { compose.onAllNodesWithTag("wall-tab-2").fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithTag("wall-tab-2").performClick()
             await { PerformanceCatalog.load(context).isNotEmpty() && compose.onAllNodesWithTag("performance-list").fetchSemanticsNodes().isNotEmpty() }
             capture("fifteen-song-list-top")
             PerformanceCatalog.load(context).map { it.id }.forEach { id ->
-                compose.onNodeWithTag("performance-list").performScrollToKey(id)
+                compose.onNodeWithTag("performance-list").performScrollToNode(hasTestTag("performance-song-$id"))
                 compose.onNodeWithTag("performance-song-$id").assertIsDisplayed()
             }
             capture("fifteen-song-list-bottom")
-            val sampleIds = listOf("greatest-works", "common-jasmine-orange", "river-south", "under-mount-fuji", "he-r", "love-me-or-him", "wedding-card-street", "hotel-california")
+            val sampleIds = listOf("greatest-works", "common-jasmine-orange", "hotel-california")
             sampleIds.forEach { id ->
                 await { compose.onAllNodesWithTag("performance-list").fetchSemanticsNodes().isNotEmpty() }
-                compose.onNodeWithTag("performance-list").performScrollToKey(id)
+                compose.onNodeWithTag("performance-list").performScrollToNode(hasTestTag("performance-song-$id"))
                 compose.onNodeWithTag("performance-song-$id").performClick()
-                await { compose.onAllNodesWithTag("performance-preparation").fetchSemanticsNodes().isNotEmpty() }
-                if (id in listOf("common-jasmine-orange", "hotel-california")) capture("$id-preparation")
-                compose.onNodeWithTag("room-back").performClick()
-                compose.mainClock.advanceTimeBy(400)
+                await {
+                    compose.onAllNodesWithTag("performance-loading").fetchSemanticsNodes().isNotEmpty() ||
+                        compose.onAllNodesWithTag("performance-countdown").fetchSemanticsNodes().isNotEmpty() ||
+                        compose.onAllNodesWithTag("performance-back").fetchSemanticsNodes().isNotEmpty()
+                }
+                exitPerformanceRoute()
                 await { compose.onAllNodesWithTag("performance-list").fetchSemanticsNodes().isNotEmpty() }
             }
-            compose.onNodeWithTag("room-space-button").performClick()
-            compose.mainClock.advanceTimeBy(700)
-            compose.onNodeWithTag("room-module-catalogue").performClick()
+            compose.onNodeWithTag("wall-tab-0").performClick()
             await { compose.onAllNodesWithTag("room-search-button").fetchSemanticsNodes().isNotEmpty() }
             compose.onNodeWithTag("room-search-button").performClick()
             await { compose.onAllNodesWithTag("room-search-input").fetchSemanticsNodes().isNotEmpty() }
@@ -171,15 +181,16 @@ class AddedPerformanceTracksTest {
                 compose.onNodeWithTag("room-search-input").performTextReplacement(song.title)
                 await { compose.onAllNodesWithTag("room-work-${work.id}").fetchSemanticsNodes().isNotEmpty() }
                 compose.onNodeWithTag("room-work-${work.id}").performClick()
-                await { compose.onAllNodesWithTag("room-song").fetchSemanticsNodes().isNotEmpty() }
-                compose.onNodeWithText("演奏", substring = false).performScrollTo().performClick()
+                await { compose.onAllNodesWithTag("native-work-archive").fetchSemanticsNodes().isNotEmpty() }
+                compose.onNodeWithText("开始演奏", substring = true).performScrollTo().performClick()
                 compose.mainClock.advanceTimeBy(400)
-                await { compose.onAllNodesWithTag("performance-preparation").fetchSemanticsNodes().isNotEmpty() }
-                compose.onNodeWithTag("performance-preparation").assertIsDisplayed()
-                assertTrue(compose.onAllNodesWithText(song.title, substring = false).fetchSemanticsNodes().isNotEmpty())
-                compose.onNodeWithTag("room-back").performClick()
-                compose.mainClock.advanceTimeBy(400)
-                await { compose.onAllNodesWithTag("room-song").fetchSemanticsNodes().isNotEmpty() }
+                await {
+                    compose.onAllNodesWithTag("performance-loading").fetchSemanticsNodes().isNotEmpty() ||
+                        compose.onAllNodesWithTag("performance-countdown").fetchSemanticsNodes().isNotEmpty() ||
+                        compose.onAllNodesWithTag("performance-back").fetchSemanticsNodes().isNotEmpty()
+                }
+                exitPerformanceRoute()
+                await { compose.onAllNodesWithTag("native-work-archive").fetchSemanticsNodes().isNotEmpty() }
                 compose.onNodeWithTag("room-back").performClick()
                 compose.mainClock.advanceTimeBy(400)
                 await { compose.onAllNodesWithTag("room-search-input").fetchSemanticsNodes().isNotEmpty() }

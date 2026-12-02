@@ -42,7 +42,7 @@ class NativeAccountLoginTest {
             val library=services.call("library_state",expectedOwner=expected) as JSONObject
             assertTrue(library.getJSONObject("music_favorites").getJSONObject("data").has("songs"))
             assertTrue(library.getJSONObject("trips").getJSONObject("data").has("trips"))
-            compose.waitUntil(20000){compose.onAllNodesWithTag("room-home").fetchSemanticsNodes().isNotEmpty()}
+            compose.waitUntil(20000){compose.onAllNodesWithTag("swiss-record-wall").fetchSemanticsNodes().isNotEmpty()}
             val sync=withTimeout(65000){services.library.state.first{it.owner=="user:$expected"&&it.status in setOf(LibrarySyncStatus.SYNCED,LibrarySyncStatus.ERROR)}}
             assertTrue("Native background library sync must finish successfully",sync.status==LibrarySyncStatus.SYNCED)
             val folder=File(context.getExternalFilesDir(null),"native-account-login").apply{mkdirs()}

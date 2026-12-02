@@ -51,25 +51,33 @@ class MusicPerformanceUiTest {
         val previous=if(prefs.contains(key))prefs.getInt(key,1)else null
         prefs.edit().putInt(key,1).commit()
         try {ActivityScenario.launch(MusicSpacePreviewActivity::class.java).use {
-            await{compose.onAllNodesWithTag("room-home").fetchSemanticsNodes().isNotEmpty()}
-            compose.onNodeWithTag("room-space-button").performClick();settle()
-            compose.onNodeWithTag("room-module-performance").performClick()
+            await{compose.onAllNodesWithTag("wall-tab-2").fetchSemanticsNodes().isNotEmpty()}
+            compose.onNodeWithTag("wall-tab-2").performClick()
             await{compose.onAllNodesWithTag("performance-list").fetchSemanticsNodes().isNotEmpty()}
             capture("selection")
-            compose.onNodeWithTag("performance-song-greatest-works").performScrollTo().performClick()
-            await{compose.onAllNodesWithTag("performance-preparation").fetchSemanticsNodes().isNotEmpty()}
+            compose.onNodeWithTag("performance-list").performScrollToNode(hasTestTag("performance-song-greatest-works"))
+            compose.onNodeWithTag("performance-song-greatest-works").performClick()
+            await{
+                compose.onAllNodesWithTag("performance-loading").fetchSemanticsNodes().isNotEmpty() ||
+                    compose.onAllNodesWithTag("performance-countdown").fetchSemanticsNodes().isNotEmpty() ||
+                    compose.onAllNodesWithTag("performance-back").fetchSemanticsNodes().isNotEmpty()
+            }
             settle()
             compose.onNodeWithText("试听",substring=false).assertDoesNotExist()
             compose.onNodeWithText("练习",substring=false).assertDoesNotExist()
             compose.onNodeWithTag("performance-difficulty-1").assertDoesNotExist()
             compose.onNodeWithTag("performance-difficulty-2").assertDoesNotExist()
-            compose.onNodeWithTag("performance-enter").assertIsDisplayed()
-            capture("preparation")
-            compose.onNodeWithTag("room-back").performClick()
-            settle()
-            compose.onNodeWithTag("performance-song-greatest-works").performScrollTo().performClick()
-            settle()
-            compose.onNodeWithTag("performance-enter").assertIsDisplayed()
+            capture("stage-entry")
+            if(compose.onAllNodesWithTag("room-back").fetchSemanticsNodes().isNotEmpty()) {
+                compose.onNodeWithTag("room-back").performClick()
+            } else {
+                compose.onNodeWithTag("performance-back").performClick()
+                settle()
+                if(compose.onAllNodesWithTag("performance-confirm-exit").fetchSemanticsNodes().isNotEmpty()) {
+                    compose.onNodeWithTag("performance-confirm-exit").performClick()
+                }
+            }
+            await{compose.onAllNodesWithTag("performance-list").fetchSemanticsNodes().isNotEmpty()}
         }} finally {prefs.edit().apply{if(previous==null)remove(key)else putInt(key,previous)}.commit()}
     }
     @Test fun localShortSampleCountdownMutePauseExitAndResult() {

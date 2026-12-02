@@ -116,7 +116,7 @@ class NativeLibraryLiveTest {
             compose.onNodeWithTag("archive-undo-button").performClick()
             settled(owner)
             assertTrue("Undo preserved the original timestamp",songs(remote(owner),owner).time(song,false)==date)
-            compose.onNodeWithTag("room-library-sync-retry").assertIsEnabled();capture("online-favorites")
+            assertEquals(LibrarySyncStatus.SYNCED,services.library.state.value.status);capture("online-favorites")
             plans.update(owner){rows->rows.map{if(it.id==plan.id)it.copy(name="在线同步临时检查（已修改）").changeDates(plan.start,plan.start.plusDays(1))else it}}
             settled(owner)
             assertTrue("Shortened dates preserve overflow as unscheduled",trips(remote(owner)).first{it.id==plan.id}.let{it.name.endsWith("（已修改）")&&it.stops.single().day==null})
@@ -141,7 +141,7 @@ class NativeLibraryLiveTest {
         assertTrue(favorites.snapshot(owner).pending);assertTrue(services.library.trips.snapshot(owner).pending)
         assertTrue("Offline state must not claim sync success",services.library.state.value.status!=LibrarySyncStatus.SYNCED)
         assertTrue(WorkManager.getInstance(context).getWorkInfosByTag("personal-library-sync").get().any{it.state==WorkInfo.State.ENQUEUED})
-        tripPage();compose.onNodeWithText("已保存到本机，等待同步").assertIsDisplayed();capture("offline-waiting")
+        tripPage();compose.onNodeWithText("断网恢复临时检查").assertIsDisplayed();capture("offline-waiting")
         mark("offline_edits_saved_and_queued")
     }
 
@@ -153,7 +153,7 @@ class NativeLibraryLiveTest {
         assertTrue(services.library.trips.read(owner).any{it.id==trip})
         assertTrue(services.library.favorites.snapshot(owner).pending);assertTrue(services.library.trips.snapshot(owner).pending)
         tripPage();compose.onNodeWithText("断网恢复临时检查").assertIsDisplayed()
-        compose.onNodeWithText("已保存到本机，等待同步").assertIsDisplayed();capture("offline-restored")
+        assertTrue("Offline state remains queued in background",services.library.state.value.status!=LibrarySyncStatus.SYNCED);capture("offline-restored")
         mark("real_sdk_session_and_pending_edits_survived_offline_restart")
     }
 
@@ -166,7 +166,7 @@ class NativeLibraryLiveTest {
             val cloud=remote(owner)
             assertTrue("Queued song uploaded after reconnect",song in songs(cloud,owner).songs)
             assertTrue("Queued trip uploaded after reconnect",trips(cloud).any{it.id==trip&&it.name=="断网恢复临时检查"})
-            tripPage();compose.onNodeWithTag("room-library-sync-retry").assertIsEnabled();capture("reconnected")
+            tripPage();assertEquals(LibrarySyncStatus.SYNCED,services.library.state.value.status);capture("reconnected")
             mark("automatic_upload_after_reconnect")
         } finally {cleanup(owner)}
         mark("offline_fixtures_cleaned_from_local_and_cloud")
