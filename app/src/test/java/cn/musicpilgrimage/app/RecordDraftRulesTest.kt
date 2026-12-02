@@ -60,4 +60,18 @@ class RecordDraftRulesTest {
         assertNotEquals(RecordDraftRules.signature("message",before,null),RecordDraftRules.signature("message",after,null))
         assertFalse(before.has("artist"))
     }
+    @Test fun submissionSignatureTracksPlaceTitleAssociationAndSources() {
+        val base=JSONObject().put("place_name","大屿山").put("title","遇见").put("artist","孙燕姿").put("association_type","movie_soundtrack")
+        val changedUrl=JSONObject(base.toString()).put("source_url","https://example.invalid/source")
+        assertNotEquals(RecordDraftRules.signature("new_location",base,null),RecordDraftRules.signature("new_location",changedUrl,null))
+        assertNotEquals(RecordDraftRules.signature("correction",base,null),RecordDraftRules.signature("correction",JSONObject(base.toString()).put("association_excerpt","歌词"),null))
+    }
+    @Test fun contentItemComparesJsonByValue() {
+        val a=ContentItem(JSONObject().put("id","1").put("body","你好"))
+        val b=ContentItem(JSONObject().put("id","1").put("body","你好"))
+        val c=ContentItem(JSONObject().put("id","1").put("body","再见"))
+        assertEquals(a,b)
+        assertEquals(a.hashCode(),b.hashCode())
+        assertNotEquals(a,c)
+    }
 }

@@ -395,23 +395,26 @@ import org.json.JSONObject
             OutlinedTextField(
                 value = confirmation,
                 onValueChange = { confirmation = it },
+                modifier = Modifier.fillMaxWidth(),
                 enabled = !busy,
                 label = { Text("输入“删除账号”") },
                 singleLine = true,
+                shape = androidx.compose.ui.graphics.RectangleShape,
+                colors = accountFieldColors(),
             )
         }
     }
 }
 
 @Composable internal fun RoomDiscardProfileDialog(onCancel:()->Unit,onDiscard:()->Unit) {
-    AppCenterConfirmDialog(onDismissRequest=onCancel) {
-        Column(verticalArrangement=Arrangement.spacedBy(14.dp)) {
-            Text("放弃修改？",fontSize=20.sp,fontWeight=FontWeight.SemiBold,color=RoomColors.Ink)
-            Text("尚未保存的头像或昵称修改会丢失。",fontSize=14.sp,color=RoomColors.Muted)
-            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.End) {
-                SwissTextButton(onCancel){Text("继续编辑")}
-                SwissTextButton(onDiscard,Modifier.testTag("account-discard-confirm")){Text("放弃修改")}
-            }
-        }
-    }
+    AppConfirmation(
+        title = "放弃修改？",
+        message = "尚未保存的头像或昵称修改会丢失。",
+        confirmLabel = "放弃修改",
+        cancelLabel = "继续编辑",
+        onConfirm = onDiscard,
+        onDismiss = onCancel,
+        destructive = true,
+        confirmTag = "account-discard-confirm",
+    )
 }

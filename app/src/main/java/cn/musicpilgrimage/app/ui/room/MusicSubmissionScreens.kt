@@ -3,6 +3,8 @@ package cn.musicpilgrimage.app.ui.room
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -15,6 +17,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -27,8 +30,8 @@ import cn.musicpilgrimage.app.data.RECORD_BODY_LIMIT
 import cn.musicpilgrimage.app.data.associationLabel
 import cn.musicpilgrimage.app.data.stringOrNull
 import cn.musicpilgrimage.app.ui.PrivatePhoto
-import cn.musicpilgrimage.app.ui.ReferenceImage
 import cn.musicpilgrimage.app.ui.ViewModelStatus
+import coil.compose.AsyncImage
 import org.json.JSONObject
 
 @Composable internal fun RoomSubmissions(vm:PersonalViewModel,onAdmin:(()->Unit)?,onNew:()->Unit) {
@@ -134,7 +137,16 @@ import org.json.JSONObject
                 SwissNumberedHeading("03","图片")
                 HorizontalDivider(color=RoomColors.Line)
                 val local=fields.stringOrNull("local_photo")
-                if(local!=null)ReferenceImage(java.io.File(local).toURI().toString(),"草稿照片",Modifier.fillMaxWidth().aspectRatio(4f/3f))
+                if(local!=null) {
+                    AsyncImage(
+                        model = java.io.File(local),
+                        contentDescription = "草稿照片",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxWidth().aspectRatio(4f/3f)
+                            .background(RoomColors.Paper)
+                            .border(0.5.dp, RoomColors.Line),
+                    )
+                }
                 else if(!fields.optBoolean("clear_media"))editing?.mediaId?.let{PrivatePhoto(it,vm.services,Modifier.fillMaxWidth().aspectRatio(4f/3f))}
                 SwissOutlinedButton({photo.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))},
                     Modifier.fillMaxWidth().heightIn(min=48.dp),enabled=!busy) {

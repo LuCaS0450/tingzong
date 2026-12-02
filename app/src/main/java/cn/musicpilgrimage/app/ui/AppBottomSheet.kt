@@ -950,6 +950,7 @@ internal fun AppConfirmation(
     error: String? = null,
     destructive: Boolean = false,
     confirmEnabled: Boolean = true,
+    confirmTag: String? = null,
     details: (@Composable () -> Unit)? = null,
 ) {
     AppCenterConfirmDialog(
@@ -987,6 +988,7 @@ internal fun AppConfirmation(
                 }
                 SwissButton(
                     onConfirm,
+                    modifier = if (confirmTag != null) Modifier.testTag(confirmTag) else Modifier,
                     enabled = confirmEnabled && !busy,
                     shape = cn.musicpilgrimage.app.ui.room.SwissTokens.SharpShape,
                     colors = ButtonDefaults.buttonColors(

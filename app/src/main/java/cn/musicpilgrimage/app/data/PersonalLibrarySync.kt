@@ -66,8 +66,12 @@ internal class PersonalLibrarySync(private val context:Context,private val servi
     private fun request(expected:String?=null,replace:Boolean=false,delay:Boolean=false) {
         services.scope.launch {
             val id=services.userId.value?:return@launch
-            if(!services.authReady.value||id in deleting||expected!=null&&expected!="user:$id")return@launch
-            mutableState.value = PersonalLibrarySyncState("user:$id", LibrarySyncStatus.WAITING)
+            val owner="user:$id"
+            if(!services.authReady.value||id in deleting||expected!=null&&expected!=owner)return@launch
+            val current=mutableState.value
+            if(replace || current.owner!=owner || current.status !in setOf(LibrarySyncStatus.SYNCING,LibrarySyncStatus.SYNCED)) {
+                mutableState.value = PersonalLibrarySyncState(owner, LibrarySyncStatus.WAITING)
+            }
             val task=OneTimeWorkRequestBuilder<PersonalLibraryWorker>()
                 .setInputData(workDataOf("owner" to id))
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())

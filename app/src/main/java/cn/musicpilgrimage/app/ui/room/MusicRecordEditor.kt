@@ -24,7 +24,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import cn.musicpilgrimage.app.FormViewModel
 import cn.musicpilgrimage.app.data.*
-import cn.musicpilgrimage.app.ui.AppCenterConfirmDialog
+import cn.musicpilgrimage.app.ui.AppConfirmation
 import org.json.JSONObject
 import java.io.File
 import java.util.UUID
@@ -117,17 +117,17 @@ internal fun roomRecordTitle(kind:String)=when(kind){"message"->"地点留言";"
 }
 
 @Composable internal fun RoomRecordDiscardDialog(busy:Boolean,onContinue:()->Unit,onDiscard:()->Unit,error:String?=null) {
-    AppCenterConfirmDialog(onDismissRequest={if(!busy)onContinue()},dismissOnBackPress=!busy,dismissOnClickOutside=!busy) {
-        Column(verticalArrangement=Arrangement.spacedBy(12.dp)) {
-            Text("放弃未保存的修改？",fontSize=20.sp,fontWeight=FontWeight.SemiBold,color=RoomColors.Ink)
-            Text("当前改动不会保存，已保存的原记录会保留。",fontSize=14.sp,color=RoomColors.Muted)
-            if(error!=null)Text(error,color=MaterialTheme.colorScheme.error,fontSize=13.sp)
-            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.End) {
-                SwissTextButton(onContinue,enabled=!busy){Text("继续编辑")}
-                SwissTextButton(onDiscard,enabled=!busy){Text(if(busy)"正在处理…"else "放弃修改")}
-            }
-        }
-    }
+    AppConfirmation(
+        title = "放弃未保存的修改？",
+        message = "当前改动不会保存，已保存的原记录会保留。",
+        confirmLabel = if (busy) "正在处理…" else "放弃修改",
+        cancelLabel = "继续编辑",
+        onConfirm = onDiscard,
+        onDismiss = onContinue,
+        busy = busy,
+        error = error,
+        destructive = true,
+    )
 }
 
 @Composable internal fun RoomRecordEditorContent(

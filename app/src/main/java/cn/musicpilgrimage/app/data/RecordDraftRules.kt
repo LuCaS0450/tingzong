@@ -17,9 +17,16 @@ internal object RecordDraftRules {
     }
     fun signature(kind:String,fields:JSONObject,existingMedia:String?):String {
         val normalized=normalize(kind,fields,existingMedia)
+        val isSubmission=kind in listOf("new_location","correction")
         return JSONObject().put("body",normalized.optString("body"))
             .put("song",if(kind=="message")normalized.optString("song")else "")
-            .put("artist",if(kind=="message")normalized.optString("artist")else "")
+            .put("artist",if(kind=="message"||isSubmission)normalized.optString("artist")else "")
+            .put("place_name",if(isSubmission)normalized.optString("place_name")else "")
+            .put("title",if(isSubmission)normalized.optString("title")else "")
+            .put("association_type",if(isSubmission)normalized.optString("association_type")else "")
+            .put("source_url",if(isSubmission)normalized.optString("source_url")else "")
+            .put("association_excerpt",if(isSubmission)normalized.optString("association_excerpt")else "")
+            .put("canonical_work_url",if(isSubmission)normalized.optString("canonical_work_url")else "")
             .put("visibility",if(kind in listOf("visit","recreation"))normalized.optString("visibility","private")else "public")
             .put("photo",normalized.stringOrNull("local_photo") ?: if(hasPhoto(normalized,existingMedia))existingMedia else "")
             .toString()

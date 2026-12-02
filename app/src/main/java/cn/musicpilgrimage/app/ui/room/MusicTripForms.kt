@@ -10,7 +10,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -294,7 +293,7 @@ internal fun searchTripDestinations(options:List<MusicTripCity>,query:String,cat
                                 onClick = { countryOnly = false },
                                 label = { Text("城市") },
                                 enabled = !busy,
-                                shape = RoundedCornerShape(10.dp),
+                                shape = TripControlShape,
                                 colors = FilterChipDefaults.filterChipColors(
                                     containerColor = lerp(RoomColors.Paper, Color.White, 0.72f),
                                     selectedContainerColor = RoomColors.Red.copy(alpha = 0.11f),
@@ -312,7 +311,7 @@ internal fun searchTripDestinations(options:List<MusicTripCity>,query:String,cat
                                 onClick = { countryOnly = true },
                                 label = { Text("国家或地区") },
                                 enabled = !busy,
-                                shape = RoundedCornerShape(10.dp),
+                                shape = TripControlShape,
                                 colors = FilterChipDefaults.filterChipColors(
                                     containerColor = lerp(RoomColors.Paper, Color.White, 0.72f),
                                     selectedContainerColor = RoomColors.Red.copy(alpha = 0.11f),
@@ -641,7 +640,7 @@ internal fun searchTripDestinations(options:List<MusicTripCity>,query:String,cat
             onClick = onClose,
             modifier = Modifier.align(Alignment.End),
             enabled = !state.busy,
-            shape = RoundedCornerShape(10.dp),
+            shape = TripControlShape,
         ) { Text("取消", color = RoomColors.Muted) }
     }
 }

@@ -60,4 +60,6 @@ data class ContentItem(val raw:JSONObject) {
  val likes get()=raw.optInt("likes")
  val hidden get()=raw.optBoolean("is_hidden")
  val date get()=raw.optString("created_at").take(10)
+ override fun equals(other:Any?):Boolean = this === other || (other is ContentItem && raw.toString() == other.raw.toString())
+ override fun hashCode():Int = raw.toString().hashCode()
 }

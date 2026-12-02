@@ -584,25 +584,20 @@ private fun usesEdgeToEdgeArchiveLayout(route:String?)=when(route) {
     }
    }
 
-   var transitionMotion by remember{mutableStateOf(AppRouteMotion.Detail)}
-   var transitionTopEntryId by remember{mutableStateOf<String?>(null)}
-   var transitionUnderEntryId by remember{mutableStateOf<String?>(null)}
-   var transitionUseMorph by remember{mutableStateOf(false)}
-   var transitionInteractive by remember{mutableStateOf(false)}
-   var detailTransition by remember{mutableStateOf<DetailNavigationTransition?>(null)}
+   val transitionTracker=remember{NavTransitionTracker()}
 
    fun NavGraphBuilder.page(
     path:String,
     content:@Composable AnimatedContentScope.(NavBackStackEntry)->Unit,
    ) {
     appDestination(path){destination->
-     val detail=detailTransition?.takeIf{motion&&(destination.id==it.top||destination.id==it.under)}
+     val detail=transitionTracker.detail?.takeIf{motion&&(destination.id==it.top||destination.id==it.under)}
      val moving=transition.currentState!=transition.targetState
-     val slide=motion&&transitionMotion==AppRouteMotion.Detail&&!transitionUseMorph&&detail==null
-     val isUnderneath=slide&&destination.id==transitionUnderEntryId
-     val isTopPane=slide&&destination.id==transitionTopEntryId&&moving
+     val slide=motion&&transitionTracker.motion==AppRouteMotion.Detail&&!transitionTracker.useMorph&&detail==null
+     val isUnderneath=slide&&destination.id==transitionTracker.underEntryId
+     val isTopPane=slide&&destination.id==transitionTracker.topEntryId&&moving
      val scrimAlphaState = transition.animateFloat(
-      transitionSpec={detailMotionSpec(transitionInteractive,visibilityThreshold=0.002f)},
+      transitionSpec={detailMotionSpec(transitionTracker.interactive,visibilityThreshold=0.002f)},
       label="under-scrim",
      ) { state ->
       if(isUnderneath&&state!=EnterExitState.Visible) DetailScrimAlpha else 0f
@@ -643,7 +638,7 @@ private fun usesEdgeToEdgeArchiveLayout(route:String?)=when(route) {
         destination,performanceImmersive,!(path=="edit-profile"&&draft.saving)&&!recordSaving,back,
         collapsingTitleVisible=if(path=="settings")settingsTitleCollapsed else true,
         onChooseModule=chooseModule,
-        selectedWallTab=if(transitionMotion==AppRouteMotion.Tab)wallSection else null,
+        selectedWallTab=if(transitionTracker.motion==AppRouteMotion.Tab)wallSection else null,
        ) {
         content(destination)
        }
@@ -685,18 +680,18 @@ private fun usesEdgeToEdgeArchiveLayout(route:String?)=when(route) {
       val m=routeMotion(initialState.destination.route,targetState.destination.route)
       val albumRoute=if(targetState.destination.route=="album/{id}")"album/${Uri.encode(targetState.arguments?.getString("id").orEmpty())}" else null
       val morphing=albumRoute!=null&&coverCoordinator.isEntering(albumRoute)
-      transitionMotion=m;transitionTopEntryId=targetState.id;transitionUnderEntryId=initialState.id;transitionUseMorph=morphing
-      transitionInteractive=false
-      detailTransition=if(motion&&m==AppRouteMotion.Detail&&!morphing)detailZoom.transition(targetState.id,initialState.id,returning=false,interactive=false)else null
+      transitionTracker.motion=m;transitionTracker.topEntryId=targetState.id;transitionTracker.underEntryId=initialState.id;transitionTracker.useMorph=morphing
+      transitionTracker.interactive=false
+      transitionTracker.detail=if(motion&&m==AppRouteMotion.Detail&&!morphing)detailZoom.transition(targetState.id,initialState.id,returning=false,interactive=false)else null
       when {
-       !motion||detailTransition!=null -> EnterTransition.None
+       !motion||transitionTracker.detail!=null -> EnterTransition.None
        morphing -> m.morphEnter()
        else -> m.enter(initialAlpha=if(m==AppRouteMotion.Tab)0f else .55f)
       }
      },
      exitTransition={
-      if(!motion)ExitTransition.None else if(transitionUseMorph)AppRouteMotion.Detail.morphExitUnder()
-      else if(detailTransition!=null)ExitTransition.KeepUntilTransitionsFinished
+      if(!motion)ExitTransition.None else if(transitionTracker.useMorph)AppRouteMotion.Detail.morphExitUnder()
+      else if(transitionTracker.detail!=null)ExitTransition.KeepUntilTransitionsFinished
       else routeMotion(initialState.destination.route,targetState.destination.route).exit()
      },
      popEnterTransition={
@@ -704,18 +699,18 @@ private fun usesEdgeToEdgeArchiveLayout(route:String?)=when(route) {
       val albumRoute=if(initialState.destination.route=="album/{id}")"album/${Uri.encode(initialState.arguments?.getString("id").orEmpty())}" else null
       val fromAlbumMorph=albumRoute!=null&&coverCoordinator.isReturning(albumRoute)
       val fromAlbumSwipe=albumRoute!=null&&interactivePopProgress>0.01f
-      transitionMotion=m;transitionTopEntryId=initialState.id;transitionUnderEntryId=targetState.id;transitionUseMorph=fromAlbumMorph
-      transitionInteractive=nav.currentBackStackEntry?.id==initialState.id
-      detailTransition=if(motion&&m==AppRouteMotion.Detail&&!fromAlbumMorph&&!fromAlbumSwipe)detailZoom.transition(initialState.id,targetState.id,returning=true,interactive=transitionInteractive)else null
+      transitionTracker.motion=m;transitionTracker.topEntryId=initialState.id;transitionTracker.underEntryId=targetState.id;transitionTracker.useMorph=fromAlbumMorph
+      transitionTracker.interactive=nav.currentBackStackEntry?.id==initialState.id
+      transitionTracker.detail=if(motion&&m==AppRouteMotion.Detail&&!fromAlbumMorph&&!fromAlbumSwipe)detailZoom.transition(initialState.id,targetState.id,returning=true,interactive=transitionTracker.interactive)else null
       when {
-       !motion||detailTransition!=null -> EnterTransition.None
+       !motion||transitionTracker.detail!=null -> EnterTransition.None
        fromAlbumMorph -> m.morphPopEnterUnder()
        m==AppRouteMotion.Detail && fromAlbumSwipe -> {
         val remFactor=(1f-interactivePopProgress).coerceIn(0.15f,1f)
         val dur=(SubpageTransitionMillis*remFactor).roundToInt().coerceIn(90,SubpageTransitionMillis)
         slideInHorizontally(tween(dur,easing=AppNavEasing)){-(it*DetailParallaxFraction*remFactor).roundToInt()}
        }
-       else -> m.popEnter(transitionInteractive)
+       else -> m.popEnter(transitionTracker.interactive)
       }
      },
      popExitTransition={
@@ -724,14 +719,14 @@ private fun usesEdgeToEdgeArchiveLayout(route:String?)=when(route) {
       val fromAlbumMorph=albumRoute!=null&&coverCoordinator.isReturning(albumRoute)
       when {
        !motion -> ExitTransition.None
-       detailTransition!=null -> ExitTransition.KeepUntilTransitionsFinished
+       transitionTracker.detail!=null -> ExitTransition.KeepUntilTransitionsFinished
        fromAlbumMorph -> m.morphPopExit()
        m==AppRouteMotion.Detail && albumRoute!=null && interactivePopProgress>0.01f -> {
         val remFactor=(1f-interactivePopProgress).coerceIn(0.15f,1f)
         val dur=(SubpageTransitionMillis*remFactor).roundToInt().coerceIn(90,SubpageTransitionMillis)
         slideOutHorizontally(tween(dur,easing=AppNavEasing)){(it*remFactor).roundToInt()}
        }
-       else -> m.popExit(transitionInteractive)
+       else -> m.popExit(transitionTracker.interactive)
       }
      }) {
      page("room"){NativeWallTab(0,{navigate("search")}){SwissRecordWall(musicCatalog,wallBrowse,openRelease)}}
@@ -900,7 +895,7 @@ private fun usesEdgeToEdgeArchiveLayout(route:String?)=when(route) {
        viewModel(key="place-$owner-${place.id}"),session,place.id in archiveState.places,archiveState.loading,{togglePlace(place.id)},login,openForm,openProfile,
        {addToTrip(place)},musicCatalog,
        onMusicArchive={target->followMusicArchiveLink(e,"${if(target.isRelease)"album" else "song"}/${Uri.encode(target.id)}")},
-       onBack=back,onMap={wallBrowse.focusWorld(place.id);navigate("explore")})
+       onBack=back,onMap={wallBrowse.focusWorld(place.id);chooseModule("explore")})
      }?:Text("这个地点暂未收录，请返回重试。",Modifier.padding(24.dp))}
      page("trips"){if(!canUseTrips)LaunchedEffect(Unit){login()}else key(libraryOwner){RoomTripList(tripState,libraryOwner,tripCities,trips){navigate("trip/${Uri.encode(it)}")}}}
      page("trip/{id}"){e->if(!canUseTrips)LaunchedEffect(Unit){login()}else key(libraryOwner){tripState.trips.find{it.id==e.arguments?.getString("id")}?.let{RoomTripDetail(it,tripState,libraryOwner,trips,{id->navigate("place/${Uri.encode(id)}")},onBack=back,onDiscover={chooseModule("explore")},catalog=publicCatalog)}?:Text(if(tripState.busy)"正在载入行程…"else "这个行程暂不可用，请返回重试。",Modifier.padding(24.dp))}}
@@ -996,5 +991,14 @@ private fun usesEdgeToEdgeArchiveLayout(route:String?)=when(route) {
    }
   }
  }
+}
+
+private class NavTransitionTracker {
+ var motion: AppRouteMotion = AppRouteMotion.Detail
+ var topEntryId: String? = null
+ var underEntryId: String? = null
+ var useMorph: Boolean = false
+ var interactive: Boolean = false
+ var detail: DetailNavigationTransition? = null
 }
 

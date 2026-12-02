@@ -477,7 +477,7 @@ internal val tripCardBorder = Brush.verticalGradient(
         ) {
             Box(
                 Modifier.size(34.dp)
-                    .clip(RoundedCornerShape(9.dp))
+                    .clip(TripControlShape)
                     .background(RoomColors.Red.copy(alpha = 0.09f)),
                 contentAlignment = Alignment.Center,
             ) {
@@ -564,7 +564,7 @@ private enum class TripSettingsPane { Menu, Dates, Details }
                 onClick = { moving = null; vm.dismissError() },
                 modifier = Modifier.align(Alignment.End),
                 enabled = !state.busy,
-                shape = RoundedCornerShape(10.dp),
+                shape = TripControlShape,
             ) { Text("取消", color = RoomColors.Muted) }
         }
     }
@@ -661,7 +661,7 @@ private enum class TripSettingsPane { Menu, Dates, Details }
             onClick = onClose,
             modifier = Modifier.align(Alignment.End),
             enabled = !busy,
-            shape = RoundedCornerShape(10.dp),
+            shape = TripControlShape,
         ) { Text("取消", color = RoomColors.Muted) }
     }
 }
@@ -716,12 +716,12 @@ private enum class TripSettingsPane { Menu, Dates, Details }
             if(step==1) SwissTextButton(
                 onClick = { step = 0 },
                 enabled = !busy,
-                shape = RoundedCornerShape(10.dp),
+                shape = TripControlShape,
             ) { Text("返回日期", color = RoomColors.Ink) }
             SwissTextButton(
                 onClick = onClose,
                 enabled = !busy,
-                shape = RoundedCornerShape(10.dp),
+                shape = TripControlShape,
             ) { Text("取消", color = RoomColors.Muted) }
         }
     }
@@ -760,7 +760,7 @@ private enum class TripSettingsPane { Menu, Dates, Details }
             onClick = onClose,
             modifier = Modifier.align(Alignment.End),
             enabled = !state.busy,
-            shape = RoundedCornerShape(10.dp),
+            shape = TripControlShape,
         ) { Text("取消", color = RoomColors.Muted) }
     }
 }

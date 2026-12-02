@@ -52,7 +52,7 @@ import kotlinx.coroutines.launch
             Spacer(Modifier.height(16.dp))
             Text("准备好后直接进入演奏", color = RoomColors.Muted, style = MaterialTheme.typography.bodySmall)
             if (failed) {
-                TextButton(onClick = onRetry) { Text("重试", color = RoomColors.Red) }
+                SwissTextButton(onClick = onRetry) { Text("重试", color = RoomColors.Red) }
             } else if (progress != null) {
                 LinearProgressIndicator(
                     progress = { progress },
