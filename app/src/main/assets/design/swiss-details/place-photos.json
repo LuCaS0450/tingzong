@@ -1,13 +1,13 @@
 {
   "abbey-road-studios-jay-reference": {
-    "author": "Andres Rueda",
-    "description": "艾比路录音室",
-    "height": 602,
-    "license": "CC BY 2.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
-    "source": "https://commons.wikimedia.org/wiki/File:Abbey_Road_Studios_2012-03-03.jpg",
-    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/05/Abbey_Road_Studios_2012-03-03.jpg/960px-Abbey_Road_Studios_2012-03-03.jpg",
-    "width": 960
+    "author": "Dr. Ronald Kunze",
+    "description": "伦敦艾比路录音室，1969 年 EMI 录音室的历史入口",
+    "height": 569,
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:1969_EMI_Recording_Studios.JPG",
+    "url": "https://bbzpffucjicfnpfzeoqq.supabase.co/storage/v1/object/public/reference-media/place-photography/abbey-road-studios-jay-reference/4e515d9803c02e930667c02a.jpg",
+    "width": 900
   },
   "aegean-sea-reference": {
     "author": "Tango7174",
@@ -30,14 +30,14 @@
     "width": 960
   },
   "allegiant-stadium-sharks-reference": {
-    "author": "Tomás Del Coro",
-    "description": "忠实体育场",
-    "height": 392,
+    "author": "Ken Lund from Reno, Nevada, USA",
+    "description": "美国拉斯维加斯忠实体育场，夜间灯带勾勒玻璃立面",
+    "height": 410,
     "license": "CC BY-SA 2.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
-    "source": "https://commons.wikimedia.org/wiki/File:Allegiant_Stadium.jpg",
-    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/dc/Allegiant_Stadium.jpg/960px-Allegiant_Stadium.jpg",
-    "width": 960
+    "source": "https://commons.wikimedia.org/wiki/File:Allegiant_Stadium,_Las_Vegas,_Nevada_(52258484667).jpg",
+    "url": "https://bbzpffucjicfnpfzeoqq.supabase.co/storage/v1/object/public/reference-media/place-photography/allegiant-stadium-sharks-reference/f74a60ae99cb9ead62e2bc88.jpg",
+    "width": 900
   },
   "amsterdam-city-playlist-reference": {
     "author": "Juke Schweizer",
@@ -70,14 +70,14 @@
     "width": 960
   },
   "baker-street-reference": {
-    "author": "DiscoA340",
-    "description": "伦敦贝克街街景",
-    "height": 640,
-    "license": "CC BY-SA 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-    "source": "https://commons.wikimedia.org/wiki/File:Baker_Street,_London_(January_2024)_01.jpg",
-    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f2/Baker_Street%2C_London_%28January_2024%29_01.jpg/960px-Baker_Street%2C_London_%28January_2024%29_01.jpg",
-    "width": 960
+    "author": "Jordan 1972",
+    "description": "伦敦贝克街的福尔摩斯博物馆门面与临街铁栏",
+    "height": 900,
+    "license": "Public domain",
+    "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:221B_Baker_Street,_London_-_Sherlock_Holmes_Museum.jpg",
+    "url": "https://bbzpffucjicfnpfzeoqq.supabase.co/storage/v1/object/public/reference-media/place-photography/baker-street-reference/c8d7741dde6dcf53fe333f73.jpg",
+    "width": 1200
   },
   "bali-island-reference": {
     "author": "Toshi Widarto",
@@ -320,14 +320,14 @@
     "width": 960
   },
   "chapelle-jeanne": {
-    "author": "Ordifana75",
-    "description": "Chapelle Sainte-Jeanne-d’Arc",
-    "height": 720,
+    "author": "GFreihalter",
+    "description": "巴黎十四区圣女贞德小堂，树影衬托石砌尖塔",
+    "height": 900,
     "license": "CC BY-SA 3.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-    "source": "https://commons.wikimedia.org/wiki/File:Paris_14e_-_Chapelle_Sainte-Jeanne-d%27Arc_(Paris)_-_vue_g%C3%A9n%C3%A9rale.JPG",
-    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/26/Paris_14e_-_Chapelle_Sainte-Jeanne-d%27Arc_%28Paris%29_-_vue_g%C3%A9n%C3%A9rale.JPG/960px-Paris_14e_-_Chapelle_Sainte-Jeanne-d%27Arc_%28Paris%29_-_vue_g%C3%A9n%C3%A9rale.JPG",
-    "width": 960
+    "source": "https://commons.wikimedia.org/wiki/File:Paris_Chapelle_Sainte-Jeanne-d%27Arc_47.jpg",
+    "url": "https://bbzpffucjicfnpfzeoqq.supabase.co/storage/v1/object/public/reference-media/place-photography/chapelle-jeanne/2ff15dffc26df4007727b991.jpg",
+    "width": 562
   },
   "charles-bridge": {
     "author": "Jakub Hałun",
@@ -381,13 +381,13 @@
   },
   "chong-nonsi-skywalk": {
     "author": "Chainwit.",
-    "description": "钟那席人行空桥",
-    "height": 720,
+    "description": "曼谷钟那席人行空桥，从桥上仰看白色拱架",
+    "height": 675,
     "license": "CC BY-SA 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-    "source": "https://commons.wikimedia.org/wiki/File:%E0%B8%AA%E0%B8%81%E0%B8%B2%E0%B8%A2%E0%B8%A7%E0%B8%AD%E0%B8%A5%E0%B9%8C%E0%B8%81%E0%B8%A5%E0%B9%88%E0%B8%AD%E0%B8%87%E0%B8%99%E0%B8%99%E0%B8%97%E0%B8%A3%E0%B8%B5_2020.jpg",
-    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/79/%E0%B8%AA%E0%B8%81%E0%B8%B2%E0%B8%A2%E0%B8%A7%E0%B8%AD%E0%B8%A5%E0%B9%8C%E0%B8%81%E0%B8%A5%E0%B9%88%E0%B8%AD%E0%B8%87%E0%B8%99%E0%B8%99%E0%B8%97%E0%B8%A3%E0%B8%B5_2020.jpg/960px-%E0%B8%AA%E0%B8%81%E0%B8%B2%E0%B8%A2%E0%B8%A7%E0%B8%AD%E0%B8%A5%E0%B9%8C%E0%B8%81%E0%B8%A5%E0%B9%88%E0%B8%AD%E0%B8%87%E0%B8%99%E0%B8%99%E0%B8%97%E0%B8%A3%E0%B8%B5_2020.jpg",
-    "width": 960
+    "source": "https://commons.wikimedia.org/wiki/File:Chong_Nonsi_Sathon_Skywalk_Bangkok_2020_01.jpg",
+    "url": "https://bbzpffucjicfnpfzeoqq.supabase.co/storage/v1/object/public/reference-media/place-photography/chong-nonsi-skywalk/d3300f37f85fc943ab3e4ad4.jpg",
+    "width": 900
   },
   "cliffs-of-moher-ireland": {
     "author": "Bjørn Christian Tørrissen",
@@ -470,14 +470,14 @@
     "width": 960
   },
   "daxi-honeymoon-bay-reference": {
-    "author": "KasugaHuang",
-    "description": "宜兰大溪蜜月湾",
-    "height": 716,
-    "license": "CC BY 2.5",
-    "licenseUrl": "https://creativecommons.org/licenses/by/2.5",
-    "source": "https://commons.wikimedia.org/wiki/File:Honeymoon_Bay_summer_morning.jpg",
-    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/70/Honeymoon_Bay_summer_morning.jpg/960px-Honeymoon_Bay_summer_morning.jpg",
-    "width": 960
+    "author": "逆蒼穹",
+    "description": "宜兰头城大溪一带，从鹰石尖眺望海岸与龟山岛",
+    "height": 598,
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Overlooking_the_sea_at_Eagle_Rock_Tip.jpg",
+    "url": "https://bbzpffucjicfnpfzeoqq.supabase.co/storage/v1/object/public/reference-media/place-photography/daxi-honeymoon-bay-reference/ea4078aa61e15527478e9fcd.jpg",
+    "width": 900
   },
   "dealey-plaza-playlist-reference": {
     "author": "Farragutful",
@@ -530,14 +530,14 @@
     "width": 960
   },
   "edinburgh-castle-reference": {
-    "author": "Daniel Kraft",
-    "description": "爱丁堡城堡",
-    "height": 689,
+    "author": "Nilfanion",
+    "description": "从王子街花园看罗斯喷泉与爱丁堡城堡",
+    "height": 631,
     "license": "CC BY-SA 3.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-    "source": "https://commons.wikimedia.org/wiki/File:Edinburgh_Castle_from_Esplanade_20211019.jpg",
-    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bb/Edinburgh_Castle_from_Esplanade_20211019.jpg/960px-Edinburgh_Castle_from_Esplanade_20211019.jpg",
-    "width": 960
+    "source": "https://commons.wikimedia.org/wiki/File:Edinburgh_Castle_and_Ross_Fountain.jpg",
+    "url": "https://bbzpffucjicfnpfzeoqq.supabase.co/storage/v1/object/public/reference-media/place-photography/edinburgh-castle-reference/bd2cbb50aa6c36be58a4e7a6.jpg",
+    "width": 900
   },
   "eiffel-tower-reference": {
     "author": "Benh LIEU SONG",
@@ -650,14 +650,14 @@
     "width": 960
   },
   "galveston-city-playlist-reference": {
-    "author": "Nsaum75",
-    "description": "加尔维斯顿滨海城市天际线",
-    "height": 490,
-    "license": "CC BY-SA 3.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-    "source": "https://commons.wikimedia.org/wiki/File:Galveston_Texas_Skyline.jpg",
-    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f3/Galveston_Texas_Skyline.jpg/960px-Galveston_Texas_Skyline.jpg",
-    "width": 960
+    "author": "Ken Lund",
+    "description": "美国加尔维斯顿，雾中的 Strand 历史街区夜景",
+    "height": 674,
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Cold,_Foggy,_and_Empty_Night,_The_Strand_Historic_District,_Galveston,_Texas_(204908).jpg",
+    "url": "https://bbzpffucjicfnpfzeoqq.supabase.co/storage/v1/object/public/reference-media/place-photography/galveston-city-playlist-reference/75f2fc38b3e93b9fd4690c1f.jpg",
+    "width": 900
   },
   "giza-pyramids": {
     "author": "KennyOMG",
@@ -700,14 +700,14 @@
     "width": 960
   },
   "greenwich": {
-    "author": "Katie Chan",
-    "description": "格林威治公园眺望皇后宫与旧皇家海军学院",
-    "height": 370,
-    "license": "CC BY-SA 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-    "source": "https://commons.wikimedia.org/wiki/File:Greenwich_Park_panorama_2023-06.jpg",
-    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a6/Greenwich_Park_panorama_2023-06.jpg/960px-Greenwich_Park_panorama_2023-06.jpg",
-    "width": 960
+    "author": "Daniel Case",
+    "description": "英国格林威治公园视角，皇后宫、旧皇家海军学院与金丝雀码头",
+    "height": 576,
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Queen%27s_House,_Old_Royal_Naval_College_and_Canary_Wharf_skyline.jpg",
+    "url": "https://bbzpffucjicfnpfzeoqq.supabase.co/storage/v1/object/public/reference-media/place-photography/greenwich/1049d8001778c2fc4b3eba95.jpg",
+    "width": 900
   },
   "guangzhou-city-playlist-reference": {
     "author": "Tim Wu",
@@ -720,14 +720,14 @@
     "width": 960
   },
   "guling-street-reference": {
-    "author": "玄史生",
-    "description": "台北牯岭街街景",
-    "height": 720,
-    "license": "CC BY-SA 3.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-    "source": "https://commons.wikimedia.org/wiki/File:Guling_Street_20090801b.jpg",
-    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/18/Guling_Street_20090801b.jpg/960px-Guling_Street_20090801b.jpg",
-    "width": 960
+    "author": "Kiyoteru Awaji",
+    "description": "台北牯岭街九巷，砖墙旁的巷口路牌",
+    "height": 675,
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:%E7%89%AF%E5%B6%BA%E8%A1%979%E5%B7%B7.jpg",
+    "url": "https://bbzpffucjicfnpfzeoqq.supabase.co/storage/v1/object/public/reference-media/place-photography/guling-street-reference/07e22f2aac3b9afc2ff8e6ac.jpg",
+    "width": 900
   },
   "hartford-ok-computer-cover-city-reference": {
     "author": "Quintin Soloviev",
@@ -830,14 +830,14 @@
     "width": 960
   },
   "hudson-river-park-christopher-waterfront-reference": {
-    "author": "Jim.henderson",
-    "description": "纽约西村的哈德逊河公园滨水步道",
-    "height": 720,
-    "license": "Public domain",
-    "licenseUrl": "https://commons.wikimedia.org/wiki/File:Hudson_River_Park_West_Village_jeh.jpg",
-    "source": "https://commons.wikimedia.org/wiki/File:Hudson_River_Park_West_Village_jeh.jpg",
-    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/25/Hudson_River_Park_West_Village_jeh.jpg/960px-Hudson_River_Park_West_Village_jeh.jpg",
-    "width": 960
+    "author": "Tdorante10",
+    "description": "纽约哈德逊河公园第 45 号码头，从木栈道望向河对岸",
+    "height": 600,
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Hudson_River_Park_td_(2019-04-24)_080_-_Pier_45.jpg",
+    "url": "https://bbzpffucjicfnpfzeoqq.supabase.co/storage/v1/object/public/reference-media/place-photography/hudson-river-park-christopher-waterfront-reference/cb5d2f257e6935319293fdaa.jpg",
+    "width": 900
   },
   "hutt-lagoon-reference": {
     "author": "Stephen Edmonds",
@@ -900,14 +900,14 @@
     "width": 960
   },
   "kaohsiung-arena-reference": {
-    "author": "阿文",
-    "description": "高雄巨蛋广场与场馆外观",
-    "height": 547,
-    "license": "CC BY 3.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
-    "source": "https://commons.wikimedia.org/wiki/File:%E9%AB%98%E9%9B%84%E5%B7%A8%E8%9B%8B.JPG",
-    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f1/%E9%AB%98%E9%9B%84%E5%B7%A8%E8%9B%8B.JPG/960px-%E9%AB%98%E9%9B%84%E5%B7%A8%E8%9B%8B.JPG",
-    "width": 960
+    "author": "Cypp0847",
+    "description": "高雄巨蛋正门广场，左侧可见场馆灯塔",
+    "height": 506,
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Kaohsiung_Arena_20231218.jpg",
+    "url": "https://bbzpffucjicfnpfzeoqq.supabase.co/storage/v1/object/public/reference-media/place-photography/kaohsiung-arena-reference/e5b17f5d0c1fbe8024ddbd55.jpg",
+    "width": 900
   },
   "kaohsiung-music-center": {
     "author": "Tiouraren (Y.-C. Tsai)",
@@ -1140,14 +1140,14 @@
     "width": 960
   },
   "mandalay-bay-shark-reef-reference": {
-    "author": "Coughdrop12",
-    "description": "Mandalay Bay 鲨鱼礁水族馆入口",
-    "height": 720,
-    "license": "CC BY-SA 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-    "source": "https://commons.wikimedia.org/wiki/File:Shark_Reef_Aquarium_Entrance.jpg",
-    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5a/Shark_Reef_Aquarium_Entrance.jpg/960px-Shark_Reef_Aquarium_Entrance.jpg",
-    "width": 960
+    "author": "kennejima",
+    "description": "拉斯维加斯 Mandalay Bay 鲨鱼礁水族馆的蓝光展缸",
+    "height": 600,
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Shark_Reef_Aquarium_at_Mandalay_Bay_-_12370353115.jpg",
+    "url": "https://bbzpffucjicfnpfzeoqq.supabase.co/storage/v1/object/public/reference-media/place-photography/mandalay-bay-shark-reef-reference/c855f9779a9f221864cc56da.jpg",
+    "width": 900
   },
   "mandalay-moat-road-reference": {
     "author": "Vyacheslav Argenberg",
@@ -1180,24 +1180,24 @@
     "width": 960
   },
   "melbourne-gpo-jay-reference": {
-    "author": "Donaldytong",
-    "description": "墨尔本旧邮政总局",
-    "height": 640,
-    "license": "CC BY-SA 3.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
-    "source": "https://commons.wikimedia.org/wiki/File:Melbourne_Old_Post_Office_(Shopping_Mall_Interior).jpg",
-    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/96/Melbourne_Old_Post_Office_%28Shopping_Mall_Interior%29.jpg/960px-Melbourne_Old_Post_Office_%28Shopping_Mall_Interior%29.jpg",
-    "width": 960
+    "author": "Chris Phutully from Australia",
+    "description": "墨尔本旧邮政总局，蓝调时刻的钟楼与临街立面",
+    "height": 601,
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Melbourne_GPO_(11546609565).jpg",
+    "url": "https://bbzpffucjicfnpfzeoqq.supabase.co/storage/v1/object/public/reference-media/place-photography/melbourne-gpo-jay-reference/653a9f32bd62edf3e3dfdcaf.jpg",
+    "width": 900
   },
   "memphis-city-playlist-reference": {
-    "author": "Quintin Soloviev",
-    "description": "孟菲斯市区与密西西比河",
-    "height": 480,
-    "license": "CC BY 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
-    "source": "https://commons.wikimedia.org/wiki/File:Skyline_of_Memphis,_TN.jpg",
-    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/03/Skyline_of_Memphis%2C_TN.jpg/960px-Skyline_of_Memphis%2C_TN.jpg",
-    "width": 960
+    "author": "Chris English",
+    "description": "美国孟菲斯 Beale Street，沿街霓虹招牌的夜景",
+    "height": 675,
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Memphis,_TN,_Beale_St._April_4,_2008_-_panoramio.jpg",
+    "url": "https://bbzpffucjicfnpfzeoqq.supabase.co/storage/v1/object/public/reference-media/place-photography/memphis-city-playlist-reference/ceb5544f9f3f9f396951482e.jpg",
+    "width": 900
   },
   "miami-bayfront-careless-city-reference": {
     "author": "Joe deSousa",
@@ -1340,14 +1340,14 @@
     "width": 800
   },
   "notting-hill-bookshop-jay-reference": {
-    "author": "Sanshiro KUBOTA",
-    "description": "诺丁山书店",
-    "height": 641,
-    "license": "CC BY 2.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
-    "source": "https://commons.wikimedia.org/wiki/File:The_Notting_Hill_Bookshop.jpg",
-    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c3/The_Notting_Hill_Bookshop.jpg/960px-The_Notting_Hill_Bookshop.jpg",
-    "width": 960
+    "author": "Bex Walton",
+    "description": "伦敦布莱尼姆新月街的诺丁山书店正门与橱窗",
+    "height": 675,
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:The_Notting_Hill_Bookshop_-_2025-06-01.jpg",
+    "url": "https://bbzpffucjicfnpfzeoqq.supabase.co/storage/v1/object/public/reference-media/place-photography/notting-hill-bookshop-jay-reference/d98e44913578f6390c65ef88.jpg",
+    "width": 900
   },
   "nuannuan-station": {
     "author": "billy1125",
@@ -1420,14 +1420,14 @@
     "width": 960
   },
   "pont-alexandre-iii-paris": {
-    "author": "Jebulon",
-    "description": "亚历山大三世桥",
-    "height": 640,
-    "license": "CC0",
-    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
-    "source": "https://commons.wikimedia.org/wiki/File:Pont_Alexandre_III_from_pont_de_la_Concorde,_Paris_17_May_2012.jpg",
-    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/84/Pont_Alexandre_III_from_pont_de_la_Concorde%2C_Paris_17_May_2012.jpg/960px-Pont_Alexandre_III_from_pont_de_la_Concorde%2C_Paris_17_May_2012.jpg",
-    "width": 960
+    "author": "Carlos Delgado",
+    "description": "巴黎亚历山大三世桥入夜前的拱桥、灯饰与雕塑",
+    "height": 675,
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Pont_Alexandre_III_-_01.jpg",
+    "url": "https://bbzpffucjicfnpfzeoqq.supabase.co/storage/v1/object/public/reference-media/place-photography/pont-alexandre-iii-paris/8a64dbfac6f2989b62275d44.jpg",
+    "width": 900
   },
   "providence-city-reference": {
     "author": "Quintin Soloviev",
@@ -1480,34 +1480,34 @@
     "width": 960
   },
   "reebok-stadium-coldplay-reference": {
-    "author": "Mark Hammond from London, England",
-    "description": "Reebok Stadium",
-    "height": 768,
-    "license": "CC BY 2.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
-    "source": "https://commons.wikimedia.org/wiki/File:Reebokstadium_inside.jpg",
-    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1d/Reebokstadium_inside.jpg/960px-Reebokstadium_inside.jpg",
-    "width": 960
+    "author": "Arne Müseler",
+    "description": "英国博尔顿，空中俯瞰原 Reebok Stadium 的完整看台和屋架",
+    "height": 674,
+    "license": "CC BY-SA 3.0 de",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Bolton_macron_wanderers_stadium.jpg",
+    "url": "https://bbzpffucjicfnpfzeoqq.supabase.co/storage/v1/object/public/reference-media/place-photography/reebok-stadium-coldplay-reference/2feb54c86c786125287e7fe1.jpg",
+    "width": 900
   },
   "renai-road-reference": {
     "author": "Tianmu peter",
-    "description": "仁爱路四段与光复南路口的沿街楼群",
-    "height": 720,
+    "description": "台北光复南路与仁爱路路口附近的林荫步道",
+    "height": 675,
     "license": "CC BY 3.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
-    "source": "https://commons.wikimedia.org/wiki/File:%E4%BB%81%E6%84%9B%E8%B7%AF4%E6%AE%B5%E5%85%89%E5%BE%A9%E5%8D%97%E8%B7%AF%28%E6%95%B4%E6%8E%92%E7%9A%84%E5%A4%A7%E6%A8%93%E7%BE%A4%29_-_panoramio.jpg",
-    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/be/%E4%BB%81%E6%84%9B%E8%B7%AF4%E6%AE%B5%E5%85%89%E5%BE%A9%E5%8D%97%E8%B7%AF%28%E6%95%B4%E6%8E%92%E7%9A%84%E5%A4%A7%E6%A8%93%E7%BE%A4%29_-_panoramio.jpg/960px-%E4%BB%81%E6%84%9B%E8%B7%AF4%E6%AE%B5%E5%85%89%E5%BE%A9%E5%8D%97%E8%B7%AF%28%E6%95%B4%E6%8E%92%E7%9A%84%E5%A4%A7%E6%A8%93%E7%BE%A4%29_-_panoramio.jpg",
-    "width": 960
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:%E5%85%89%E5%BE%A9%E5%8D%97%E8%B7%AF%E8%88%87%E4%BB%81%E6%84%9B%E8%B7%AF%E5%8F%A3%E5%89%8D%E6%94%9D%E5%BD%B1_-_panoramio.jpg",
+    "url": "https://bbzpffucjicfnpfzeoqq.supabase.co/storage/v1/object/public/reference-media/place-photography/renai-road-reference/27afa48888418f31d569cf6a.jpg",
+    "width": 900
   },
   "rhone-arles-reference": {
-    "author": "Gzen92",
-    "description": "隆河阿尔勒段与河岸城镇",
-    "height": 720,
-    "license": "CC BY-SA 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-    "source": "https://commons.wikimedia.org/wiki/File:Rh%C3%B4ne_(Arles)_(3).jpg",
-    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6a/Rh%C3%B4ne_%28Arles%29_%283%29.jpg/960px-Rh%C3%B4ne_%28Arles%29_%283%29.jpg",
-    "width": 960
+    "author": "Rolf Süssbrich",
+    "description": "法国阿尔勒隆河河岸，沿步道望向河面与云层",
+    "height": 675,
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:France_Arles_Quai_du_Rhone_1.jpg",
+    "url": "https://bbzpffucjicfnpfzeoqq.supabase.co/storage/v1/object/public/reference-media/place-photography/rhone-arles-reference/389103b0eaa0df060ed3072b.jpg",
+    "width": 900
   },
   "rockybay118-reference": {
     "author": "東部海岸國家風景區管理處",
@@ -1640,14 +1640,14 @@
     "width": 960
   },
   "seine-paris-reference": {
-    "author": "Maxime Homme",
-    "description": "从埃菲尔铁塔眺望塞纳河巴黎段",
-    "height": 720,
-    "license": "CC0",
-    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
-    "source": "https://commons.wikimedia.org/wiki/File:Vue_du_troisi%C3%A8me_%C3%A9tage_de_la_Tour_Effeil_07.JPG",
-    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4a/Vue_du_troisi%C3%A8me_%C3%A9tage_de_la_Tour_Effeil_07.JPG/960px-Vue_du_troisi%C3%A8me_%C3%A9tage_de_la_Tour_Effeil_07.JPG",
-    "width": 960
+    "author": "Johannes Reimer",
+    "description": "从巴黎塞纳河岸看新桥与黄昏云层",
+    "height": 506,
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Paris_-_Seine_(7).jpg",
+    "url": "https://bbzpffucjicfnpfzeoqq.supabase.co/storage/v1/object/public/reference-media/place-photography/seine-paris-reference/6e75a1a50a9e8fd295917132.jpg",
+    "width": 900
   },
   "seydisfjardur-route-93-gufufoss": {
     "author": "David Stanley from Nanaimo, Canada",
@@ -1710,14 +1710,14 @@
     "width": 960
   },
   "shuiyuan-market": {
-    "author": "Original uploader was 阿貴 at zh.wikipedia",
-    "description": "水源市场",
-    "height": 720,
-    "license": "CC BY-SA 3.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
-    "source": "https://commons.wikimedia.org/wiki/File:Shuiyuan_Market_Entrance.jpg",
-    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/50/Shuiyuan_Market_Entrance.jpg/960px-Shuiyuan_Market_Entrance.jpg",
-    "width": 960
+    "author": "Solomon203",
+    "description": "台北水源市场蓝色正立面，天桥通向市场入口",
+    "height": 675,
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Shui_Yuan_Building_20171022a.jpg",
+    "url": "https://bbzpffucjicfnpfzeoqq.supabase.co/storage/v1/object/public/reference-media/place-photography/shuiyuan-market/9cdfb2d7fdbbf106fd2d1817.jpg",
+    "width": 900
   },
   "sicily-reference": {
     "author": "Carsten Steger",
@@ -1860,14 +1860,14 @@
     "width": 960
   },
   "taipei-ticc-reference": {
-    "author": "Solomon203",
-    "description": "台北国际会议中心",
-    "height": 720,
-    "license": "CC BY-SA 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-    "source": "https://commons.wikimedia.org/wiki/File:Taipei_International_Convention_Center_20161126a.jpg",
-    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/de/Taipei_International_Convention_Center_20161126a.jpg/960px-Taipei_International_Convention_Center_20161126a.jpg",
-    "width": 960
+    "author": "Kyle Hasegawa",
+    "description": "台北国际会议中心与台北 101，入夜后的街道车轨",
+    "height": 900,
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:TICC_and_Taipei_101_20181108_night.jpg",
+    "url": "https://bbzpffucjicfnpfzeoqq.supabase.co/storage/v1/object/public/reference-media/place-photography/taipei-ticc-reference/b39a3e5e8f52e3410b527f3e.jpg",
+    "width": 600
   },
   "tamkang-campus-reference": {
     "author": "阿道",
@@ -1940,14 +1940,14 @@
     "width": 960
   },
   "tcl-chinese-theatre-reference": {
-    "author": "MyName ( 3scandal0 )",
-    "description": "好莱坞中国戏院",
-    "height": 720,
+    "author": "Carol M. Highsmith",
+    "description": "好莱坞中国戏院，正面记录牌楼与屋檐的档案摄影",
+    "height": 900,
     "license": "Public domain",
-    "licenseUrl": "https://commons.wikimedia.org/wiki/File:GraumansChineseTheatre01.JPG",
-    "source": "https://commons.wikimedia.org/wiki/File:GraumansChineseTheatre01.JPG",
-    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/26/GraumansChineseTheatre01.JPG/960px-GraumansChineseTheatre01.JPG",
-    "width": 960
+    "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Grauman%27s_Chinese_Theatre,_by_Carol_Highsmith.jpg",
+    "url": "https://bbzpffucjicfnpfzeoqq.supabase.co/storage/v1/object/public/reference-media/place-photography/tcl-chinese-theatre-reference/d416ed122ecf85066568fd1f.jpg",
+    "width": 716
   },
   "thames-london-reference": {
     "author": "Diliff",
@@ -2040,14 +2040,14 @@
     "width": 960
   },
   "tokyo-yamanote-reference": {
-    "author": "Syced",
-    "description": "代代木附近的东京山手线铁路桥",
-    "height": 720,
-    "license": "CC0",
-    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
-    "source": "https://commons.wikimedia.org/wiki/File:Yamanote_line_bridge_near_Yoyogi_station.jpg",
-    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d1/Yamanote_line_bridge_near_Yoyogi_station.jpg/960px-Yamanote_line_bridge_near_Yoyogi_station.jpg",
-    "width": 960
+    "author": "JNR583",
+    "description": "东京新宿站，两代山手线列车在弯曲轨道上同框",
+    "height": 675,
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Yamanoteline_new_and_old_@shinjuku.jpg",
+    "url": "https://bbzpffucjicfnpfzeoqq.supabase.co/storage/v1/object/public/reference-media/place-photography/tokyo-yamanote-reference/a935a36e855eba76c2f01d53.jpg",
+    "width": 900
   },
   "tower-view-street": {
     "author": "くろふね",
@@ -2070,14 +2070,14 @@
     "width": 960
   },
   "vienna-city-playlist-reference": {
-    "author": "MrPanyGoff",
-    "description": "从美景宫花园眺望维也纳",
-    "height": 280,
-    "license": "CC BY-SA 3.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-    "source": "https://commons.wikimedia.org/wiki/File:Panorama_from_Belvedere_-_Vienna.jpg",
-    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/08/Panorama_from_Belvedere_-_Vienna.jpg/960px-Panorama_from_Belvedere_-_Vienna.jpg",
-    "width": 960
+    "author": "Waldemar L",
+    "description": "维也纳市政厅夜景，从市政厅广场望向钟塔",
+    "height": 598,
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Wiener_Rathaus_in_der_Nacht.jpg",
+    "url": "https://bbzpffucjicfnpfzeoqq.supabase.co/storage/v1/object/public/reference-media/place-photography/vienna-city-playlist-reference/5e82f86844333c00ab727341.jpg",
+    "width": 900
   },
   "villa-saporiti-jay-reference": {
     "author": "Zionsecond",
@@ -2100,14 +2100,14 @@
     "width": 960
   },
   "vladivostok": {
-    "author": "Alexxx1979",
-    "description": "海参崴市中心古姆百货",
-    "height": 640,
-    "license": "CC BY-SA 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-    "source": "https://commons.wikimedia.org/wiki/File:Vladivostok._GUM_Department_Store_P8070703_2200.jpg",
-    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/62/Vladivostok._GUM_Department_Store_P8070703_2200.jpg/960px-Vladivostok._GUM_Department_Store_P8070703_2200.jpg",
-    "width": 960
+    "author": "Raita Futo from Tokyo, Japan",
+    "description": "海参崴中央广场边的花坛与沿街建筑",
+    "height": 600,
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Vladivostok%27s_central_square_(22063111006).jpg",
+    "url": "https://bbzpffucjicfnpfzeoqq.supabase.co/storage/v1/object/public/reference-media/place-photography/vladivostok/4d19d976a503471844969d8f.jpg",
+    "width": 900
   },
   "wanhua-reference": {
     "author": "Goranq",
@@ -2190,14 +2190,14 @@
     "width": 960
   },
   "yangtze-river-reference": {
-    "author": "Fllee",
-    "description": "武汉长江大桥与长江",
-    "height": 720,
-    "license": "CC BY-SA 3.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-    "source": "https://commons.wikimedia.org/wiki/File:Wuhan_Yangtze_River_Bridge-1.jpg",
-    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c5/Wuhan_Yangtze_River_Bridge-1.jpg/960px-Wuhan_Yangtze_River_Bridge-1.jpg",
-    "width": 960
+    "author": "Zheng Zhou",
+    "description": "武汉长江二桥的夜景与江面倒影",
+    "height": 675,
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Second_Wuhan_Yangtze_River_Bridge_at_night_in_2023.jpg",
+    "url": "https://bbzpffucjicfnpfzeoqq.supabase.co/storage/v1/object/public/reference-media/place-photography/yangtze-river-reference/2ec8b4625d0b85011f95800a.jpg",
+    "width": 900
   },
   "yellow-river-reference": {
     "author": "N509FZ",
@@ -2231,12 +2231,12 @@
   },
   "yulin-chengdu-playlist-reference": {
     "author": "TurnOnTheNight",
-    "description": "成都玉林西路与玉林北路口夜景",
-    "height": 640,
+    "description": "成都玉林东路夜景，街灯和树影沿街道展开",
+    "height": 600,
     "license": "CC BY-SA 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-    "source": "https://commons.wikimedia.org/wiki/File:Intersection_of_Yulin_West_Road_and_Yulin_North_Road_20241007194803.jpg",
-    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/59/Intersection_of_Yulin_West_Road_and_Yulin_North_Road_20241007194803.jpg/960px-Intersection_of_Yulin_West_Road_and_Yulin_North_Road_20241007194803.jpg",
-    "width": 960
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Yulin_East_Road_20241007194923.jpg",
+    "url": "https://bbzpffucjicfnpfzeoqq.supabase.co/storage/v1/object/public/reference-media/place-photography/yulin-chengdu-playlist-reference/a0f068a3c05384be8cb9a2fd.jpg",
+    "width": 900
   }
 }
