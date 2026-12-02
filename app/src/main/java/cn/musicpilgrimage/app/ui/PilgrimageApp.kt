@@ -750,8 +750,13 @@ private fun usesEdgeToEdgeArchiveLayout(route:String?)=when(route) {
        )
       }
      }}
-     page("search"){RoomSearch(musicCatalog){navigateTo("song/${Uri.encode(it.id)}",useThumbnail=true)}}
-     page("release-search/{id}"){e->RoomSearch(musicCatalog,musicCatalog.releases.find{it.id==e.arguments?.getString("id")}?.title.orEmpty()){navigateTo("song/${Uri.encode(it.id)}",useThumbnail=true)}}
+     page("search"){
+      RoomSearch(musicCatalog, onWork={navigateTo("song/${Uri.encode(it.id)}",useThumbnail=true)}, onAlbum=openRelease)
+     }
+     page("release-search/{id}"){e->
+      RoomSearch(musicCatalog, musicCatalog.releases.find{it.id==e.arguments?.getString("id")}?.title.orEmpty(),
+       onWork={navigateTo("song/${Uri.encode(it.id)}",useThumbnail=true)}, onAlbum=openRelease)
+     }
      appDestination("music-favorites/{kind}"){e->
       val kind=if(e.arguments?.getString("kind")=="releases")"releases" else "songs"
       LaunchedEffect(e.id,kind){replaceLegacyRoute(e,"archive/$kind")}

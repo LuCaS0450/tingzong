@@ -79,6 +79,26 @@
     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f2/Baker_Street%2C_London_%28January_2024%29_01.jpg/960px-Baker_Street%2C_London_%28January_2024%29_01.jpg",
     "width": 960
   },
+  "bali-island-reference": {
+    "author": "Toshi Widarto",
+    "description": "印度尼西亚巴厘岛，海神庙附近海岸的日落",
+    "height": 638,
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Sunset_at_Tanah_Lot_-_Bali_(8588535272).jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/96/Sunset_at_Tanah_Lot_-_Bali_%288588535272%29.jpg/960px-Sunset_at_Tanah_Lot_-_Bali_%288588535272%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "width": 960
+  },
+  "bangkok-city-reference": {
+    "author": "KOSIN SUKHUM",
+    "description": "泰国曼谷，苏泰寺与巨型秋千广场的蓝调时刻",
+    "height": 640,
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Giant_Swing_Bangkok_Thailand.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/74/Giant_Swing_Bangkok_Thailand.jpg/960px-Giant_Swing_Bangkok_Thailand.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "width": 960
+  },
   "beachy-head-playlist-reference": {
     "author": "Diliff , Papa Lima Whiskey (edit)",
     "description": "比奇角",
@@ -127,6 +147,16 @@
     "licenseUrl": "https://commons.wikimedia.org/wiki/File:Bendix_Diner.jpg",
     "source": "https://commons.wikimedia.org/wiki/File:Bendix_Diner.jpg",
     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c3/Bendix_Diner.jpg/960px-Bendix_Diner.jpg",
+    "width": 960
+  },
+  "berlin-city-reference": {
+    "author": "James F.",
+    "description": "德国柏林，日落时分的勃兰登堡门",
+    "height": 709,
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Brandenburg_gate_sunset.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a9/Brandenburg_gate_sunset.jpg/960px-Brandenburg_gate_sunset.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
     "width": 960
   },
   "beverly-hills-hotel-reference": {
@@ -179,6 +209,26 @@
     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/03/Praha_Josefov_Siroka_6_4.jpg/960px-Praha_Josefov_Siroka_6_4.jpg",
     "width": 960
   },
+  "california-route-one-coast-reference": {
+    "author": "Noah_Loverbear",
+    "description": "美国加州 Pacifica，Rockaway Beach 与一号公路沿岸暮色",
+    "height": 717,
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Rockaway_Beach_In_Pacifica_California_-_panoramio.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/03/Rockaway_Beach_In_Pacifica_California_-_panoramio.jpg/960px-Rockaway_Beach_In_Pacifica_California_-_panoramio.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "width": 960
+  },
+  "california-sacramento-reference": {
+    "author": "Asilvero",
+    "description": "美国加州萨克拉门托，州议会大厦正面与庭园",
+    "height": 640,
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:California_State_Capitol_Building_-_Full_Front_Facade.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/09/California_State_Capitol_Building_-_Full_Front_Facade.jpg/960px-California_State_Capitol_Building_-_Full_Front_Facade.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "width": 960
+  },
   "calton-hill-reference": {
     "author": "Saffron Blaze",
     "description": "卡尔顿山",
@@ -197,6 +247,16 @@
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
     "source": "https://commons.wikimedia.org/wiki/File:Cambridge_-_Kings_College_vue_des_backs.jpg",
     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/08/Cambridge_-_Kings_College_vue_des_backs.jpg/960px-Cambridge_-_Kings_College_vue_des_backs.jpg",
+    "width": 960
+  },
+  "canada-ottawa-reference": {
+    "author": "Sergey Pesterev",
+    "description": "加拿大渥太华国会山中楼与和平塔夜景",
+    "height": 672,
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Canadian_Parliament_at_night.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f3/Canadian_Parliament_at_night.jpg/960px-Canadian_Parliament_at_night.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
     "width": 960
   },
   "cap-de-formentor-mallorca": {
@@ -299,6 +359,26 @@
     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fc/HK_Lantau_Island_Cheung_Sha.jpg/960px-HK_Lantau_Island_Cheung_Sha.jpg",
     "width": 960
   },
+  "chianan-plain-cover-reference": {
+    "author": "Guanting Chen",
+    "description": "中国台湾台南官田，福尔摩沙公路穿过嘉南平原的田野",
+    "height": 539,
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:%E7%A6%8F%E7%88%BE%E6%91%A9%E6%B2%99%E5%85%AC%E8%B7%AF_(_%E5%AE%98%E7%94%B0%E5%8D%80_).jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/41/%E7%A6%8F%E7%88%BE%E6%91%A9%E6%B2%99%E5%85%AC%E8%B7%AF_%28_%E5%AE%98%E7%94%B0%E5%8D%80_%29.jpg/960px-%E7%A6%8F%E7%88%BE%E6%91%A9%E6%B2%99%E5%85%AC%E8%B7%AF_%28_%E5%AE%98%E7%94%B0%E5%8D%80_%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "width": 960
+  },
+  "chicago-city-reference": {
+    "author": "Peter Fitzgerald",
+    "description": "美国芝加哥，从千禧公园眺望市中心夜景",
+    "height": 720,
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Skyline_from_Millennium_Park.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3c/Skyline_from_Millennium_Park.jpg/960px-Skyline_from_Millennium_Park.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "width": 960
+  },
   "chong-nonsi-skywalk": {
     "author": "Chainwit.",
     "description": "钟那席人行空桥",
@@ -337,6 +417,16 @@
     "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
     "source": "https://commons.wikimedia.org/wiki/File:First_National_Bank_Building_-_Coffeyville,_Kansas_(47967310342).jpg",
     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/dd/First_National_Bank_Building_-_Coffeyville%2C_Kansas_%2847967310342%29.jpg/960px-First_National_Bank_Building_-_Coffeyville%2C_Kansas_%2847967310342%29.jpg",
+    "width": 960
+  },
+  "copenhagen-christiania-reference": {
+    "author": "Stig Nygaard",
+    "description": "丹麦哥本哈根 Christiania 片区，Dyssebroen 步行桥",
+    "height": 640,
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Dyssebroen,_Copenhagen.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c2/Dyssebroen%2C_Copenhagen.jpg/960px-Dyssebroen%2C_Copenhagen.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
     "width": 960
   },
   "crawley-boatshed-reference": {
@@ -407,6 +497,26 @@
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
     "source": "https://commons.wikimedia.org/wiki/File:DeepEllum_2021-554.jpg",
     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/06/DeepEllum_2021-554.jpg/960px-DeepEllum_2021-554.jpg",
+    "width": 960
+  },
+  "downey-carpenters-cover-reference": {
+    "author": "Bryan Hong (Brybry26)",
+    "description": "美国加州 Downey，Lakewood Boulevard 上的复古麦当劳建筑与霓虹",
+    "height": 640,
+    "license": "CC BY-SA 2.5",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.5",
+    "source": "https://commons.wikimedia.org/wiki/File:DowneyMcdonalds.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/17/DowneyMcdonalds.jpg/960px-DowneyMcdonalds.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "width": 960
+  },
+  "dunham-quebec-town-reference": {
+    "author": "Félix Mathieu-Bégin",
+    "description": "加拿大魁北克 Dunham，塞尔比湖（Lac Selby）",
+    "height": 720,
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Lac_Selby.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f3/Lac_Selby.jpg/960px-Lac_Selby.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
     "width": 960
   },
   "dunhuang-city-reference": {
@@ -507,6 +617,26 @@
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
     "source": "https://commons.wikimedia.org/wiki/File:View_of_Mount_Fuji_from_%C5%8Cwakudani_20211202.jpg",
     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f8/View_of_Mount_Fuji_from_%C5%8Cwakudani_20211202.jpg/960px-View_of_Mount_Fuji_from_%C5%8Cwakudani_20211202.jpg",
+    "width": 960
+  },
+  "fukushima-prefecture-reference": {
+    "author": "Tomofumi Sato",
+    "description": "日本福岛市，从花见山公园隔着春花远眺市区",
+    "height": 640,
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:View_of_Fukushima_City_from_Hanamiyama_Park_%E8%8A%B1%E8%A6%8B%E5%B1%B1%E3%81%8B%E3%82%89%E7%A6%8F%E5%B3%B6%E5%B8%82%E8%A1%97%E9%81%A0%E6%9C%9B_-_panoramio.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/33/View_of_Fukushima_City_from_Hanamiyama_Park_%E8%8A%B1%E8%A6%8B%E5%B1%B1%E3%81%8B%E3%82%89%E7%A6%8F%E5%B3%B6%E5%B8%82%E8%A1%97%E9%81%A0%E6%9C%9B_-_panoramio.jpg/960px-View_of_Fukushima_City_from_Hanamiyama_Park_%E8%8A%B1%E8%A6%8B%E5%B1%B1%E3%81%8B%E3%82%89%E7%A6%8F%E5%B3%B6%E5%B8%82%E8%A1%97%E9%81%A0%E6%9C%9B_-_panoramio.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "width": 960
+  },
+  "fulong-northeast-coast-reference": {
+    "author": "Любарский Сергей Николаевич",
+    "description": "中国台湾新北贡寮，通往福隆海水浴场的彩虹桥",
+    "height": 720,
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Bridge_on_Fulong_Beach_(%E7%A6%8F%E9%9A%86%E6%B5%B7%E6%B0%B4%E6%B5%B4%E5%A0%B4),_HDR.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d7/Bridge_on_Fulong_Beach_%28%E7%A6%8F%E9%9A%86%E6%B5%B7%E6%B0%B4%E6%B5%B4%E5%A0%B4%29%2C_HDR.jpg/960px-Bridge_on_Fulong_Beach_%28%E7%A6%8F%E9%9A%86%E6%B5%B7%E6%B0%B4%E6%B5%B4%E5%A0%B4%29%2C_HDR.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
     "width": 960
   },
   "gadsden-city-playlist-reference": {
@@ -639,6 +769,16 @@
     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/92/Hohenhaus_Tenne.jpg/960px-Hohenhaus_Tenne.jpg",
     "width": 960
   },
+  "hollywood-am-studios-reference": {
+    "author": "Cbl62",
+    "description": "美国洛杉矶，A&M Studios 旧址的砖木建筑，后为 Jim Henson 片场",
+    "height": 504,
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Charlie_Chaplin_Studios_(2009).jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5b/Charlie_Chaplin_Studios_%282009%29.jpg/960px-Charlie_Chaplin_Studios_%282009%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "width": 960
+  },
   "hollywood-reference": {
     "author": "Michael E. Arth",
     "description": "从好莱坞标志所在的李山眺望好莱坞",
@@ -707,6 +847,16 @@
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
     "source": "https://commons.wikimedia.org/wiki/File:Harvesting_-_panoramio_%282%29.jpg",
     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/63/Harvesting_-_panoramio_%282%29.jpg/960px-Harvesting_-_panoramio_%282%29.jpg",
+    "width": 960
+  },
+  "iceland-reykjavik-reference": {
+    "author": "Trsqr (Wikivoyage)",
+    "description": "冰岛，从哈尔格林姆斯教堂俯瞰雷克雅未克和海湾",
+    "height": 640,
+    "license": "CC BY-SA 1.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/1.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Reykjavik_from_Hallgrimskirkja.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/86/Reykjavik_from_Hallgrimskirkja.jpg/960px-Reykjavik_from_Hallgrimskirkja.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
     "width": 960
   },
   "istanbul-reference": {
@@ -899,6 +1049,16 @@
     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c5/Lion_Rock_5.jpg/960px-Lion_Rock_5.jpg",
     "width": 960
   },
+  "london-barbican-centre": {
+    "author": "delegateconnectimages",
+    "description": "伦敦 Barbican Centre 丝绸街入口与混凝土建筑群",
+    "height": 720,
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Entrance_to_the_Barbican_Centre_in_London.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9d/Entrance_to_the_Barbican_Centre_in_London.jpg/960px-Entrance_to_the_Barbican_Centre_in_London.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "width": 960
+  },
   "london-city-lyrics-reference": {
     "author": "Ilya Grigorik",
     "description": "伦敦泰晤士河与塔桥夜景",
@@ -907,6 +1067,26 @@
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
     "source": "https://commons.wikimedia.org/wiki/File:London_Skyline_(125508655).jpeg",
     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/67/London_Skyline_%28125508655%29.jpeg/960px-London_Skyline_%28125508655%29.jpeg",
+    "width": 960
+  },
+  "london-lindley-hall": {
+    "author": "Patche99z",
+    "description": "伦敦皇家园艺学会 Lindley Hall 的玻璃拱顶与花展",
+    "height": 1280,
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:RHS_Lindley_Hall_flower_show_5072.JPG",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5a/RHS_Lindley_Hall_flower_show_5072.JPG/960px-RHS_Lindley_Hall_flower_show_5072.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "width": 952
+  },
+  "london-zoo-penguin-pool": {
+    "author": "FeinFinch",
+    "description": "伦敦动物园 Lubetkin 企鹅池的螺旋坡道",
+    "height": 638,
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Penguin_Pool_London_Zoo_2.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0a/Penguin_Pool_London_Zoo_2.jpg/960px-Penguin_Pool_London_Zoo_2.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
     "width": 960
   },
   "louisiana-state-lyric-reference": {
@@ -1027,6 +1207,16 @@
     "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
     "source": "https://commons.wikimedia.org/wiki/File:Miami_Sunset_(45863661094).jpg",
     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d2/Miami_Sunset_%2845863661094%29.jpg/960px-Miami_Sunset_%2845863661094%29.jpg",
+    "width": 960
+  },
+  "michigan-lansing-reference": {
+    "author": "w_lemay",
+    "description": "美国密歇根州兰辛，州议会大厦与林荫草坪",
+    "height": 720,
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Michigan_State_Capitol,_Capitol_Avenue,_Lansing,_MI.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a5/Michigan_State_Capitol%2C_Capitol_Avenue%2C_Lansing%2C_MI.jpg/960px-Michigan_State_Capitol%2C_Capitol_Avenue%2C_Lansing%2C_MI.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
     "width": 960
   },
   "milan-duomo-reference": {
@@ -1167,6 +1357,16 @@
     "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
     "source": "https://commons.wikimedia.org/wiki/File:Nuannuan_Street_Level_Crossing_and_TRA_Nuannuan_Station_%2818377447722%29.jpg",
     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/97/Nuannuan_Street_Level_Crossing_and_TRA_Nuannuan_Station_%2818377447722%29.jpg/960px-Nuannuan_Street_Level_Crossing_and_TRA_Nuannuan_Station_%2818377447722%29.jpg",
+    "width": 960
+  },
+  "okinawa-prefecture-reference": {
+    "author": "Kugel~commonswiki",
+    "description": "日本冲绳，从首里城远眺那霸市区",
+    "height": 640,
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Central_part_of_Naha_City_seen_from_Shuri_Castle_202011.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/47/Central_part_of_Naha_City_seen_from_Shuri_Castle_202011.jpg/960px-Central_part_of_Naha_City_seen_from_Shuri_Castle_202011.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
     "width": 960
   },
   "onomichi-ushitora-reference": {
@@ -1379,6 +1579,26 @@
     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c5/San_Francisco_skyline_%28Unsplash%29.jpg/960px-San_Francisco_skyline_%28Unsplash%29.jpg",
     "width": 960
   },
+  "san-francisco-golden-gate-welcome": {
+    "author": "Brocken Inaglory",
+    "description": "美国旧金山，从贝克海滩看金门大桥暮色",
+    "height": 660,
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Golden_Gate_Bridge_as_seen_at_twilight_from_Baker_Beach.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/80/Golden_Gate_Bridge_as_seen_at_twilight_from_Baker_Beach.jpg/960px-Golden_Gate_Bridge_as_seen_at_twilight_from_Baker_Beach.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "width": 960
+  },
+  "san-francisco-palace-of-fine-arts": {
+    "author": "Debbie Tee",
+    "description": "美国旧金山艺术宫，蓝调时刻的圆厅与湖面倒影",
+    "height": 641,
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:The_Palace_of_Fine_Arts_during_the_blue_hour_at_sunset_in_San_Francisco,_CA.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/55/The_Palace_of_Fine_Arts_during_the_blue_hour_at_sunset_in_San_Francisco%2C_CA.jpg/960px-The_Palace_of_Fine_Arts_during_the_blue_hour_at_sunset_in_San_Francisco%2C_CA.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "width": 960
+  },
   "san-marco": {
     "author": "Matthias Süßen",
     "description": "圣马可广场",
@@ -1387,6 +1607,16 @@
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
     "source": "https://commons.wikimedia.org/wiki/File:Piazza_San_Marco_(Venice)_at_night-msu-2021-6449-.jpg",
     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/17/Piazza_San_Marco_%28Venice%29_at_night-msu-2021-6449-.jpg/960px-Piazza_San_Marco_%28Venice%29_at_night-msu-2021-6449-.jpg",
+    "width": 960
+  },
+  "sandiaojiao-lighthouse": {
+    "author": "lienyuan lee",
+    "description": "中国台湾新北贡寮，三貂角灯塔与蓝天",
+    "height": 640,
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:%E4%B8%89%E8%B2%82%E8%A7%92%E7%87%88%E5%A1%94_Sandiaojiao_Lighthouse_-_panoramio.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/68/%E4%B8%89%E8%B2%82%E8%A7%92%E7%87%88%E5%A1%94_Sandiaojiao_Lighthouse_-_panoramio.jpg/960px-%E4%B8%89%E8%B2%82%E8%A7%92%E7%87%88%E5%A1%94_Sandiaojiao_Lighthouse_-_panoramio.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
     "width": 960
   },
   "santorini-oia-reference": {
@@ -1758,6 +1988,16 @@
     "source": "https://commons.wikimedia.org/wiki/File:Tigris_in_Baghdad_1958_04.jpg",
     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/35/Tigris_in_Baghdad_1958_04.jpg/960px-Tigris_in_Baghdad_1958_04.jpg",
     "width": 960
+  },
+  "tittenhurst-park-cover-reference": {
+    "author": "Phillip Williams",
+    "description": "英国伯克郡阿斯科特，Tittenhurst Park 庄园正门",
+    "height": 480,
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Tittenhurst_Park_Gates.jpg",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e3/Tittenhurst_Park_Gates.jpg/960px-Tittenhurst_Park_Gates.jpg.webp",
+    "width": 640
   },
   "tjfsu-machang-campus": {
     "author": "ScareCriterion12",

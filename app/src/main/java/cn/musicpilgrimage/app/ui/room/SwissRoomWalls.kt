@@ -165,7 +165,7 @@ private val WallTabItems = arrayOf("音乐" to "room", "世界" to "explore", "�
 @Composable
 internal fun SwissWallSearchButton(onSearch: () -> Unit, enabled: Boolean, tag: String) {
     IconButton(onSearch, Modifier.size(48.dp).testTag(tag), enabled = enabled) {
-        Icon(Icons.Outlined.Search, "搜索歌曲", Modifier.size(24.dp), tint = RoomColors.Ink)
+        Icon(Icons.Outlined.Search, "搜索歌曲和专辑", Modifier.size(24.dp), tint = RoomColors.Ink)
     }
 }
 

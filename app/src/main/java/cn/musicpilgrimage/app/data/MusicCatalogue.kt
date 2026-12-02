@@ -13,10 +13,13 @@ import java.util.Locale
 )
 @Immutable data class MusicRelease(
     val id: String, val title: String, val artist: String, val artwork: ReleaseArtwork?,
-    val works: List<MusicWork>, val places: List<MusicPlaceLink>
+    val works: List<MusicWork>, val places: List<MusicPlaceLink>, val searchAliases: List<String> = emptyList()
 ) {
     val directWork: MusicWork? get() = works.singleOrNull()?.takeIf { artwork?.releaseType == "single" }
 }
+
+private val albumReleaseTypes = setOf("album", "compilation", "ep")
+
 @Immutable data class MusicCatalogue(val releases: List<MusicRelease>, val works: List<MusicWork>) {
     private val indexedWorks: List<Pair<MusicWork, List<String>>> by lazy(LazyThreadSafetyMode.PUBLICATION) {
         val releaseNames = releases.associate { it.id to it.title }
@@ -26,10 +29,25 @@ import java.util.Locale
         }
     }
 
+    private val indexedAlbums: List<Pair<MusicRelease, List<String>>> by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        releases.filter { it.artwork?.releaseType in albumReleaseTypes }.map { release ->
+            release to (listOf(release.title, release.artist) + release.searchAliases).map(::musicTerm)
+        }
+    }
+
     fun search(query: String): List<MusicWork> {
         val words = musicQueryWords(query)
         if (words.isEmpty()) return emptyList()
         return indexedWorks.mapNotNull { (work, terms) -> if (matchesMusicQuery(words, terms)) work else null }
+    }
+
+    fun searchAlbums(query: String): List<MusicRelease> {
+        val words = musicQueryWords(query)
+        if (words.isEmpty()) return emptyList()
+        val title = musicTerm(query)
+        return indexedAlbums.filter { (_, terms) -> matchesMusicQuery(words, terms) }
+            .sortedBy { (_, terms) -> terms[0] != title }
+            .map { (release, _) -> release }
     }
 
     companion object {
@@ -45,7 +63,7 @@ import java.util.Locale
                 val scene = group.first().second
                 val art = group.firstNotNullOfOrNull { it.second.displayCover?.takeIf(ReleaseArtwork::approved) }
                 // An album cover association alone does not invent a song with the album's name.
-                if (group.all { it.second.kind == "album" && it.second.referenceKind == "release_cover" } && art?.releaseType == "album") return@mapNotNull null
+                if (art?.releaseType in albumReleaseTypes && group.all { it.second.kind == "album" && it.second.referenceKind == "release_cover" }) return@mapNotNull null
                 val releaseId = "${scene.artistId}|${art?.let { it.browsingKey ?: it.id } ?: "work:${musicTerm(scene.work)}"}"
                 MusicWork(id, scene.work, scene.artistId, scene.artistName, releaseId, art,
                     group.groupBy { it.first.id }.values.map { rows -> MusicPlaceLink(rows.first().first, rows.map { it.second }.distinctBy(Scene::id)) },
@@ -58,7 +76,8 @@ import java.util.Locale
                 val art = group.firstNotNullOfOrNull { it.second.displayCover?.takeIf(ReleaseArtwork::approved) }
                 MusicRelease(id, art?.releaseTitle ?: scene.work, scene.artistName, art,
                     worksByReleaseId[id].orEmpty(),
-                    group.groupBy { it.first.id }.values.map { rows -> MusicPlaceLink(rows.first().first, rows.map { it.second }.distinctBy(Scene::id)) })
+                    group.groupBy { it.first.id }.values.map { rows -> MusicPlaceLink(rows.first().first, rows.map { it.second }.distinctBy(Scene::id)) },
+                    artistsById[scene.artistId]?.aliases.orEmpty())
             }
             return MusicCatalogue(releases, works)
         }

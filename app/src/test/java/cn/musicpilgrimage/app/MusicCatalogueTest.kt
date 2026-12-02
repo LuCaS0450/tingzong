@@ -40,4 +40,22 @@ class MusicCatalogueTest {
         assertTrue(catalog.search("   ").isEmpty())
         assertTrue(catalog.search("somewhere").isEmpty())
     }
+
+    @Test fun albumSearchIncludesCoverOnlyReleasesAndExcludesSingles() {
+        val album = scene("album", "共同专辑", kind = "album").copy(referenceKind = "release_cover")
+        val ep = scene("ep", "短专辑", kind = "album", cover = art.copy(id = "ep", releaseTitle = "短专辑", releaseType = "ep"))
+            .copy(referenceKind = "release_cover")
+        val compilation = scene("compilation", "精选合辑", kind = "album",
+            cover = art.copy(id = "compilation", releaseTitle = "精选合辑", releaseType = "compilation")).copy(referenceKind = "release_cover")
+        val single = scene("single", "同名单曲", cover = art.copy(id = "single", releaseTitle = "同名单曲", releaseType = "single"))
+        val pending = scene("pending", "待审专辑", verified = "pending", cover = art.copy(id = "pending", releaseTitle = "待审专辑"))
+        val catalog = MusicCatalogue.from(Catalog(listOf(place("a", album, ep, compilation, single, pending)),
+            listOf(Artist("artist", "歌手", listOf("Singer")))))
+
+        assertEquals(listOf("共同专辑"), catalog.searchAlbums("《共同专辑》").map { it.title })
+        assertEquals(listOf("共同专辑", "短专辑", "精选合辑"), catalog.searchAlbums("Ｓｉｎｇｅｒ").map { it.title })
+        assertTrue(catalog.searchAlbums("同名单曲").isEmpty())
+        assertTrue(catalog.searchAlbums("待审专辑").isEmpty())
+        assertEquals(listOf("同名单曲"), catalog.search("歌手").map { it.title })
+    }
 }
