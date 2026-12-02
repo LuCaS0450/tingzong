@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.map
 
 internal val Context.appPreferenceStore by preferencesDataStore(name = "tingzong-preferences")
 internal data class AppPreferencesState(
-    val muted: Boolean = true,
+    val muted: Boolean = false,
     val reducedMotion: Boolean = false,
 )
 internal class AppPreferences(context: Context) {
@@ -18,7 +18,7 @@ internal class AppPreferences(context: Context) {
     private val motionKey = booleanPreferencesKey("reduced_motion")
     val changes = store.data.map {
         AppPreferencesState(
-            muted = it[mutedKey] ?: true,
+            muted = it[mutedKey] ?: false,
             reducedMotion = it[motionKey] ?: false,
         )
     }

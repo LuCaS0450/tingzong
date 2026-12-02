@@ -182,7 +182,7 @@ internal fun NativeReleaseArchive(
                             Modifier.padding(top = 8.dp, bottom = 6.dp).testTag("release-archive-title"),
                             fontSize = 28.sp, lineHeight = 36.sp, fontWeight = FontWeight.SemiBold, color = RoomColors.Ink,
                         )
-                        Text("${release.artist} · 发行封面", fontSize = 13.sp, lineHeight = 19.sp, color = RoomColors.Muted)
+                        Text(release.artist, fontSize = 13.sp, lineHeight = 19.sp, color = RoomColors.Muted)
                         Spacer(Modifier.height(18.dp))
                         Row(Modifier.fillMaxWidth()) {
                             ArchiveFavoriteAction(favorite, onFavorite, Modifier.testTag("release-archive-favorite"))

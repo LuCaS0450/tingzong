@@ -61,15 +61,16 @@ internal object WorldTilePipeline {
     private val USER_AGENT =
         "cn.musicpilgrimage.app/${BuildConfig.VERSION_NAME} (${BuildConfig.APPLICATION_ID})"
 
-    private val TILE_PATH_REGEX = Regex("^/v4/(\\d+)/(\\d+)/(\\d+)\\.jpg$")
-    private val POW_LUT = DoubleArray(256) { i -> (i / 255.0).pow(0.6) }
+    private val TILE_PATH_REGEX = Regex("^/v5/(\\d+)/(\\d+)/(\\d+)\\.jpg$")
+    private val POW_LUT = DoubleArray(256) { i -> (i / 255.0).pow(0.55) }
 
-    private val DEEP_OPTICAL = intArrayOf(138, 164, 175)
-    private val SHALLOW_OPTICAL = intArrayOf(176, 198, 198)
-    private val NATURAL_DEEP = intArrayOf(96, 125, 138)
-    private val NATURAL_SHALLOW = intArrayOf(138, 168, 166)
-    private val PAPER_RGB = intArrayOf(247, 246, 242)
-    private val LAND_TINT = doubleArrayOf(1.03, 1.0, 0.93)
+    // Option 1A: airy sunlit satellite + soft luminous sky-blue bathymetric ocean.
+    private val DEEP_OPTICAL = intArrayOf(134, 200, 233)
+    private val SHALLOW_OPTICAL = intArrayOf(190, 229, 248)
+    private val NATURAL_DEEP = intArrayOf(130, 197, 231)
+    private val NATURAL_SHALLOW = intArrayOf(190, 229, 248)
+    private val PAPER_RGB = intArrayOf(245, 249, 241)
+    private val LAND_TINT = doubleArrayOf(1.00, 1.02, 0.955)
 
     @Volatile
     private var cachedClient: OkHttpClient? = null
@@ -152,11 +153,12 @@ internal object WorldTilePipeline {
             File(cacheDir, "graded-earth"),
             File(cacheDir, "graded-earth-v2"),
             File(cacheDir, "graded-earth-v3"),
+            File(cacheDir, "graded-earth-v4"),
         )
         if (legacyGradedDirs.any(File::exists)) {
             cacheMaintenance.execute { legacyGradedDirs.forEach { runCatching { it.deleteRecursively() } } }
         }
-        val gradedCacheDir = File(cacheDir, "graded-earth-v4")
+        val gradedCacheDir = File(cacheDir, "graded-earth-v5")
         val coastClient = OkHttpClient.Builder()
             .cache(Cache(File(cacheDir, "coast-v3"), 16L * 1024 * 1024))
             .callTimeout(2500, TimeUnit.MILLISECONDS)
@@ -795,7 +797,7 @@ internal object WorldTilePipeline {
         depthMix: Double,
     ): Int {
         val opticalSea = deep * (1.0 - shelf) + shallow * shelf
-        val land = 255.0 * (l2 + (powChan - l2) * 0.82) * tint * 0.9 + paper * 0.1
+        val land = 255.0 * (l2 + (powChan - l2) * 0.78) * tint * 0.84 + paper * 0.16
         val depth = if (depthMix > 0.0) atlasChan * depthMix else 0.0
         return (opticalSea * opticalMix + land * landMix + depth).roundToInt().coerceIn(0, 255)
     }
@@ -842,7 +844,7 @@ internal object WorldTilePipeline {
                     "earth-hd",
                     JSONObject().apply {
                         put("type", "raster")
-                        put("tiles", JSONArray(listOf("https://$GRADED_EARTH_HOST/v4/{z}/{x}/{y}.jpg")))
+                        put("tiles", JSONArray(listOf("https://$GRADED_EARTH_HOST/v5/{z}/{x}/{y}.jpg")))
                         put("tileSize", 256)
                         put("minzoom", 3)
                         put("maxzoom", 9)
@@ -966,8 +968,8 @@ internal object WorldTilePipeline {
         fillLayer("world-landuse", "landuse", "#dee2cf", exprInClass(
             "park", "cemetery", "pitch", "recreation_ground", "garden", "wood", "grass", "agriculture",
         ))
-        fillLayer("world-water", "water", "#b9d6dd")
-        lineLayer("world-waterway", "waterway", "#b9d6dd", exprExpZoom(1.4, 8 to 0.5, 15 to 3.0, 18 to 10.0))
+        fillLayer("world-water", "water", "#b6e1f6")
+        lineLayer("world-waterway", "waterway", "#b6e1f6", exprExpZoom(1.4, 8 to 0.5, 15 to 3.0, 18 to 10.0))
         fillLayer("world-building", "building", "#dfddd4", minzoom = 12)
         lineLayer("world-building-line", "building", "#cfccc1", 0.4, minzoom = 14)
         lineLayer("world-rail", "road", "#c3c1b7", exprExpZoom(1.4, 9 to 0.3, 14 to 1.2, 18 to 4.0), exprEqClass("rail"))
