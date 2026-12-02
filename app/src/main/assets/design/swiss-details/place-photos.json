@@ -172,14 +172,12 @@
   "big-ben-reference": {
     "author": "Christian David",
     "description": "伦敦大笨钟",
-    "height": 1200,
+    "height": 1707,
     "license": "CC BY-SA 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-    "originalHeight": 1707,
-    "originalWidth": 960,
     "source": "https://commons.wikimedia.org/wiki/File:Elizabeth_Tower_and_the_north_front_of_the_Palace_of_Westminster,_London.jpg",
     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/05/Elizabeth_Tower_and_the_north_front_of_the_Palace_of_Westminster%2C_London.jpg/960px-Elizabeth_Tower_and_the_north_front_of_the_Palace_of_Westminster%2C_London.jpg",
-    "width": 675
+    "width": 960
   },
   "boston-city-playlist-reference": {
     "author": "Chris Rycroft",
@@ -544,14 +542,12 @@
   "eiffel-tower-reference": {
     "author": "Benh LIEU SONG",
     "description": "埃菲尔铁塔",
-    "height": 1200,
+    "height": 1599,
     "license": "Public domain",
     "licenseUrl": "https://commons.wikimedia.org/wiki/File:Tour_Eiffel_Wikimedia_Commons_(cropped).jpg",
-    "originalHeight": 1599,
-    "originalWidth": 960,
     "source": "https://commons.wikimedia.org/wiki/File:Tour_Eiffel_Wikimedia_Commons_(cropped).jpg",
     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/85/Tour_Eiffel_Wikimedia_Commons_%28cropped%29.jpg/960px-Tour_Eiffel_Wikimedia_Commons_%28cropped%29.jpg",
-    "width": 720
+    "width": 960
   },
   "florence-city-jay-reference": {
     "author": "Giorgio Galeotti",
@@ -566,14 +562,12 @@
   "former-mcburney-ymca-23rd-street-reference": {
     "author": "Beyond My Ken",
     "description": "纽约西 23 街 215 号旧 McBurney YMCA 入口",
-    "height": 1200,
+    "height": 1435,
     "license": "CC BY-SA 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-    "originalHeight": 1435,
-    "originalWidth": 960,
     "source": "https://commons.wikimedia.org/wiki/File:McBurney_YMCA_entrance_215_West_23rd_Street.jpg",
     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/10/McBurney_YMCA_entrance_215_West_23rd_Street.jpg/960px-McBurney_YMCA_entrance_215_West_23rd_Street.jpg",
-    "width": 803
+    "width": 960
   },
   "forth-bridge-reference": {
     "author": "MrMasterKeyboard",
@@ -1338,14 +1332,12 @@
   "nippori-tokyo-playlist-reference": {
     "author": "SuFlyer",
     "description": "从夕阳阶梯看东京谷中银座",
-    "height": 1200,
+    "height": 1440,
     "license": "CC0",
     "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
-    "originalHeight": 1440,
-    "originalWidth": 960,
     "source": "https://commons.wikimedia.org/wiki/File:Yanaka_Ginza_Street_from_Yuyake_Dandan_(Oct_2024).jpg",
     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6f/Yanaka_Ginza_Street_from_Yuyake_Dandan_%28Oct_2024%29.jpg/960px-Yanaka_Ginza_Street_from_Yuyake_Dandan_%28Oct_2024%29.jpg",
-    "width": 800
+    "width": 960
   },
   "notting-hill-bookshop-jay-reference": {
     "author": "Bex Walton",
@@ -2000,14 +1992,12 @@
   "tittenhurst-park-cover-reference": {
     "author": "Phillip Williams",
     "description": "英国伯克郡阿斯科特，Tittenhurst Park 庄园正门",
-    "height": 480,
+    "height": 720,
     "license": "CC BY-SA 2.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
-    "originalHeight": 720,
-    "originalWidth": 960,
     "source": "https://commons.wikimedia.org/wiki/File:Tittenhurst_Park_Gates.jpg",
     "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e3/Tittenhurst_Park_Gates.jpg/960px-Tittenhurst_Park_Gates.jpg.webp",
-    "width": 640
+    "width": 960
   },
   "tjfsu-machang-campus": {
     "author": "ScareCriterion12",
@@ -2142,14 +2132,12 @@
   "westminster-abbey-reference": {
     "author": "Antiquary",
     "description": "伦敦西敏寺西立面",
-    "height": 1200,
+    "height": 1930,
     "license": "CC BY 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
-    "originalHeight": 1930,
-    "originalWidth": 960,
     "source": "https://commons.wikimedia.org/wiki/File:Westminster_Abbey,_Westminster.jpg",
     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/47/Westminster_Abbey%2C_Westminster.jpg/960px-Westminster_Abbey%2C_Westminster.jpg",
-    "width": 597
+    "width": 960
   },
   "white-house-reference": {
     "author": "Carol M. Highsmith / 美国国会图书馆",
