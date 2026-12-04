@@ -4,7 +4,6 @@ import android.app.Application
 import android.content.ComponentCallbacks2
 import cn.musicpilgrimage.app.data.AppHttp
 import cn.musicpilgrimage.app.data.AppServices
-import cn.musicpilgrimage.app.ui.room.PianoWallTextures
 import cn.musicpilgrimage.app.ui.room.RackImages
 import cn.musicpilgrimage.app.ui.room.RoomShadowCache
 import coil.Coil
@@ -32,7 +31,6 @@ class PilgrimageApplication : Application(), ImageLoaderFactory {
             level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND -> {
                 RoomShadowCache.trimMemory(aggressive = true)
                 RackImages.trimMemory()
-                PianoWallTextures.trimMemory()
                 Coil.imageLoader(this).memoryCache?.clear()
             }
             level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN -> {

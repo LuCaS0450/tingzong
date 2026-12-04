@@ -14,7 +14,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import cn.musicpilgrimage.app.ui.AppNavEasing
 import cn.musicpilgrimage.app.ui.room.PianoWallTextures
@@ -36,8 +35,7 @@ internal fun SwissPerformanceStage(
     ambientGlowProvider: (() -> Float)? = null,
     residualGlow: Float = 0f,
 ) {
-    val context = LocalContext.current
-    val ebony = remember(context) { PianoWallTextures.load(context, "design/music-space/piano-ebony.jpg") }
+    val ebony = PianoWallTextures.texture("design/music-space/piano-ebony.jpg")
     val playing = ui.state == PlayState.PLAYING || ui.state == PlayState.STARTING || ui.state == PlayState.RECOVERING
     val targetDim = when {
         ui.state == PlayState.PAUSED -> 0.42f

@@ -46,7 +46,7 @@ internal data class PerformanceUi(val state:PlayState=PlayState.LOADING,val posi
     val countIn:Int=0,val score:Int=0,val combo:Int=0,val bestCombo:Int=0,
     val judgments:List<Judgment> = emptyList(),
     val feedbacks:List<MusicFeedback> = emptyList(),val message:String?=null,val saved:Boolean=false,
-    val highestScore:Int?=null,val newRecord:Boolean=false)
+    val highestScore:Int?=null,val newRecord:Boolean=false,val activeHolds:List<Target> = emptyList())
 
 /** Control and judgments run on Main. Only sample decoding and Room writes leave that thread. */
 internal class PerformanceController(application:Application,val song:SongPackage,val owner:String,
@@ -75,13 +75,14 @@ internal class PerformanceController(application:Application,val song:SongPackag
     val targets=if(options.mode==PlayMode.LISTEN)emptyList() else song.targets(options.difficulty)
         .filter{it.onsetUs>=startUs && it.onsetUs<endUs}.mapIndexed{i,t->t.copy(id=i)}
     internal val maxHoldDurationUs: Long = targets.maxOfOrNull { if (it.hold) it.endUs - it.onsetUs else 0L } ?: 0L
-    private val lastPublishedJudgments = Array(targets.size) { Judgment.WAITING }
+    private var publishedJudge: RhythmJudge? = null
     private var lastPublishedSecond = -1L
     private var judge=RhythmJudge(targets,speed=options.speed)
     private var piano:NativePiano?=null
     private var attempt=UUID.randomUUID().toString()
     private var revision=0L
     private var persistedAtUs=startUs
+    private var checkpointedHoldRevision = 0L
     private var shouldRestoreHolds=false
     private var cleared=false
     private var initialized=false
@@ -216,14 +217,21 @@ internal class PerformanceController(application:Application,val song:SongPackag
         framePositionState.longValue = position
         val previous=mutableUi.value
         val progress = judge.progress
-        val judgments = ArrayList<Judgment>(progress.size)
+        val replaceAll = publishedJudge !== judge
+        val changedIds = judge.changedIds
+        val judgments = when {
+            replaceAll -> progress.map { it.judgment }
+            changedIds.isEmpty() -> previous.judgments
+            else -> previous.judgments.toMutableList().apply {
+                for (i in changedIds) this[i] = progress[i].judgment
+            }
+        }
         var transitions: MutableList<MusicFeedback>? = null
         val trackTransitions = state == PlayState.PLAYING && previous.state == PlayState.PLAYING
-        for (i in progress.indices) {
+        for (i in changedIds) {
             val after = progress[i].judgment
-            judgments.add(after)
-            if (trackTransitions) {
-                val before = lastPublishedJudgments[i]
+            if (trackTransitions && !replaceAll) {
+                val before = previous.judgments[i]
                 if (before != after) {
                     val kind = when {
                         before == Judgment.WAITING && after == Judgment.MISSED -> FeedbackKind.MISS
@@ -237,8 +245,9 @@ internal class PerformanceController(application:Application,val song:SongPackag
                     }
                 }
             }
-            lastPublishedJudgments[i] = after
         }
+        publishedJudge = judge
+        judge.acknowledgeChanges()
         val feedbacks = if (state == PlayState.PLAYING) {
             val active = if (previous.feedbacks.isEmpty() && transitions == null && extraFeedback == null) {
                 emptyList()
@@ -263,24 +272,28 @@ internal class PerformanceController(application:Application,val song:SongPackag
             combo = judge.combo,
             bestCombo = judge.bestCombo,
             judgments = judgments,
+            activeHolds = judge.activeHolds(),
             feedbacks = feedbacks,
             message = message,
             saved = saved,
             newRecord = if (resetNewRecord) false else previous.newRecord,
         )
     }
-    private fun snapshot(position:Long):PerformanceCheckpoint {
-        revision++
-        return PerformanceCheckpoint(owner,song.id,song.version,options.difficulty,options.storageKey,
-            attempt,position,CheckpointCodec.encode(judge,position),System.currentTimeMillis(),revision)
+    private fun snapshot(position: Long): () -> PerformanceCheckpoint {
+        val nextRevision = ++revision
+        val attemptId = attempt
+        val timestamp = System.currentTimeMillis()
+        val encode = CheckpointCodec.capture(judge, position)
+        checkpointedHoldRevision = judge.holdRevision
+        return {
+            PerformanceCheckpoint(owner,song.id,song.version,options.difficulty,options.storageKey,
+                attemptId,position,encode(),timestamp,nextRevision)
+        }
     }
     private fun saveProgress(position:Long) {
         persistedAtUs=position
-        val row=snapshot(position)
-        enqueue{dao.save(row)}
-    }
-    private fun holdChanged(previous:List<Judgment>)=targets.any {
-        it.hold && previous.getOrNull(it.id)!=judge.progress[it.id].judgment
+        val checkpoint = snapshot(position)
+        enqueue { dao.save(checkpoint()) }
     }
     fun start() {
         if(initialized && mutableUi.value.state==PlayState.AUDIO_FAILED){recoverAudioOutput();return}
@@ -291,13 +304,14 @@ internal class PerformanceController(application:Application,val song:SongPackag
         val position=judge.pause(mutableUi.value.positionUs).coerceIn(startUs,endUs)
         persistedAtUs=position
         shouldRestoreHolds=true
-        val row=snapshot(position)
+        val checkpoint = snapshot(position)
         val generation=++startGeneration
         publish(PlayState.STARTING,position)
         // The active attempt and first checkpoint are durable before audio is started.
         viewModelScope.launch {
           try {
             enqueue {
+                val row = checkpoint()
                 dao.activate(PerformanceRun(owner,song.id,song.version,options.difficulty,options.storageKey,row.attemptId))
                 dao.save(row)
             }.await()
@@ -328,20 +342,10 @@ internal class PerformanceController(application:Application,val song:SongPackag
         // Always update the lightweight draw-phase clock without triggering full-screen recomposition.
         framePositionState.longValue = chartPosition
 
-        val progress = judge.progress
-        var judgmentChanged = false
-        var holdStateChanged = false
-        for (i in progress.indices) {
-            val nowJ = progress[i].judgment
-            if (lastPublishedJudgments[i] != nowJ) {
-                judgmentChanged = true
-                if (targets[i].hold) holdStateChanged = true
-            }
-        }
         val feedbackExpired = currentUi.feedbacks.isNotEmpty() &&
             currentUi.feedbacks.any { chartPosition - it.atUs !in 0..700_000 }
         val secondChanged = (chartPosition / 1_000_000L) != lastPublishedSecond
-        val needsUiPublish = judgmentChanged ||
+        val needsUiPublish = judge.changedIds.isNotEmpty() ||
             count != currentUi.countIn ||
             judge.score() != currentUi.score ||
             judge.combo != currentUi.combo ||
@@ -350,13 +354,16 @@ internal class PerformanceController(application:Application,val song:SongPackag
         if (needsUiPublish) {
             publish(PlayState.PLAYING, chartPosition, countInOverride = count)
         }
-        if (holdStateChanged || rawPosition - persistedAtUs >= 2_000_000) saveProgress(rawPosition)
+        if (checkpointedHoldRevision != judge.holdRevision || rawPosition - persistedAtUs >= 2_000_000) saveProgress(rawPosition)
         if (count == 0 && !engine.isPlaying(engine.handle)) {
             if (rawPosition >= endUs - 20_000) finish() else pause("音乐已暂停")
         }
     }
-    private fun chordPartnerLane(hitTarget:Target):Int? =
-        targets.firstOrNull{it.id!=hitTarget.id && it.onsetUs==hitTarget.onsetUs}?.lane
+    private fun chordPartnerLane(hitTarget: Target): Int? {
+        val first = firstCandidateIndex(targets, hitTarget.onsetUs)
+        val partner = if (first == hitTarget.id) first + 1 else first
+        return targets.getOrNull(partner)?.takeIf { it.onsetUs == hitTarget.onsetUs }?.lane
+    }
 
     internal fun currentChartPositionUs():Long {
         val engine=piano ?: return mutableUi.value.positionUs
@@ -372,13 +379,12 @@ internal class PerformanceController(application:Application,val song:SongPackag
             publish(PlayState.PLAYING,chartPosition)
             return false
         }
-        val previous=mutableUi.value.judgments
         val hit=judge.down(lane,chartPosition)
         val kind=when {hit==null->FeedbackKind.EMPTY;hit.target.hold->FeedbackKind.HOLD_START;else->FeedbackKind.TAP}
         val partner=hit?.target?.let(::chordPartnerLane)
         publish(PlayState.PLAYING,chartPosition,
             extraFeedback=MusicFeedback(lane,chartPosition,kind,hit?.judgment ?: Judgment.WAITING,chordPartnerLane=partner))
-        if(holdChanged(previous))saveProgress(rawPosition)
+        if(checkpointedHoldRevision!=judge.holdRevision)saveProgress(rawPosition)
         return hit!=null
     }
     fun flick(lane:Int,angleRad:Float,touchDownChartUs:Long?=null):Boolean {
@@ -390,6 +396,7 @@ internal class PerformanceController(application:Application,val song:SongPackag
         val partner=chordPartnerLane(hit.target)
         publish(PlayState.PLAYING,chartPosition,
             extraFeedback=MusicFeedback(lane,chartPosition,FeedbackKind.FLICK,hit.judgment,angleRad=angleRad,chordPartnerLane=partner))
+        if(checkpointedHoldRevision!=judge.holdRevision)saveProgress(rawPosition)
         return true
     }
     fun up(lane:Int) {
@@ -397,10 +404,9 @@ internal class PerformanceController(application:Application,val song:SongPackag
         val engine=piano ?: return
         val rawPosition=engine.position(engine.handle)
         val chartPosition=chartPositionUs(rawPosition)
-        val previous=mutableUi.value.judgments
         judge.up(lane,chartPosition)
         publish(PlayState.PLAYING,chartPosition)
-        if(holdChanged(previous))saveProgress(rawPosition)
+        if(checkpointedHoldRevision!=judge.holdRevision)saveProgress(rawPosition)
     }
     fun pause(reason:String?=null) {
         startGeneration++
@@ -415,9 +421,15 @@ internal class PerformanceController(application:Application,val song:SongPackag
         val message=reason ?: if(position!=sourcePosition)"长按已回退，继续后重新演奏"
             else if(mutableUi.value.state==PlayState.PAUSED)mutableUi.value.message else null
         publish(PlayState.PAUSED,position,message,countInOverride=0)
-        val row=snapshot(position);enqueue{dao.save(row);withContext(Dispatchers.Main.immediate){
-            if(!cleared && attempt==row.attemptId && mutableUi.value.state==PlayState.PAUSED)mutableUi.value=mutableUi.value.copy(saved=true)
-        }}
+        val checkpoint = snapshot(position)
+        enqueue {
+            val row = checkpoint()
+            dao.save(row)
+            withContext(Dispatchers.Main.immediate) {
+                if(!cleared && attempt==row.attemptId && revision==row.revision && mutableUi.value.state==PlayState.PAUSED)
+                    mutableUi.value=mutableUi.value.copy(saved=true)
+            }
+        }
     }
     fun retrySave() {
         if(mutableUi.value.state==PlayState.FINISHED)persistResult() else pause()
@@ -429,8 +441,12 @@ internal class PerformanceController(application:Application,val song:SongPackag
         attempt=UUID.randomUUID().toString();revision=0;persistedAtUs=startUs
         judge=RhythmJudge(targets,speed=options.speed);shouldRestoreHolds=false
         publish(PlayState.READY,startUs,countInOverride=0,resetNewRecord=true)
-        val row=snapshot(startUs)
-        enqueue{dao.activate(PerformanceRun(owner,song.id,song.version,options.difficulty,options.storageKey,row.attemptId));dao.save(row)}
+        val checkpoint = snapshot(startUs)
+        enqueue {
+            val row = checkpoint()
+            dao.activate(PerformanceRun(owner,song.id,song.version,options.difficulty,options.storageKey,row.attemptId))
+            dao.save(row)
+        }
     }
     private fun finish() {
         piano?.let{it.pause(it.handle)};focus.abandon();judge.tick(endUs)

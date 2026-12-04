@@ -13,7 +13,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.produceState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.util.concurrent.ConcurrentHashMap
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
@@ -35,7 +38,8 @@ import kotlin.math.ceil
 import kotlin.math.roundToInt
 
 internal object RackImages {
-    private val images = mutableMapOf<String, ImageBitmap>()
+    private val images = ConcurrentHashMap<String, ImageBitmap>()
+    fun cached(key: String) = images[key]
 
     fun load(context: Context, name: String): ImageBitmap = loadAsset(context, "design/music-space/$name")
 
@@ -79,13 +83,23 @@ internal object RackImages {
     }
 }
 
+@Composable
+internal fun rememberRoomTexture(key: String, cached: ImageBitmap?, decode: () -> ImageBitmap?): ImageBitmap? {
+    if (cached != null) return cached
+    return produceState<ImageBitmap?>(null, key) {
+        value = withContext(Dispatchers.IO) { decode() }
+    }.value
+}
+
 /** Approved A canvas: match the world's 480 CSS-pixel tile and 60% warm-white coat. */
 @Composable internal fun RoomShelfWall(modifier:Modifier,content:@Composable BoxScope.()->Unit={}) {
     val context=LocalContext.current
-    val image=remember(context){RackImages.loadAsset(context,"design/swiss-world/canvas-warm-white.webp", rgb565 = true)}
-    val shader=remember(image){ImageShader(image,TileMode.Repeated,TileMode.Repeated)}
-    val wall=remember(shader){ShaderBrush(shader)}
+    val path="design/swiss-world/canvas-warm-white.webp"
+    val image=rememberRoomTexture(path,RackImages.cached(path)){RackImages.loadAsset(context,path,rgb565=true)}
     Box(modifier.drawWithCache {
+        if (image == null) return@drawWithCache onDrawBehind { drawRect(Color(0xFFF1EFE9)) }
+        val shader=ImageShader(image,TileMode.Repeated,TileMode.Repeated)
+        val wall=ShaderBrush(shader)
         val tile=480.dp.toPx()
         shader.setLocalMatrix(Matrix().apply{setScale(tile/image.width,tile/image.height)})
         onDrawBehind {
@@ -99,7 +113,9 @@ internal object RackImages {
 @Composable internal fun RoomRecordRack(modifier:Modifier,bearings:List<Float>) {
     val context=LocalContext.current
     // Decode only the exact 1678x60 wood plank strip instead of the full multi-megapixel PNG.
-    val wood=remember(context){RackImages.loadRegion(context,"design/music-space/shelf-natural.png",48,634,1678,60,rgb565=true)}
+    val path="design/music-space/shelf-natural.png"
+    val key="$path:48,634,1678,60"
+    val wood=rememberRoomTexture(key,RackImages.cached(key)){RackImages.loadRegion(context,path,48,634,1678,60,rgb565=true)}
     Spacer(modifier.drawWithCache {
         val u=size.width/338f
         val pad=ceil(24f*u).toInt()
@@ -173,11 +189,11 @@ internal object RackImages {
             }
             for (bIdx in bearings.indices) {
                 val y = bearings[bIdx] * u
-                drawImage(
+                if (wood != null) drawImage(
                     wood,
                     dstOffset = IntOffset(0, y.roundToInt()),
                     dstSize = IntSize(plankWidthPx, plankHeightPx),
-                )
+                ) else drawRect(Color(0xFFC69C72), Offset(0f,y), Size(plankWidthPx.toFloat(),plankHeightPx.toFloat()))
                 drawLine(topHighlight, Offset(0f,y), Offset(size.width,y), .6f*u)
                 drawLine(bottomEdge, Offset(0f,y+14f*u), Offset(size.width,y+14f*u), .6f*u)
                 val pair = rivetBrushes[bIdx]

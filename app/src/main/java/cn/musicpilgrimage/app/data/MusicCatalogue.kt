@@ -20,8 +20,10 @@ import java.util.Locale
 
 private val albumReleaseTypes = setOf("album", "compilation", "ep")
 
+internal data class MusicSearchResults(val songs: List<MusicWork>, val albums: List<MusicRelease>)
+
 @Immutable data class MusicCatalogue(val releases: List<MusicRelease>, val works: List<MusicWork>) {
-    private val indexedWorks: List<Pair<MusicWork, List<String>>> by lazy(LazyThreadSafetyMode.PUBLICATION) {
+    private val indexedWorks: List<Pair<MusicWork, List<String>>> by lazy {
         val releaseNames = releases.associate { it.id to it.title }
         works.map { work ->
             val terms = (listOf(work.title, work.artist, releaseNames[work.releaseId].orEmpty()) + work.aliases).map(::musicTerm)
@@ -29,25 +31,35 @@ private val albumReleaseTypes = setOf("album", "compilation", "ep")
         }
     }
 
-    private val indexedAlbums: List<Pair<MusicRelease, List<String>>> by lazy(LazyThreadSafetyMode.PUBLICATION) {
+    private val indexedAlbums: List<Pair<MusicRelease, List<String>>> by lazy {
         releases.filter { it.artwork?.releaseType in albumReleaseTypes }.map { release ->
             release to (listOf(release.title, release.artist) + release.searchAliases).map(::musicTerm)
         }
     }
 
-    fun search(query: String): List<MusicWork> {
-        val words = musicQueryWords(query)
+    fun search(query: String): List<MusicWork> = searchWorks(musicQueryWords(query))
+
+    private fun searchWorks(words: List<String>): List<MusicWork> {
         if (words.isEmpty()) return emptyList()
         return indexedWorks.mapNotNull { (work, terms) -> if (matchesMusicQuery(words, terms)) work else null }
     }
 
     fun searchAlbums(query: String): List<MusicRelease> {
-        val words = musicQueryWords(query)
-        if (words.isEmpty()) return emptyList()
         val title = musicTerm(query)
+        return searchAlbums(title, normalizedWords(title))
+    }
+
+    private fun searchAlbums(title: String, words: List<String>): List<MusicRelease> {
+        if (words.isEmpty()) return emptyList()
         return indexedAlbums.filter { (_, terms) -> matchesMusicQuery(words, terms) }
             .sortedBy { (_, terms) -> terms[0] != title }
             .map { (release, _) -> release }
+    }
+
+    internal fun searchAll(query: String): MusicSearchResults {
+        val title = musicTerm(query)
+        val words = normalizedWords(title)
+        return MusicSearchResults(searchWorks(words), searchAlbums(title, words))
     }
 
     companion object {
@@ -89,8 +101,9 @@ internal fun musicTerm(value: String) = Normalizer.normalize(value, Normalizer.F
 
 private val queryWhitespace = Regex("\\s+")
 
-internal fun musicQueryWords(query: String): List<String> =
-    musicTerm(query).split(queryWhitespace).filter(String::isNotBlank)
+private fun normalizedWords(term: String) = term.split(queryWhitespace).filter(String::isNotBlank)
+
+internal fun musicQueryWords(query: String): List<String> = normalizedWords(musicTerm(query))
 
 internal fun matchesMusicQuery(words: List<String>, normalizedTerms: List<String>): Boolean =
     words.all { word -> normalizedTerms.any { word in it } }

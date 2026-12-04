@@ -54,17 +54,7 @@ internal class PerformanceLibraryViewModel(application: Application) : AndroidVi
             work.tags.firstOrNull { it.startsWith("audio-opus:") } == opus
     }
 
-    init {
-        viewModelScope.launch {
-            // Let the first screen draw and settle before reading cached tracks or hitting the network.
-            kotlinx.coroutines.delay(600L)
-            val cached = loadFromLocalCache()
-            if (cached.isNotEmpty() && mutable.value.items.isEmpty()) {
-                publishItems(cached, loaded = true, catalogError = null)
-            }
-            if (lastSuccessSyncAtMs == 0L) refreshCatalog(force = false)
-        }
-    }
+    private var entranceJob: kotlinx.coroutines.Job? = null
 
     private fun ensureWorkObserverStarted() {
         if (workObserverStarted) return
@@ -203,9 +193,10 @@ internal class PerformanceLibraryViewModel(application: Application) : AndroidVi
 
     fun onWallEntered() {
         ensureWorkObserverStarted()
+        if (entranceJob?.isActive == true) return
         val elapsed = SystemClock.elapsedRealtime() - lastSuccessSyncAtMs
         if (mutable.value.items.isEmpty() || lastSuccessSyncAtMs == 0L || elapsed >= SYNC_COOLDOWN_MS) {
-            viewModelScope.launch {
+            entranceJob = viewModelScope.launch {
                 if (mutable.value.items.isEmpty()) {
                     val cached = loadFromLocalCache()
                     if (cached.isNotEmpty() && mutable.value.items.isEmpty()) {

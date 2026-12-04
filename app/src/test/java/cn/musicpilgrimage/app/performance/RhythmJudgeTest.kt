@@ -4,6 +4,35 @@ import org.junit.Test
 import org.junit.Assert.*
 
 class RhythmJudgeTest {
+    @Test fun queuedCheckpointFreezesTheHoldAndScoreAtCaptureTime() {
+        val notes = listOf(target(0,0,1_000_000), target(1,1,2_000_000,1_000_000,true))
+        val judge = RhythmJudge(notes)
+        judge.down(0,1_000_000)
+        judge.down(1,2_000_000)
+        val captured = CheckpointCodec.capture(judge,2_400_000)
+        judge.tick(3_000_000)
+        val restored = CheckpointCodec.decode(notes,captured())
+        assertEquals(100000,judge.score())
+        assertEquals(50000,restored.score())
+        assertEquals(400_000L,restored.progress[1].heldUs)
+        assertEquals(0L,restored.pause(2_400_000))
+        restored.resume(0)
+        restored.tick(2_220_001)
+        assertEquals(Judgment.MISSED,restored.progress[1].judgment)
+    }
+
+    @Test fun lateFrameAppliesHoldsAndMissesInChartOrder() {
+        val notes = listOf(target(0,0,1_000_000,900_000,true), target(1,1,1_300_000),
+            target(2,2,1_400_000,500_000,true))
+        val judge = RhythmJudge(notes)
+        judge.down(0,1_000_000)
+        judge.down(2,1_400_000)
+        judge.acknowledgeChanges()
+        judge.tick(1_900_000)
+        assertEquals(listOf(0,1,2),judge.changedIds.toList())
+        assertEquals(1,judge.combo)
+        assertEquals(66666,judge.score())
+    }
     private fun target(id:Int,lane:Int,time:Long,duration:Long=100_000,hold:Boolean=false)=Target(id,listOf(id),lane,time,duration,hold)
     @Test fun slowerSourceClockKeepsTheSamePhysicalJudgmentWindowsAfterRestore() {
         val targets=listOf(target(0,0,1_000_000),target(1,1,2_000_000),target(2,2,3_000_000))

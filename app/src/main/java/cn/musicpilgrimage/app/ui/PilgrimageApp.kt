@@ -270,7 +270,10 @@ private fun usesEdgeToEdgeArchiveLayout(route:String?)=when(route) {
 
 @Composable fun PilgrimageApp(session:SessionViewModel,requireAccount:Boolean=true,allowGuestTrips:Boolean=false) = PilgrimageTheme {
  val owner by session.signedIn.collectAsStateWithLifecycle()
- val ready by session.services.startupReady.collectAsStateWithLifecycle()
+ val authReady by session.services.authReady.collectAsStateWithLifecycle()
+ val catalogReady by session.services.catalogReady.collectAsStateWithLifecycle()
+ val ready = authReady && (catalogReady || requireAccount && owner == null)
+ androidx.activity.compose.ReportDrawnWhen { ready }
  val account:MusicAccountViewModel=viewModel()
  val motion=LocalPhysicalMotion.current
  var showedSignIn by remember{mutableStateOf(false)}
@@ -364,7 +367,7 @@ private fun usesEdgeToEdgeArchiveLayout(route:String?)=when(route) {
    val performanceLibrary:PerformanceLibraryViewModel=viewModel()
    val performanceLibraryUi by performanceLibrary.state.collectAsStateWithLifecycle()
    LaunchedEffect(route){
-    if(route=="performance"||route=="perform/{song}")performanceLibrary.onWallEntered()
+    if(route in setOf("performance","perform/{song}","song/{id}","album/{id}")) performanceLibrary.onWallEntered()
    }
    val performanceItems=performanceLibraryUi.items
    var performanceImmersive by remember{mutableStateOf(false)}
@@ -374,26 +377,28 @@ private fun usesEdgeToEdgeArchiveLayout(route:String?)=when(route) {
    val publicCatalog = remember(sourceCatalog) { sourceCatalog.publicOnly() }
    val publicPlaces = publicCatalog.places
    val publicPlacesById = remember(publicPlaces) { publicPlaces.associateBy { it.id } }
-   val worksById = remember(musicCatalog.works) { musicCatalog.works.associateBy { it.id } }
-   val worksByNormPair = remember(musicCatalog.works) {
+   val worksById by remember(musicCatalog.works) { lazy {
+    musicCatalog.works.associateBy { it.id }
+   } }
+   val worksByNormPair by remember(musicCatalog.works) { lazy {
     musicCatalog.works.associateBy { musicTerm(it.artist) to musicTerm(it.title) }
-   }
-   val worksByNormTitle = remember(musicCatalog.works) {
+   } }
+   val worksByNormTitle by remember(musicCatalog.works) { lazy {
     musicCatalog.works.associateBy { musicTerm(it.title) }
-   }
-   val releasesByNormPair = remember(musicCatalog.releases) {
+   } }
+   val releasesByNormPair by remember(musicCatalog.releases) { lazy {
     musicCatalog.releases.associateBy { musicTerm(it.artist) to musicTerm(it.title) }
-   }
-   val perfByWorkKey = remember(performanceItems) {
+   } }
+   val perfByWorkKey by remember(performanceItems) { lazy {
     performanceItems.filter { it.workKey.isNotEmpty() }.associateBy { it.workKey }
-   }
-   val perfByNormPair = remember(performanceItems) {
+   } }
+   val perfByNormPair by remember(performanceItems) { lazy {
     performanceItems.associateBy { musicTerm(it.artist) to musicTerm(it.title) }
-   }
-   val perfByNormTitle = remember(performanceItems) {
+   } }
+   val perfByNormTitle by remember(performanceItems) { lazy {
     performanceItems.associateBy { musicTerm(it.title) }
-   }
-   val performanceArtworkFor:(String,String,String,List<String>)->ReleaseArtwork? = remember(publicPlaces, worksById, worksByNormPair, worksByNormTitle, releasesByNormPair) {
+   } }
+   val performanceArtworkFor:(String,String,String,List<String>)->ReleaseArtwork? = remember(publicPlaces, musicCatalog) {
     { title, artist, workKey, placeIds ->
      val normTitle = musicTerm(title); val normArtist = musicTerm(artist)
      val byWorkKey = if (workKey.isNotEmpty()) {
@@ -435,9 +440,9 @@ private fun usesEdgeToEdgeArchiveLayout(route:String?)=when(route) {
    }
    val libraryOwner=remember(owner){owner?.let{"user:$it"} ?: LibraryDatabase.guestOwner(context)}
    val tripState=storedTrips.takeIf{it.owner==libraryOwner}?:MusicTripState(libraryOwner,busy=true)
-   val tripCities=remember(sourceCatalog,tripState.trips){
+   val tripCities by remember(sourceCatalog,tripState.trips){lazy {
     (tripCatalogueCities(sourceCatalog)+tripState.trips.flatMap{it.cities}).distinctBy{it.key}
-   }
+   } }
    var addTripPlace by rememberSaveable(owner){mutableStateOf<String?>(null)}
    var addTripEntry by rememberSaveable(owner){mutableStateOf<String?>(null)}
    fun closeAddTrip() {addTripPlace=null;addTripEntry=null}

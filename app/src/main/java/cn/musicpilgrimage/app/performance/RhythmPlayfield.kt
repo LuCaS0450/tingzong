@@ -88,16 +88,6 @@ internal fun MusicLaneBackdrop(modifier: Modifier, stageClarity: Float = 1f) {
 private fun Judgment.isCleared(): Boolean =
     this == Judgment.PERFECT || this == Judgment.GOOD || this == Judgment.PARTIAL
 
-private fun firstCandidateIndex(targets: List<Target>, onsetFloorUs: Long): Int {
-    var lo = 0
-    var hi = targets.size
-    while (lo < hi) {
-        val mid = (lo + hi) ushr 1
-        if (targets[mid].onsetUs < onsetFloorUs) lo = mid + 1 else hi = mid
-    }
-    return lo
-}
-
 @Composable
 internal fun MusicLanes(
     controller: PerformanceController,
@@ -109,11 +99,7 @@ internal fun MusicLanes(
     val listen = controller.options.mode == PlayMode.LISTEN
     val view = LocalView.current
     var pressed by remember(controller) { mutableStateOf(emptySet<Int>()) }
-    val held = remember(controller.targets, ui.judgments) {
-        controller.targets.filter {
-            it.hold && ui.judgments.getOrNull(it.id) == Judgment.HOLDING
-        }
-    }
+    val held = ui.activeHolds
     val acceptsInput = ui.state == PlayState.PLAYING && ui.countIn == 0 && !listen
     val clarity = stageClarity.coerceIn(0.6f, 1.3f)
     val noteIvoryColor = IvoryKeyFace

@@ -102,8 +102,10 @@ class AppServices(context:Context) {
  }?.distinctUntilChanged()
   ?.stateIn(scope,SharingStarted.Eagerly,null) ?: MutableStateFlow(null)
  val authReady=MutableStateFlow(client==null)
- val startupReady: StateFlow<Boolean> = combine(authReady, catalogReady) { auth, cat -> auth && cat }
-  .stateIn(scope, SharingStarted.Eagerly, authReady.value && catalogReady.value)
+ val startupReady: StateFlow<Boolean> by lazy {
+  combine(authReady, catalogReady) { auth, cat -> auth && cat }
+   .stateIn(scope, SharingStarted.Eagerly, authReady.value && catalogReady.value)
+ }
  init {
   scope.launch(Dispatchers.Default) {
    bundledBundleFuture.run()

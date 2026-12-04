@@ -1,8 +1,6 @@
 package cn.musicpilgrimage.app.ui.room
 
-import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.graphics.BlurMaskFilter
 import android.graphics.Canvas as AndroidCanvas
 import android.graphics.Matrix
@@ -85,23 +83,12 @@ private val BlackKeyHeight = 30.dp
 private const val BlackKeyWidthFraction = 0.37f
 
 internal object PianoWallTextures {
-    private val cache = mutableMapOf<String, ImageBitmap?>()
-
-    @Synchronized
-    fun load(context: Context, path: String): ImageBitmap? = cache.getOrPut(path) {
-        runCatching {
-            val opts = BitmapFactory.Options().apply {
-                if (path.endsWith(".jpg", ignoreCase = true) || path.endsWith(".jpeg", ignoreCase = true)) {
-                    inPreferredConfig = Bitmap.Config.RGB_565
-                }
-            }
-            context.assets.open(path).use { BitmapFactory.decodeStream(it, null, opts) }?.asImageBitmap()
-        }.getOrNull()
-    }
-
-    @Synchronized
-    fun trimMemory() {
-        cache.clear()
+    @Composable
+    fun texture(path: String): ImageBitmap? {
+        val context = LocalContext.current
+        return rememberRoomTexture(path, RackImages.cached(path)) {
+            runCatching { RackImages.loadAsset(context, path, rgb565 = path.endsWith(".jpg", ignoreCase = true)) }.getOrNull()
+        }
     }
 }
 
@@ -191,10 +178,9 @@ internal fun RoomBauhausPianoWall(
     selectedArtist: String? = null,
     onSelectArtist: (String?) -> Unit = {},
 ) {
-    val context = LocalContext.current
-    val ivory = remember(context) { PianoWallTextures.load(context, "design/music-space/piano-ivory.jpg") }
-    val ebony = remember(context) { PianoWallTextures.load(context, "design/music-space/piano-ebony.jpg") }
-    val metal = remember(context) { PianoWallTextures.load(context, "design/materials/aluminum.webp") }
+    val ivory = PianoWallTextures.texture("design/music-space/piano-ivory.jpg")
+    val ebony = PianoWallTextures.texture("design/music-space/piano-ebony.jpg")
+    val metal = PianoWallTextures.texture("design/materials/aluminum.webp")
     val listState = rememberLazyListState(browse.playIndex.coerceAtLeast(0), browse.playOffset.coerceAtLeast(0))
 
     val artists = remember(entries) {

@@ -61,7 +61,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
@@ -121,10 +120,9 @@ internal fun PerformanceScreen(
     val motion = LocalPhysicalMotion.current
     val density = LocalDensity.current
     val view = LocalView.current
-    val context = LocalContext.current
-    val ebony = remember(context) { PianoWallTextures.load(context, "design/music-space/piano-ebony.jpg") }
-    val ivory = remember(context) { PianoWallTextures.load(context, "design/music-space/piano-ivory.jpg") }
-    val metal = remember(context) { PianoWallTextures.load(context, "design/materials/aluminum.webp") }
+    val ebony = PianoWallTextures.texture("design/music-space/piano-ebony.jpg")
+    val ivory = PianoWallTextures.texture("design/music-space/piano-ivory.jpg")
+    val metal = PianoWallTextures.texture("design/materials/aluminum.webp")
 
     var exitConfirm by rememberSaveable(controller.song.id) { mutableStateOf(false) }
     var attemptGeneration by rememberSaveable(controller.song.id) { mutableIntStateOf(0) }
@@ -168,7 +166,8 @@ internal fun PerformanceScreen(
             lifecycle.lifecycle.removeObserver(observer)
         }
     }
-    LaunchedEffect(controller) {
+    LaunchedEffect(controller, ui.state) {
+        if (ui.state != PlayState.PLAYING) return@LaunchedEffect
         while (isActive) {
             withFrameNanos { controller.frame() }
         }

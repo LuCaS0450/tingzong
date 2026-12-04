@@ -32,6 +32,8 @@ import cn.musicpilgrimage.app.data.*
 import cn.musicpilgrimage.app.ui.rememberDetailZoomSource
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @Composable internal fun RoomWorkRow(work:MusicWork,onClick:()->Unit) {
     RoomSearchResultRow(work.title, work.artist, "room-work-${work.id}", onClick) {
@@ -103,8 +105,13 @@ internal fun RoomSearch(
         lifecycle.currentStateFlow.first{it.isAtLeast(Lifecycle.State.RESUMED)}
         requester.requestFocus()
     }
-    val songs = remember(catalog, query) { catalog.search(query) }
-    val albums = remember(catalog, query) { catalog.searchAlbums(query) }
+    val entered = query
+    var results by remember(catalog, entered) { mutableStateOf<MusicSearchResults?>(null) }
+    LaunchedEffect(catalog, entered) {
+        if (entered.isNotBlank()) results = withContext(Dispatchers.Default) { catalog.searchAll(entered) }
+    }
+    val songs = results?.songs.orEmpty()
+    val albums = results?.albums.orEmpty()
     val empty = when (category) {
         MusicSearchCategory.All -> songs.isEmpty() && albums.isEmpty()
         MusicSearchCategory.Songs -> songs.isEmpty()
@@ -121,7 +128,7 @@ internal fun RoomSearch(
             Modifier.weight(1f).fillMaxWidth().imePadding(), state = listState,
             contentPadding = PaddingValues(horizontal = SwissTokens.ContentInset, vertical = 12.dp),
         ) {
-            if (query.isNotBlank() && empty) {
+            if (results != null && empty) {
                 item("empty") {
                     val label = if (category == MusicSearchCategory.All) "结果" else category.title
                     Text("没有找到相关$label，试试其他关键词。", color = RoomColors.Muted, fontSize = 14.sp,
