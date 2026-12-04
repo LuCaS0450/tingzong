@@ -58,18 +58,16 @@ import kotlin.math.roundToInt
 internal object WorldTilePipeline {
     private const val MAPTILER_HOST = "api.maptiler.com"
     private const val GRADED_EARTH_HOST = "earth-grade.tingzong.local"
-    private const val GRADED_EARTH_VERSION = "v6"
+    private const val GRADED_EARTH_VERSION = "v8"
     private val USER_AGENT =
         "cn.musicpilgrimage.app/${BuildConfig.VERSION_NAME} (${BuildConfig.APPLICATION_ID})"
 
     private val TILE_PATH_REGEX = Regex("^/$GRADED_EARTH_VERSION/(\\d+)/(\\d+)/(\\d+)\\.jpg$")
     private val POW_LUT = DoubleArray(256) { i -> (i / 255.0).pow(0.55) }
 
-    // Optical water and the bathymetry atlas share a light blue palette.
-    private val DEEP_OPTICAL = intArrayOf(134, 200, 233)
-    private val SHALLOW_OPTICAL = intArrayOf(190, 229, 248)
-    private val NATURAL_DEEP = intArrayOf(130, 197, 231)
-    private val NATURAL_SHALLOW = intArrayOf(190, 229, 248)
+    // Match the open-water and shallows in the atlas and the globe texture.
+    private val DEEP_WATER = intArrayOf(136, 198, 238)
+    private val SHALLOW_WATER = intArrayOf(181, 223, 247)
     private val PAPER_RGB = intArrayOf(245, 249, 241)
     private val LAND_TINT = doubleArrayOf(1.00, 1.02, 0.955)
 
@@ -156,6 +154,8 @@ internal object WorldTilePipeline {
             File(cacheDir, "graded-earth-v3"),
             File(cacheDir, "graded-earth-v4"),
             File(cacheDir, "graded-earth-v5"),
+            File(cacheDir, "graded-earth-v6"),
+            File(cacheDir, "graded-earth-v7"),
         )
         if (legacyGradedDirs.any(File::exists)) {
             cacheMaintenance.execute { legacyGradedDirs.forEach { runCatching { it.deleteRecursively() } } }
@@ -650,8 +650,6 @@ internal object WorldTilePipeline {
     ) {
         val hasAtlas = atlasPixels != null && atlasWidth > 0 && atlasHeight > 0
         val hasMask = oceanMask != null && oceanMask.size == width * height
-        val seaDeep = if (hasAtlas) NATURAL_DEEP else DEEP_OPTICAL
-        val seaShallow = if (hasAtlas) NATURAL_SHALLOW else SHALLOW_OPTICAL
         val tilesCount = (1 shl z).toDouble()
         val atlasX0 = IntArray(if (hasAtlas) width else 0)
         val atlasX1 = IntArray(atlasX0.size)
@@ -734,9 +732,9 @@ internal object WorldTilePipeline {
                 if (hasMask) {
                     val maskAlpha = (oceanMask!![idx].toInt() and 0xFF) / 255.0
                     val water = maskAlpha * smooth(0.78, 0.52, lum) * smooth(0.085, 0.035, max(r - b, g - b))
-                    val teal = min(g - r, b - r)
-                    shelf = smooth(0.025, 0.26, teal)
-                    depthMix = water * depthCoverage * (1.0 - 0.85 * smooth(0.025, 0.15, teal))
+                    shelf = smooth(0.015, 0.29, min(g - r, b - r))
+                    // Retain the atlas gradient through the shallows. Satellite colour adds a subtle lift.
+                    depthMix = water * depthCoverage * (1.0 - 0.32 * shelf)
                     opticalMix = water - depthMix
                     landMix = 1.0 - water
                 } else {
@@ -772,9 +770,9 @@ internal object WorldTilePipeline {
                     landBlue = 227.0 - 19.0 * vegetation + relief + 9.0 * snow
                 }
 
-                val outR = channelOut(seaDeep[0], seaShallow[0], shelf, opticalMix, landRed, landMix, ocR, depthMix)
-                val outG = channelOut(seaDeep[1], seaShallow[1], shelf, opticalMix, landGreen, landMix, ocG, depthMix)
-                val outB = channelOut(seaDeep[2], seaShallow[2], shelf, opticalMix, landBlue, landMix, ocB, depthMix)
+                val outR = channelOut(DEEP_WATER[0], SHALLOW_WATER[0], shelf, opticalMix, landRed, landMix, ocR, depthMix)
+                val outG = channelOut(DEEP_WATER[1], SHALLOW_WATER[1], shelf, opticalMix, landGreen, landMix, ocG, depthMix)
+                val outB = channelOut(DEEP_WATER[2], SHALLOW_WATER[2], shelf, opticalMix, landBlue, landMix, ocB, depthMix)
                 pixels[idx] = (0xFF shl 24) or (outR shl 16) or (outG shl 8) or outB
             }
         }
@@ -960,7 +958,10 @@ internal object WorldTilePipeline {
 
     private fun appendStreetLayers(target: JSONArray, paperHex: String) {
         val fade = exprInterpolateLinearZoom(5.0 to 0.0, 8.0 to 1.0)
-        fun fillLayer(id: String, sourceLayer: String, color: String, filter: JSONArray? = null, minzoom: Int = 5) {
+        fun fillLayer(
+            id: String, sourceLayer: String, color: String, filter: JSONArray? = null, minzoom: Int = 5,
+            opacity: JSONArray = fade,
+        ) {
             target.put(
                 JSONObject().apply {
                     put("id", id)
@@ -969,7 +970,7 @@ internal object WorldTilePipeline {
                     put("source-layer", sourceLayer)
                     put("minzoom", minzoom)
                     if (filter != null) put("filter", filter)
-                    put("paint", JSONObject().put("fill-color", color).put("fill-opacity", fade))
+                    put("paint", JSONObject().put("fill-color", color).put("fill-opacity", opacity))
                 },
             )
         }
@@ -991,8 +992,10 @@ internal object WorldTilePipeline {
         fillLayer("world-landuse", "landuse", "#dee2cf", exprInClass(
             "park", "cemetery", "pitch", "recreation_ground", "garden", "wood", "grass", "agriculture",
         ))
-        fillLayer("world-water", "water", "#b6e1f6")
-        lineLayer("world-waterway", "waterway", "#b6e1f6", exprExpZoom(1.4, 8 to 0.5, 15 to 3.0, 18 to 10.0))
+        val streetWater = "#b5dff7"
+        fillLayer("world-water", "water", streetWater,
+            opacity = exprInterpolateLinearZoom(5.0 to 0.0, 6.0 to 0.14, 7.2 to 0.55, 8.0 to 1.0))
+        lineLayer("world-waterway", "waterway", streetWater, exprExpZoom(1.4, 8 to 0.5, 15 to 3.0, 18 to 10.0))
         fillLayer("world-building", "building", "#dfddd4", minzoom = 12)
         lineLayer("world-building-line", "building", "#cfccc1", 0.4, minzoom = 14)
         lineLayer("world-rail", "road", "#c3c1b7", exprExpZoom(1.4, 9 to 0.3, 14 to 1.2, 18 to 4.0), exprEqClass("rail"))

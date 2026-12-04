@@ -122,7 +122,7 @@ class WorldPinProjectionTest {
     }
 
     @Test
-    fun gradePixels_keepsLandPaleWithoutFlatteningVegetationOrChangingWater() {
+    fun gradePixels_keepsLandPaleWithVegetationAndBlueWater() {
         val pixels = intArrayOf(0xff375b40.toInt(), 0xff42684b.toInt(),
             0xffb89e73.toInt(), 0xffe3e8e9.toInt(), 0xff0d3058.toInt())
         val ocean = byteArrayOf(0, 0, 0, 0, -1)
@@ -138,6 +138,22 @@ class WorldPinProjectionTest {
         assertTrue(desert > forest && desert > (pixels[2] and 0xff))
         assertTrue(((pixels[3] ushr 16) and 0xff) - (pixels[3] and 0xff) < 18)
         assertTrue((pixels[4] and 0xff) - ((pixels[4] ushr 16) and 0xff) > 55)
+    }
+
+    @Test
+    fun gradePixels_keepsBathymetryVisibleAcrossTheOpticalShallows() {
+        val pixels = IntArray(32) { index ->
+            val green = 29 + index * 2
+            0xff000000.toInt() or (24 shl 16) or (green shl 8) or (green + 22)
+        }
+        WorldTilePipeline.gradePixels(
+            pixels, width = pixels.size, height = 1, z = 0, tileX = 0, tileY = 0,
+            atlasWidth = 1, atlasHeight = 1, atlasPixels = intArrayOf(0xff91c9ee.toInt()),
+            oceanMask = ByteArray(pixels.size) { -1 },
+        )
+        val red = pixels.map { (it ushr 16) and 0xff }
+        assertTrue("Shallows should retain a visible lift in the reference blue range", red.last() - red.first() in 8..16)
+        assertTrue("An optical change should not create a sharp colour band", red.zipWithNext().all { (a, b) -> b - a in -1..2 })
     }
 
     @Test
@@ -209,7 +225,7 @@ class WorldPinProjectionTest {
         assertTrue(keyedSources.has("streets"))
         assertEquals("mapbox://mapbox.mapbox-streets-v8", keyedSources.getJSONObject("streets").getString("url"))
         assertTrue(
-            keyedSources.getJSONObject("earth-hd").getJSONArray("tiles").getString(0).contains("/v6/"),
+            keyedSources.getJSONObject("earth-hd").getJSONArray("tiles").getString(0).contains("/v8/"),
         )
     }
 
