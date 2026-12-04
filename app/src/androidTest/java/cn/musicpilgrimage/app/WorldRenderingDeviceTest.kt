@@ -36,6 +36,7 @@ import org.junit.runner.RunWith
 import java.io.File
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import kotlin.math.abs
 
 @RunWith(AndroidJUnit4::class)
 @ExtendedDeviceTest
@@ -58,20 +59,31 @@ class WorldRenderingDeviceTest {
             val bottomPadding = view.mapboxMap.cameraState.padding.bottom
             Triple(location[0] + view.width / 2, location[1] + ((view.height - bottomPadding) / 2).toInt(), view.width / 6)
         }
-        val bitmap = requireNotNull(instrumentation.uiAutomation.takeScreenshot())
+        val initial = requireNotNull(instrumentation.uiAutomation.takeScreenshot())
+        SystemClock.sleep(700)
+        val settled = requireNotNull(instrumentation.uiAutomation.takeScreenshot())
         try {
             for (xOffset in listOf(-offset, offset)) {
                 for (yOffset in listOf(-offset, offset)) {
-                    val pixel = bitmap.getPixel(centerX + xOffset, centerY + yOffset)
-                    val red = Color.red(pixel)
-                    val green = Color.green(pixel)
-                    val blue = Color.blue(pixel)
-                    assertTrue("First globe sample at ($xOffset, $yOffset) is incomplete ($red, $green, $blue)",
-                        maxOf(red, green, blue) - minOf(red, green, blue) >= 18)
+                    val positions = listOf(-offset / 4, 0, offset / 4)
+                    val meanDifference = positions.flatMap { dx ->
+                        positions.map { dy ->
+                            val x = centerX + xOffset + dx
+                            val y = centerY + yOffset + dy
+                            val first = initial.getPixel(x, y)
+                            val last = settled.getPixel(x, y)
+                            (abs(Color.red(first) - Color.red(last)) +
+                                abs(Color.green(first) - Color.green(last)) +
+                                abs(Color.blue(first) - Color.blue(last))) / 3.0
+                        }
+                    }.average()
+                    assertTrue("First globe quadrant at ($xOffset, $yOffset) differs by $meanDifference from the settled globe",
+                        meanDifference <= 6.0)
                 }
             }
         } finally {
-            bitmap.recycle()
+            initial.recycle()
+            settled.recycle()
         }
     }
 

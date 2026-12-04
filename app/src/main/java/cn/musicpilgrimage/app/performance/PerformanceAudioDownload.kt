@@ -6,13 +6,17 @@ import cn.musicpilgrimage.app.BuildConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import okhttp3.Call
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.File
 import java.io.IOException
 import java.io.RandomAccessFile
 import java.security.MessageDigest
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
 internal data class AudioDownloadState(val label:String,val progress:Float?=null,val failed:Boolean=false)
@@ -28,21 +32,23 @@ class PerformanceAudioDownloadWorker(context:Context,parameters:WorkerParameters
         val opusTag = opusTag(song)
         if (inputData.getString("opus") != opusTag) return@withContext Result.failure()
         try {
-            if(store.verifiedDownloadDirectory(song)!=null)return@withContext Result.success()
             val base=BuildConfig.SUPABASE_URL.trimEnd('/')+"/storage/v1/object/public/performance-audio/excerpt"
-            check(base.startsWith("https://")){"音乐下载服务尚未配置"}
             val part=store.partial(song)
-            val partialBefore=part.length()
             val job=currentCoroutineContext()
-            var lastProgress=0L
-            AudioHttpTransfer.download(client,"$base/${expected.sha256}.${filename.substringAfterLast('.')}",part,expected) {copied->
-                job.ensureActive()
-                val now=System.currentTimeMillis()
-                if(now-lastProgress>350L){lastProgress=now;setProgressAsync(workDataOf("fraction" to (copied.toFloat()/expected.bytes)))}
+            AudioHttpTransfer.withPartialFile(part) {
+                if(store.verifiedDownloadDirectory(song)!=null)return@withPartialFile Result.success()
+                check(base.startsWith("https://")){"音乐下载服务尚未配置"}
+                val partialBefore=part.length()
+                var lastProgress=0L
+                AudioHttpTransfer.download(client,"$base/${expected.sha256}.${filename.substringAfterLast('.')}",part,expected) {copied->
+                    job.ensureActive()
+                    val now=System.currentTimeMillis()
+                    if(now-lastProgress>350L){lastProgress=now;setProgressAsync(workDataOf("fraction" to (copied.toFloat()/expected.bytes)))}
+                }
+                job.ensureActive();store.installDownloaded(song,part)
+                android.util.Log.i("PerformanceAudioDownload","Ready ${song.id}; ${expected.bytes} verified bytes; partial-before=$partialBefore")
+                Result.success(workDataOf("preparedSong" to song.id,"verifiedBytes" to expected.bytes,"partialBefore" to partialBefore))
             }
-            job.ensureActive();store.installDownloaded(song,part)
-            android.util.Log.i("PerformanceAudioDownload","Ready ${song.id}; ${expected.bytes} verified bytes; partial-before=$partialBefore")
-            Result.success(workDataOf("preparedSong" to song.id,"verifiedBytes" to expected.bytes,"partialBefore" to partialBefore))
         }catch(cancel:kotlinx.coroutines.CancellationException){throw cancel}
         catch(error:AudioSourceUnavailable){Result.failure(workDataOf("message" to error.message))}
         catch(error:Exception){
@@ -77,13 +83,25 @@ internal class AudioSourceUnavailable(message:String):IOException(message)
 
 /** Bounded transfer with resumable partial files. A part never becomes a playable file. */
 internal object AudioHttpTransfer {
+    private val partialFileLocks = ConcurrentHashMap<File, Mutex>()
+
+    suspend fun <T> withPartialFile(part: File, action: () -> T): T =
+        partialFileLocks.computeIfAbsent(part) { Mutex() }.withLock(action = action)
+
     fun valid(file:File,spec:RecordingFile):Boolean = file.isFile&&file.length()==spec.bytes&&
         file.inputStream().buffered().use{stream->
             val digest=MessageDigest.getInstance("SHA-256");val buffer=ByteArray(64*1024)
             while(true){val count=stream.read(buffer);if(count<0)break;digest.update(buffer,0,count)}
             digest.digest().joinToString(""){"%02x".format(it)}==spec.sha256
         }
-    fun download(client:OkHttpClient,url:String,part:File,spec:RecordingFile,onProgress:(Long)->Unit={}) {
+    fun download(
+        client: OkHttpClient,
+        url: String,
+        part: File,
+        spec: RecordingFile,
+        onCallReady: (Call) -> Unit = {},
+        onProgress: (Long) -> Unit = {},
+    ) {
         check(part.parentFile!!.mkdirs()||part.parentFile!!.isDirectory)
         if(part.length()>spec.bytes)part.delete()
         if(valid(part,spec)){onProgress(spec.bytes);return}
@@ -92,7 +110,9 @@ internal object AudioHttpTransfer {
         val offset=part.length()
         val request=Request.Builder().url(url).header("Accept-Encoding","identity")
             .apply{if(offset>0)header("Range","bytes=$offset-")}.build()
-        client.newCall(request).execute().use{response->
+        val call=client.newCall(request)
+        onCallReady(call)
+        call.execute().use{response->
             if(response.code in listOf(400,404))throw AudioSourceUnavailable("音乐下载源尚未就绪")
             if(response.code in listOf(401,403))throw AudioSourceUnavailable("音乐下载服务暂不可用")
             if(!response.isSuccessful)throw IOException("HTTP ${response.code}")

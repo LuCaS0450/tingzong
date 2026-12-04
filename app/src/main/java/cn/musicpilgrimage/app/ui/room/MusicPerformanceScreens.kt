@@ -32,6 +32,7 @@ import kotlinx.coroutines.launch
     failed: Boolean,
     onRetry: () -> Unit,
     onBack: () -> Unit,
+    waitingForConnection: Boolean = false,
 ) {
     Column(Modifier.fillMaxSize().testTag("performance-loading")) {
         RoomHeader("正在准备音乐", onBack = onBack, onSpace = {})
@@ -39,7 +40,7 @@ import kotlinx.coroutines.launch
             modifier = Modifier.fillMaxWidth().weight(1f).padding(SwissTokens.ContentInset),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
+        ) content@{
             RoomCover(artwork, title, Modifier.size(132.dp))
             Spacer(Modifier.height(24.dp))
             Text(title, color = RoomColors.Ink, style = MaterialTheme.typography.headlineSmall)
@@ -48,7 +49,8 @@ import kotlinx.coroutines.launch
                 Text(artist, color = RoomColors.Muted, style = MaterialTheme.typography.bodySmall)
             }
             Spacer(Modifier.height(12.dp))
-            Text(statusLabel, color = RoomColors.Muted)
+            Text(if (waitingForConnection) "等待联网" else statusLabel, color = RoomColors.Muted)
+            if (waitingForConnection) return@content
             Spacer(Modifier.height(16.dp))
             Text("准备好后直接进入演奏", color = RoomColors.Muted, style = MaterialTheme.typography.bodySmall)
             if (failed) {

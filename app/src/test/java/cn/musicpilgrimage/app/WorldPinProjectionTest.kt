@@ -122,6 +122,25 @@ class WorldPinProjectionTest {
     }
 
     @Test
+    fun gradePixels_keepsLandPaleWithoutFlatteningVegetationOrChangingWater() {
+        val pixels = intArrayOf(0xff375b40.toInt(), 0xff42684b.toInt(),
+            0xffb89e73.toInt(), 0xffe3e8e9.toInt(), 0xff0d3058.toInt())
+        val ocean = byteArrayOf(0, 0, 0, 0, -1)
+        WorldTilePipeline.gradePixels(
+            pixels, width = pixels.size, height = 1, z = 0, tileX = 0, tileY = 0,
+            atlasWidth = 0, atlasHeight = 0, atlasPixels = null, oceanMask = ocean,
+        )
+        val forest = (pixels[0] ushr 16) and 0xff
+        val lightForest = (pixels[1] ushr 16) and 0xff
+        val desert = (pixels[2] ushr 16) and 0xff
+        assertTrue(forest in 200..235 && ((pixels[0] ushr 8) and 0xff) > forest)
+        assertTrue(lightForest - forest in 1..10)
+        assertTrue(desert > forest && desert > (pixels[2] and 0xff))
+        assertTrue(((pixels[3] ushr 16) and 0xff) - (pixels[3] and 0xff) < 18)
+        assertTrue((pixels[4] and 0xff) - ((pixels[4] ushr 16) and 0xff) > 55)
+    }
+
+    @Test
     fun decodeOceanMask_parsesSyntheticMvtOceanAndIgnoresNonOcean() {
         val oceanTile = buildSyntheticWaterTile(className = "ocean")
         val mask = WorldTilePipeline.decodeOceanMask(oceanTile, 16, 16)
@@ -190,7 +209,7 @@ class WorldPinProjectionTest {
         assertTrue(keyedSources.has("streets"))
         assertEquals("mapbox://mapbox.mapbox-streets-v8", keyedSources.getJSONObject("streets").getString("url"))
         assertTrue(
-            keyedSources.getJSONObject("earth-hd").getJSONArray("tiles").getString(0).contains("/v5/"),
+            keyedSources.getJSONObject("earth-hd").getJSONArray("tiles").getString(0).contains("/v6/"),
         )
     }
 

@@ -58,13 +58,14 @@ import kotlin.math.roundToInt
 internal object WorldTilePipeline {
     private const val MAPTILER_HOST = "api.maptiler.com"
     private const val GRADED_EARTH_HOST = "earth-grade.tingzong.local"
+    private const val GRADED_EARTH_VERSION = "v6"
     private val USER_AGENT =
         "cn.musicpilgrimage.app/${BuildConfig.VERSION_NAME} (${BuildConfig.APPLICATION_ID})"
 
-    private val TILE_PATH_REGEX = Regex("^/v5/(\\d+)/(\\d+)/(\\d+)\\.jpg$")
+    private val TILE_PATH_REGEX = Regex("^/$GRADED_EARTH_VERSION/(\\d+)/(\\d+)/(\\d+)\\.jpg$")
     private val POW_LUT = DoubleArray(256) { i -> (i / 255.0).pow(0.55) }
 
-    // Option 1A: airy sunlit satellite + soft luminous sky-blue bathymetric ocean.
+    // Optical water and the bathymetry atlas share a light blue palette.
     private val DEEP_OPTICAL = intArrayOf(134, 200, 233)
     private val SHALLOW_OPTICAL = intArrayOf(190, 229, 248)
     private val NATURAL_DEEP = intArrayOf(130, 197, 231)
@@ -154,11 +155,12 @@ internal object WorldTilePipeline {
             File(cacheDir, "graded-earth-v2"),
             File(cacheDir, "graded-earth-v3"),
             File(cacheDir, "graded-earth-v4"),
+            File(cacheDir, "graded-earth-v5"),
         )
         if (legacyGradedDirs.any(File::exists)) {
             cacheMaintenance.execute { legacyGradedDirs.forEach { runCatching { it.deleteRecursively() } } }
         }
-        val gradedCacheDir = File(cacheDir, "graded-earth-v5")
+        val gradedCacheDir = File(cacheDir, "graded-earth-$GRADED_EARTH_VERSION")
         val coastClient = OkHttpClient.Builder()
             .cache(Cache(File(cacheDir, "coast-v3"), 16L * 1024 * 1024))
             .callTimeout(2500, TimeUnit.MILLISECONDS)
@@ -748,14 +750,31 @@ internal object WorldTilePipeline {
                     landMix = (1.0 - water) * (1.0 - depthMix)
                 }
 
-                val pr = POW_LUT[r8]
-                val pg = POW_LUT[g8]
-                val pb = POW_LUT[b8]
-                val l2 = 0.3 * pr + 0.59 * pg + 0.11 * pb
+                var landRed = 0.0
+                var landGreen = 0.0
+                var landBlue = 0.0
+                if (landMix > 0.0) {
+                    val pr = POW_LUT[r8]
+                    val pg = POW_LUT[g8]
+                    val pb = POW_LUT[b8]
+                    val toneLuma = 0.30 * pr + 0.59 * pg + 0.11 * pb
+                    val gradedRed = satelliteLandChannel(toneLuma, pr, 0)
+                    val gradedGreen = satelliteLandChannel(toneLuma, pg, 1)
+                    val gradedBlue = satelliteLandChannel(toneLuma, pb, 2)
+                    // Share the local tile generator's paper, vegetation and snow ramp.
+                    val luminance = 0.30 * gradedRed + 0.59 * gradedGreen + 0.11 * gradedBlue
+                    val vegetation = smooth(-18.0, 16.0, gradedGreen - gradedRed) *
+                        (1.0 - smooth(199.0, 233.0, luminance))
+                    val relief = (0.22 * (luminance - 185.0)).coerceIn(-17.0, 10.0)
+                    val snow = smooth(216.0, 244.0, luminance)
+                    landRed = 245.0 - 24.0 * vegetation + relief
+                    landGreen = 242.0 - 9.0 * vegetation + relief
+                    landBlue = 227.0 - 19.0 * vegetation + relief + 9.0 * snow
+                }
 
-                val outR = channelOut(seaDeep[0], seaShallow[0], shelf, opticalMix, l2, pr, LAND_TINT[0], PAPER_RGB[0], landMix, ocR, depthMix)
-                val outG = channelOut(seaDeep[1], seaShallow[1], shelf, opticalMix, l2, pg, LAND_TINT[1], PAPER_RGB[1], landMix, ocG, depthMix)
-                val outB = channelOut(seaDeep[2], seaShallow[2], shelf, opticalMix, l2, pb, LAND_TINT[2], PAPER_RGB[2], landMix, ocB, depthMix)
+                val outR = channelOut(seaDeep[0], seaShallow[0], shelf, opticalMix, landRed, landMix, ocR, depthMix)
+                val outG = channelOut(seaDeep[1], seaShallow[1], shelf, opticalMix, landGreen, landMix, ocG, depthMix)
+                val outB = channelOut(seaDeep[2], seaShallow[2], shelf, opticalMix, landBlue, landMix, ocB, depthMix)
                 pixels[idx] = (0xFF shl 24) or (outR shl 16) or (outG shl 8) or outB
             }
         }
@@ -783,21 +802,20 @@ internal object WorldTilePipeline {
         oceanMask = oceanMask,
     )
 
+    private fun satelliteLandChannel(luminance: Double, channel: Double, index: Int): Double =
+        255.0 * (luminance + (channel - luminance) * 0.78) * LAND_TINT[index] * 0.84 + PAPER_RGB[index] * 0.16
+
     private fun channelOut(
         deep: Int,
         shallow: Int,
         shelf: Double,
         opticalMix: Double,
-        l2: Double,
-        powChan: Double,
-        tint: Double,
-        paper: Int,
+        land: Double,
         landMix: Double,
         atlasChan: Double,
         depthMix: Double,
     ): Int {
         val opticalSea = deep * (1.0 - shelf) + shallow * shelf
-        val land = 255.0 * (l2 + (powChan - l2) * 0.78) * tint * 0.84 + paper * 0.16
         val depth = if (depthMix > 0.0) atlasChan * depthMix else 0.0
         return (opticalSea * opticalMix + land * landMix + depth).roundToInt().coerceIn(0, 255)
     }
@@ -846,10 +864,13 @@ internal object WorldTilePipeline {
                     "earth-hd",
                     JSONObject().apply {
                         put("type", "raster")
-                        put("tiles", JSONArray(listOf("https://$GRADED_EARTH_HOST/v5/{z}/{x}/{y}.jpg")))
+                        put("tiles", JSONArray(listOf("https://$GRADED_EARTH_HOST/$GRADED_EARTH_VERSION/{z}/{x}/{y}.jpg")))
                         put("tileSize", 256)
                         put("minzoom", 3)
                         put("maxzoom", 9)
+                        // Regional views look muddy with a far-away parent stretched across their coastline.
+                        put("prefetch-zoom-delta", 1)
+                        put("max-overscale-factor-for-parent-tiles", 2)
                     },
                 )
             }

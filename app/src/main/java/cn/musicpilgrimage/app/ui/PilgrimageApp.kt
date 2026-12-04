@@ -269,6 +269,10 @@ private fun usesEdgeToEdgeArchiveLayout(route:String?)=when(route) {
 }
 
 @Composable fun PilgrimageApp(session:SessionViewModel,requireAccount:Boolean=true,allowGuestTrips:Boolean=false) = PilgrimageTheme {
+ val context=LocalContext.current.applicationContext
+ val online by remember(context){AppConnectivity.changes(context)}.collectAsStateWithLifecycle(
+  initialValue=remember(context){AppConnectivity.isOnline(context)},
+ )
  val owner by session.signedIn.collectAsStateWithLifecycle()
  val authReady by session.services.authReady.collectAsStateWithLifecycle()
  val catalogReady by session.services.catalogReady.collectAsStateWithLifecycle()
@@ -277,25 +281,39 @@ private fun usesEdgeToEdgeArchiveLayout(route:String?)=when(route) {
  val account:MusicAccountViewModel=viewModel()
  val motion=LocalPhysicalMotion.current
  var showedSignIn by remember{mutableStateOf(false)}
- if(!ready || requireAccount&&owner==null) {
-  if(ready)SideEffect{showedSignIn=true}
-  RoomWall(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
-   if(!ready) {
-    if(motion)CircularProgressIndicator(Modifier.align(Alignment.Center),color=RoomColors.Navy)
-    else Text("正在打开听踪…",Modifier.align(Alignment.Center),color=RoomColors.Muted)
+ Box(Modifier.fillMaxSize()) {
+  if(!ready || requireAccount&&owner==null) {
+   if(ready)SideEffect{showedSignIn=true}
+   RoomWall(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+    if(!ready) {
+     if(motion)CircularProgressIndicator(Modifier.align(Alignment.Center),color=RoomColors.Navy)
+     else Text("正在打开听踪…",Modifier.align(Alignment.Center),color=RoomColors.Muted)
+    }
+    else RoomEmailLoginRoute(account)
    }
-   else RoomEmailLoginRoute(account)
+  } else if(showedSignIn) {
+   val visible=remember{MutableTransitionState(false).apply{targetState=true}}
+   AnimatedVisibility(visibleState=visible,enter=if(motion)AppRouteMotion.Detail.enter()else EnterTransition.None) {
+    MusicSpaceContent(session,account,requireAccount,allowGuestTrips,online)
+   }
+  } else MusicSpaceContent(session,account,requireAccount,allowGuestTrips,online)
+  if(!online) {
+   Surface(
+    modifier=Modifier.align(Alignment.TopCenter)
+     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top+WindowInsetsSides.Horizontal))
+     .padding(horizontal=16.dp,vertical=8.dp)
+     .semantics{liveRegion=LiveRegionMode.Polite},
+    color=RoomColors.Ink,contentColor=RoomColors.Paper,shape=RoundedCornerShape(20.dp),
+   ) {
+    Text("当前未联网，连接网络后继续",Modifier.padding(horizontal=16.dp,vertical=8.dp),
+     style=MaterialTheme.typography.labelMedium)
+   }
   }
- } else if(showedSignIn) {
-  val visible=remember{MutableTransitionState(false).apply{targetState=true}}
-  AnimatedVisibility(visibleState=visible,enter=if(motion)AppRouteMotion.Detail.enter()else EnterTransition.None) {
-   MusicSpaceContent(session,account,requireAccount,allowGuestTrips)
-  }
- } else MusicSpaceContent(session,account,requireAccount,allowGuestTrips)
+ }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
-@Composable private fun MusicSpaceContent(session:SessionViewModel,account:MusicAccountViewModel,requireAccount:Boolean,allowGuestTrips:Boolean) {
+@Composable private fun MusicSpaceContent(session:SessionViewModel,account:MusicAccountViewModel,requireAccount:Boolean,allowGuestTrips:Boolean,online:Boolean) {
   val owner by session.signedIn.collectAsState();val recovery by session.recovery.collectAsState();val profile by session.profile.collectAsState()
   val openAuth by session.openAuth.collectAsState()
   key(Unit) {
@@ -366,7 +384,13 @@ private fun usesEdgeToEdgeArchiveLayout(route:String?)=when(route) {
    val sourceCatalog by session.services.catalog.collectAsStateWithLifecycle()
    val performanceLibrary:PerformanceLibraryViewModel=viewModel()
    val performanceLibraryUi by performanceLibrary.state.collectAsStateWithLifecycle()
-   LaunchedEffect(route){
+   LaunchedEffect(online){
+    if(online) {
+     delay(600)
+     performanceLibrary.warmCatalog()
+    }
+   }
+   LaunchedEffect(route,online){
     if(route in setOf("performance","perform/{song}","song/{id}","album/{id}")) performanceLibrary.onWallEntered()
    }
    val performanceItems=performanceLibraryUi.items
@@ -461,6 +485,10 @@ private fun usesEdgeToEdgeArchiveLayout(route:String?)=when(route) {
     }
    }
    val navigate:(String)->Unit={navigateTo(it)}
+   fun openPerformance(songId:String) {
+    performanceLibrary.prepareSong(songId)
+    navigate("perform/${Uri.encode(songId)}")
+   }
    fun followMusicArchiveLink(source:NavBackStackEntry,target:String,origin:Bundle?=null,useThumbnail:Boolean=false) {
     if(nav.currentBackStackEntry!=source)return
     if(!nav.popBackStack(target,inclusive=false))navigateTo(target,origin,useThumbnail)
@@ -751,7 +779,7 @@ private fun usesEdgeToEdgeArchiveLayout(route:String?)=when(route) {
         {followMusicArchiveLink(e,"song/${Uri.encode(it.id)}")},{openArchivePlace(e,it,release.places)},
         onBack=onBack,onSearch={navigate("release-search/${Uri.encode(release.id)}")},
         performTitle=playableTrack?.title,
-        onPerform=playableTrack?.let{track-> {navigate("perform/${Uri.encode(track.id)}")}},
+        onPerform=playableTrack?.let{track-> {openPerformance(track.id)}},
        )
       }
      }}
@@ -768,10 +796,16 @@ private fun usesEdgeToEdgeArchiveLayout(route:String?)=when(route) {
      }
      page("song/{id}"){e->musicCatalog.works.find{it.id==e.arguments?.getString("id")}?.let {work->
       val playableTrack=findPerformanceForWork(work)
+      LaunchedEffect(e.id,playableTrack?.id,online,route) {
+       if(online&&route=="song/{id}"&&playableTrack!=null) {
+        delay(350)
+        performanceLibrary.prefetchSong(playableTrack.id)
+       }
+      }
       RoomSong(work,musicCatalog.releases.find{it.id==work.releaseId}?.title.orEmpty(),work.id in musicFavorites.songs,{music.toggleFavorite(work.id)},
        {openArchivePlace(e,it,work.places)},
        onBack=back,onSearch={navigate("search")},
-       onPerform=playableTrack?.let{track-> {navigate("perform/${Uri.encode(track.id)}")}})
+       onPerform=playableTrack?.let{track-> {openPerformance(track.id)}})
      }}
      page("explore"){e->
       val favoritePlaceIds=remember(archiveState.places){archiveState.places.toSet()}
@@ -782,6 +816,15 @@ private fun usesEdgeToEdgeArchiveLayout(route:String?)=when(route) {
      }
      page("performance"){
       val hasPlayFilter=playSearchQuery.isNotBlank()||playSelectedArtist!=null
+      val likelySong=remember(performanceItems,hasPlayFilter) {
+       if(hasPlayFilter)null else performanceItems.take(3).firstOrNull{!it.chartReady||!it.audioReady}?.id
+      }
+      LaunchedEffect(likelySong,online,route) {
+       if(online&&route=="performance"&&likelySong!=null) {
+        delay(350)
+        performanceLibrary.prefetchSong(likelySong)
+       }
+      }
       NativeWallTab(
        section=2,
        onSearch={navigate("search")},
@@ -815,7 +858,7 @@ private fun usesEdgeToEdgeArchiveLayout(route:String?)=when(route) {
         loaded=performanceLibraryUi.loaded,
         browse=wallBrowse,
         downloads=performanceLibraryUi.downloads,
-        onSong={navigate("perform/${Uri.encode(it)}")},
+        onSong=::openPerformance,
         onRetry={
          performanceLibraryUi.downloads.entries.firstOrNull{it.value.failed}?.key?.let{failedId->
           performanceLibrary.prepareSong(failedId,retry=true)
@@ -834,8 +877,8 @@ private fun usesEdgeToEdgeArchiveLayout(route:String?)=when(route) {
      page("perform/{song}"){e->
       val songId=e.arguments?.getString("song").orEmpty()
       val performanceItem=performanceItems.find{it.id==songId}
-      LaunchedEffect(songId,performanceItem?.chartReady,performanceItem?.audioReady) {
-       if(performanceItem!=null&&(!performanceItem.chartReady||!performanceItem.audioReady)) {
+      LaunchedEffect(songId,performanceItem?.chartReady,performanceItem?.audioReady,online) {
+       if(online&&performanceItem!=null&&(!performanceItem.chartReady||!performanceItem.audioReady)) {
         performanceLibrary.prepareSong(songId)
        }
       }
@@ -862,6 +905,7 @@ private fun usesEdgeToEdgeArchiveLayout(route:String?)=when(route) {
             statusLabel=status?.label?:"音乐准备中",
             progress=status?.progress,
             failed=status?.failed==true,
+            waitingForConnection=!online,
             onRetry={performanceLibrary.prepareSong(performanceItem.id,retry=true)},
             onBack=back,
           )
@@ -988,16 +1032,6 @@ private fun usesEdgeToEdgeArchiveLayout(route:String?)=when(route) {
    }
    AppPhotoViewerPortal(photoViewerCoordinator)
    if(discardAction!=null)RoomDiscardProfileDialog({discardAction=null},{val action=discardAction;discardAction=null;editor.discard();action?.invoke()})
-   performanceLibraryUi.mobileConfirmationSongId?.let { pendingId ->
-    val pending=performanceItems.find{it.id==pendingId}
-    val mbText=pending?.opusBytes?.takeIf{it>0L}?.let{"约 %.1f MB".format(it/1048576.0)}?:"约 1.3 MB"
-    AppConfirmation(
-     title="用移动网络准备音乐？",
-     message="将下载《${pending?.title ?: "当前曲目"}》（$mbText），完成后可离线演奏。",
-     confirmLabel="开始准备",onConfirm=performanceLibrary::allowMobile,
-     cancelLabel="等待 Wi-Fi",onDismiss=performanceLibrary::waitForWifi,
-    )
-   }
    }
   }
  }
