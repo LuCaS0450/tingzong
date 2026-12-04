@@ -6,7 +6,6 @@ import android.animation.AnimatorListenerAdapter
 import android.content.ComponentCallbacks2
 import android.content.Context
 import android.content.res.Configuration
-import android.graphics.Bitmap
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
@@ -67,6 +66,7 @@ import com.mapbox.maps.plugin.scalebar.scalebar
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -403,7 +403,11 @@ internal class NativeWorldController(
     private var retryAtMs = 0L
     private var satelliteVisible = true
     private var localEarthLoaded = false
-    private var artwork: Map<String, Bitmap> = emptyMap()
+    private var localEarthCoverReady = false
+    private val artwork by lazy {
+        scope.async(Dispatchers.Default) { WorldMapboxPins.createArtwork(density) }
+    }
+    private var pinsInstalled = false
     private var firstFrameSubscription: Cancelable? = null
     private var exposeAccessiblePins = false
     private var cachedLightingZoom = Double.NaN
@@ -464,6 +468,7 @@ internal class NativeWorldController(
         // This view belongs to RoomBrowseState and can outlive a navigation entry.
         val plugins = MapInitOptions.defaultPluginList.filterNot { it.id == Plugin.MAPBOX_LIFECYCLE_PLUGIN_ID }
         mapView = MapView(context, MapInitOptions(context, mapOptions = options, plugins = plugins, styleUri = null, textureView = true))
+        mapView.alpha = 0f
         lightingView = GlobeLightingView(context)
         mapTexture = WorldMapTexture.retainIn(mapView)
         map = mapView.mapboxMap
@@ -508,10 +513,6 @@ internal class NativeWorldController(
             false
         }
         map.setBounds(CameraBoundsOptions.Builder().minZoom(0.0).maxZoom(WorldMaxZoom).minPitch(0.0).maxPitch(0.0).build())
-        subscriptions += map.subscribeCameraChanged {
-            if (destroyed || !started) return@subscribeCameraChanged
-            syncGlobeLighting(it.cameraState)
-        }
         subscriptions += map.subscribeCameraChangedCoalesced {
             if (destroyed || !started) return@subscribeCameraChangedCoalesced
             // Present moving map frames even when the Compose overlays do not change.
@@ -521,20 +522,31 @@ internal class NativeWorldController(
             if (!touchingMap && cameraTarget == null) scheduleSettle()
         }
         firstFrameSubscription = map.subscribeRenderFrameFinished {
-            if (!hasVisual && ready && (localEarthLoaded || !satelliteVisible)) {
-                hasVisual = true
-                syncGlobeLighting(map.cameraState)
+            val covered = if (map.cameraState.zoom < 4.0) localEarthCoverReady else localEarthLoaded || !satelliteVisible
+            if (!hasVisual && ready && covered) {
                 firstFrameSubscription?.cancel()
                 firstFrameSubscription = null
-                flushPendingFocus()
-                scheduleStreetCheck()
-                refreshAccessiblePins()
+                mapView.alpha = 1f
+                // Let TextureView latch the completed buffer before revealing the lighting
+                // and treating the map as ready for pending selections.
+                mapView.postOnAnimation {
+                    if (destroyed) return@postOnAnimation
+                    hasVisual = true
+                    syncGlobeLighting(map.cameraState)
+                    flushPendingFocus()
+                    scheduleStreetCheck()
+                    refreshAccessiblePins()
+                }
             }
         }
         subscriptions += map.subscribeSourceDataLoaded {
             if (destroyed) return@subscribeSourceDataLoaded
             when (it.sourceId) {
-                "earth-base", "earth" -> if (it.type == SourceDataLoadedType.TILE) localEarthLoaded = true
+                "earth-base", "earth" -> if (it.type == SourceDataLoadedType.TILE) {
+                    localEarthLoaded = true
+                    // The SDK may already render one tile while parts of the sphere are still bare.
+                    if (it.loaded == true) localEarthCoverReady = true
+                }
                 "streets" -> if (hudState.zoom >= StreetZoom) scheduleStreetCheck(170)
                 "earth-hd" -> if (hudState.loadingVisible) refreshLoading()
                 WorldMapboxPins.PLACES, WorldMapboxPins.SELECTION ->
@@ -598,19 +610,19 @@ internal class NativeWorldController(
         val generation = ++styleGeneration
         styleRequested = true
         style = null
+        pinsInstalled = false
+        localEarthCoverReady = false
+        localEarthLoaded = false
         streetReady = false
         streetReadyCamera = null
         streetBasemapRevealed = false
         streetProviderFailed = false
         satelliteVisible = true
-        if (artwork.isEmpty()) artwork = WorldMapboxPins.createArtwork(density)
+        val pinArtwork = artwork
         map.setCamera(camera)
         map.loadStyle(WorldTilePipeline.buildWorldStyleJson()) { loaded ->
             if (destroyed || generation != styleGeneration) return@loadStyle
             style = loaded
-            WorldMapboxPins.installArtwork(loaded, artwork, density)
-            WorldMapboxPins.updateData(loaded, entries, selectedId, visits)
-            WorldMapboxPins.setSelectionRingVisible(loaded, selectionRingZoom != null)
             ready = true
             // Bind the tile cover to the measured viewport and the restored camera.
             map.setCamera(camera)
@@ -618,6 +630,14 @@ internal class NativeWorldController(
             syncHud(map.cameraState)
             scheduleStreetCheck()
             flushPendingFocus()
+            scope.launch {
+                val images = pinArtwork.await()
+                if (destroyed || generation != styleGeneration) return@launch
+                WorldMapboxPins.installArtwork(loaded, images, density)
+                WorldMapboxPins.updateData(loaded, entries, selectedId, visits)
+                WorldMapboxPins.setSelectionRingVisible(loaded, selectionRingZoom != null)
+                pinsInstalled = true
+            }
         }
     }
 
@@ -647,7 +667,9 @@ internal class NativeWorldController(
         visits: Set<String>,
         motion: Boolean,
     ) {
-        val nextSelected = selection?.placeId?.takeIf { id -> entries.any { it.place.id == id } }.orEmpty()
+        val entriesChanged = this.entries !== entries
+        if (entriesChanged) byId = entries.associateBy { it.place.id }
+        val nextSelected = selection?.placeId?.takeIf { it in byId }.orEmpty()
         val nextSummary = nextSelected.isNotEmpty() && selection?.summaryOpen == true
         val nextSummaryHeight = when {
             !nextSummary -> 0
@@ -655,10 +677,11 @@ internal class NativeWorldController(
             summaryOpen && selectedId == nextSelected -> summaryHeight // The same summary is awaiting layout on return.
             else -> 0
         }
-        val dataChanged = this.entries !== entries || this.visits != visits || selectedId != nextSelected
+        val previousVisits = this.visits
+        val previousSelected = selectedId
+        val dataChanged = entriesChanged || previousVisits != visits || previousSelected != nextSelected
         val paddingChanged = summaryOpen != nextSummary || summaryHeight != nextSummaryHeight
         this.entries = entries
-        if (dataChanged) byId = entries.associateBy { it.place.id }
         this.visits = visits
         if (selectedId != nextSelected) updateSelectionRing(null)
         selectedId = nextSelected
@@ -673,7 +696,11 @@ internal class NativeWorldController(
         }
         motionEnabled = motion
         if (focus != null && focus.token > lastAppliedFocusToken) pendingFocus = focus
-        if (dataChanged) style?.let { WorldMapboxPins.updateData(it, entries, selectedId, visits) }
+        if (dataChanged && pinsInstalled) style?.let {
+            if (entriesChanged || !WorldMapboxPins.updateChanges(it, byId, previousSelected, selectedId, previousVisits, visits)) {
+                WorldMapboxPins.updateData(it, entries, selectedId, visits)
+            }
+        }
         if (paddingChanged && ready && pendingFocus == null) {
             val camera = map.cameraState
             val wanted = bottomPadding(camera.zoom).toDouble()
@@ -1248,8 +1275,6 @@ internal class NativeWorldController(
         mapTexture?.close()
         lightingView.release()
         mapView.onDestroy()
-        artwork.values.forEach(Bitmap::recycle)
-        artwork = emptyMap()
     }
 
     private companion object {

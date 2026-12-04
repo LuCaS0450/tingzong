@@ -44,6 +44,38 @@ class WorldRenderingDeviceTest {
     private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
 
     @Test
+    fun firstVisibleOverviewCoversBothSidesOfTheGlobe() {
+        compose.waitUntil(30_000) {
+            compose.onAllNodes(hasTestTag("wall-tab-1")).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithTag("wall-tab-1").performClick()
+        compose.waitUntil(15_000) { WorldTestRegistry.activeController?.hasVisual == true }
+        compose.waitForIdle()
+        val controller = requireNotNull(WorldTestRegistry.activeController)
+        val (centerX, centerY, offset) = compose.runOnUiThread {
+            val view = controller.mapView
+            val location = IntArray(2).also(view::getLocationOnScreen)
+            val bottomPadding = view.mapboxMap.cameraState.padding.bottom
+            Triple(location[0] + view.width / 2, location[1] + ((view.height - bottomPadding) / 2).toInt(), view.width / 6)
+        }
+        val bitmap = requireNotNull(instrumentation.uiAutomation.takeScreenshot())
+        try {
+            for (xOffset in listOf(-offset, offset)) {
+                for (yOffset in listOf(-offset, offset)) {
+                    val pixel = bitmap.getPixel(centerX + xOffset, centerY + yOffset)
+                    val red = Color.red(pixel)
+                    val green = Color.green(pixel)
+                    val blue = Color.blue(pixel)
+                    assertTrue("First globe sample at ($xOffset, $yOffset) is incomplete ($red, $green, $blue)",
+                        maxOf(red, green, blue) - minOf(red, green, blue) >= 18)
+                }
+            }
+        } finally {
+            bitmap.recycle()
+        }
+    }
+
+    @Test
     fun globeAndLuoyangRenderWithoutZoomingAgain() {
         val controller = openWorld()
         val output = File(instrumentation.targetContext.filesDir, "world-render-review").apply { mkdirs() }

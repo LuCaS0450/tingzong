@@ -834,7 +834,9 @@ internal object WorldTilePipeline {
                 JSONObject().apply {
                     put("type", "raster")
                     put("tiles", JSONArray(listOf("asset://design/swiss-world/earth/{z}/{x}/{y}.jpg")))
-                    put("tileSize", 512)
+                    // Prefer the detailed local tiles during the globe overview without
+                    // asking for another level of tiles at the initial camera.
+                    put("tileSize", 256)
                     put("minzoom", 0)
                     put("maxzoom", 3)
                 },

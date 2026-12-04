@@ -3,13 +3,11 @@ package cn.musicpilgrimage.app.ui.room
 import android.graphics.Bitmap
 import com.mapbox.bindgen.Value
 import com.mapbox.geojson.Feature
-import com.mapbox.geojson.FeatureCollection
 import com.mapbox.geojson.Point
 import com.mapbox.maps.Style
+import com.mapbox.maps.GeoJSONSourceData
 import com.mapbox.maps.extension.style.image.addImage
 import com.mapbox.maps.extension.style.image.image
-import com.mapbox.maps.extension.style.sources.generated.GeoJsonSource
-import com.mapbox.maps.extension.style.sources.getSourceAs
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -135,18 +133,47 @@ internal object WorldMapboxPins {
         style.setStyleLayerProperty(SELECTION_RING_LAYER, "icon-opacity", Value.valueOf(if (visible) 1.0 else 0.0))
     }
 
+    private fun feature(entry: WorldPlaceEntry, visits: Set<String>): Feature {
+        val place = entry.place
+        return Feature.fromGeometry(Point.fromLngLat(place.longitude, place.latitude), null, place.id).apply {
+            addStringProperty("id", place.id)
+            addStringProperty("name", entry.name)
+            addBooleanProperty("visited", place.id in visits)
+        }
+    }
+
     fun updateData(style: Style, entries: List<WorldPlaceEntry>, selectedId: String, visits: Set<String>) {
         val places = ArrayList<Feature>(entries.size)
         var selected: Feature? = null
         for (entry in entries) {
-            val place = entry.place
-            val feature = Feature.fromGeometry(Point.fromLngLat(place.longitude, place.latitude), null, place.id)
-            feature.addStringProperty("id", place.id)
-            feature.addStringProperty("name", entry.name)
-            feature.addBooleanProperty("visited", place.id in visits)
-            if (place.id == selectedId) selected = feature else places.add(feature)
+            val point = feature(entry, visits)
+            if (entry.place.id == selectedId) selected = point else places.add(point)
         }
-        style.getSourceAs<GeoJsonSource>(PLACES)?.featureCollection(FeatureCollection.fromFeatures(places))
-        style.getSourceAs<GeoJsonSource>(SELECTION)?.featureCollection(FeatureCollection.fromFeatures(listOfNotNull(selected)))
+        style.setStyleGeoJSONSourceData(PLACES, "", GeoJSONSourceData(places))
+        style.setStyleGeoJSONSourceData(SELECTION, "", GeoJSONSourceData(listOfNotNull(selected)))
+    }
+
+    /** Keep the selected feature out of both the cluster counts and its ordinary shadow. */
+    fun updateChanges(
+        style: Style, byId: Map<String, WorldPlaceEntry>,
+        before: String, after: String, previousVisits: Set<String>, visits: Set<String>,
+    ): Boolean {
+        if (before != after) {
+            if (after in byId && style.removeGeoJSONSourceFeatures(PLACES, "", listOf(after)).isError) return false
+            byId[before]?.let {
+                if (style.addGeoJSONSourceFeatures(PLACES, "", listOf(feature(it, visits))).isError) return false
+            }
+        }
+        if (previousVisits != visits) {
+            val changed = (previousVisits - visits) + (visits - previousVisits)
+            val points = changed.filter { it != after && it != before }
+                .mapNotNull { id -> byId[id]?.let { feature(it, visits) } }
+            if (points.isNotEmpty() && style.updateGeoJSONSourceFeatures(PLACES, "", points).isError) return false
+        }
+        if (before != after || (after in previousVisits) != (after in visits)) {
+            val selected = byId[after]?.let { feature(it, visits) }
+            return !style.setStyleGeoJSONSourceData(SELECTION, "", GeoJSONSourceData(listOfNotNull(selected))).isError
+        }
+        return true
     }
 }
