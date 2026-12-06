@@ -38,6 +38,7 @@ class AppServices(context:Context) {
  val drafts=DraftStore(app)
  val photos=PhotoFiles(app)
  val location=DeviceLocation(app)
+ internal val appUpdate by lazy { cn.musicpilgrimage.app.update.AppUpdateController(app) }
  val scope=CoroutineScope(SupervisorJob()+Dispatchers.Main.immediate)
  // The SDK updates its current session after metadata saves; serialize this with login/logout.
  private val authMutation=Mutex()

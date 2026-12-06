@@ -81,6 +81,7 @@ internal class AppSheetPortalState(
     onDismissRequest: () -> Unit,
     modifier: Modifier,
     onDragHandleClick: (() -> Unit)?,
+    lockedHandleDescription: String,
     content: @Composable (isExpanded: Boolean, toggleDetent: () -> Unit) -> Unit,
 ) {
     var visible by mutableStateOf(visible)
@@ -89,6 +90,7 @@ internal class AppSheetPortalState(
     var onDismissRequest by mutableStateOf(onDismissRequest)
     var modifier by mutableStateOf(modifier)
     var onDragHandleClick by mutableStateOf(onDragHandleClick)
+    var lockedHandleDescription by mutableStateOf(lockedHandleDescription)
     var content by mutableStateOf(content)
 }
 
@@ -133,6 +135,7 @@ internal fun AppBottomSheet(
     modifier: Modifier = Modifier,
     allowExpandDetent: Boolean = true,
     onDragHandleClick: (() -> Unit)? = null,
+    lockedHandleDescription: String = "正在保存，请稍候",
     content: @Composable (isExpanded: Boolean, toggleDetent: () -> Unit) -> Unit,
 ) {
     val coordinator = LocalSheetCoordinator.current
@@ -147,6 +150,7 @@ internal fun AppBottomSheet(
                 onDismissRequest = onDismissRequest,
                 modifier = modifier,
                 onDragHandleClick = onDragHandleClick,
+                lockedHandleDescription = lockedHandleDescription,
                 content = content,
             )
         }
@@ -160,6 +164,7 @@ internal fun AppBottomSheet(
             portalState.onDismissRequest = onDismissRequest
             portalState.modifier = modifier
             portalState.onDragHandleClick = onDragHandleClick
+            portalState.lockedHandleDescription = lockedHandleDescription
             portalState.content = content
             if (visible) {
                 coordinator.register(AppSheetPortalEntry(entryId) {
@@ -172,6 +177,7 @@ internal fun AppBottomSheet(
                         onDismissRequest = portalState.onDismissRequest,
                         modifier = portalState.modifier,
                         onDragHandleClick = portalState.onDragHandleClick,
+                        lockedHandleDescription = portalState.lockedHandleDescription,
                         content = portalState.content,
                     )
                 })
@@ -199,6 +205,7 @@ internal fun AppBottomSheet(
                     onDismissRequest = onDismissRequest,
                     modifier = modifier,
                     onDragHandleClick = onDragHandleClick,
+                    lockedHandleDescription = lockedHandleDescription,
                     content = content,
                 )
             }
@@ -225,6 +232,7 @@ private fun AppBottomSheetHost(
     onDismissRequest: () -> Unit,
     modifier: Modifier,
     onDragHandleClick: (() -> Unit)?,
+    lockedHandleDescription: String,
     content: @Composable (isExpanded: Boolean, toggleDetent: () -> Unit) -> Unit,
 ) {
     val motion = LocalPhysicalMotion.current
@@ -833,7 +841,7 @@ private fun AppBottomSheetHost(
                         .testTag("app-bottom-sheet-handle")
                         .semantics {
                             contentDescription = when {
-                                busy -> "正在保存，请稍候"
+                                busy -> lockedHandleDescription
                                 canToggleDetent && !expanded -> "面板控制条，轻点可展开更高视图"
                                 canToggleDetent && expanded -> "面板控制条，轻点可收起至中挡"
                                 else -> "面板控制条，下滑可关闭"

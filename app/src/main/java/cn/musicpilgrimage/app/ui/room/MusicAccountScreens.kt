@@ -202,10 +202,11 @@ import org.json.JSONObject
     }
 }
 
-@Composable internal fun AccountLink(title:String,icon:ImageVector,subtitle:String?=null,last:Boolean=false,compact:Boolean=false,onClick:()->Unit) {
+@Composable internal fun AccountLink(title:String,icon:ImageVector,subtitle:String?=null,badgeDot:Boolean=false,tag:String?=null,last:Boolean=false,compact:Boolean=false,onClick:()->Unit) {
     Row(
         Modifier
             .fillMaxWidth()
+            .then(if (tag != null) Modifier.testTag(tag) else Modifier)
             .clickable(onClick = onClick)
             .heightIn(min = if (compact) 52.dp else 56.dp)
             .padding(vertical = if (compact) 10.dp else 12.dp),
@@ -214,7 +215,12 @@ import org.json.JSONObject
     ) {
         Icon(icon, null, Modifier.size(20.dp), tint = RoomColors.Ink)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(title, fontSize = 15.sp, color = RoomColors.Ink)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(title, fontSize = 15.sp, color = RoomColors.Ink)
+                if (badgeDot) {
+                    Box(Modifier.size(6.dp).background(RoomColors.Red, CircleShape))
+                }
+            }
             if (subtitle != null) Text(subtitle, fontSize = 12.sp, color = RoomColors.Muted)
         }
         Icon(Icons.Outlined.ChevronRight, null, Modifier.size(20.dp), tint = RoomColors.Muted)
@@ -246,7 +252,20 @@ import org.json.JSONObject
     }
 }
 
-@Composable internal fun RoomSettings(pref:AppPreferencesState,signedIn:Boolean,busy:Boolean,error:String?,onMuted:(Boolean)->Unit,onMotion:(Boolean)->Unit,onRoute:(String)->Unit,onSignOut:()->Unit,onCollapsedTitleChanged:(Boolean)->Unit={}) {
+@Composable internal fun RoomSettings(
+    pref:AppPreferencesState,
+    signedIn:Boolean,
+    busy:Boolean,
+    error:String?,
+    onMuted:(Boolean)->Unit,
+    onMotion:(Boolean)->Unit,
+    onRoute:(String)->Unit,
+    onSignOut:()->Unit,
+    onCollapsedTitleChanged:(Boolean)->Unit={},
+    updateSubtitle:String="当前版本 v${cn.musicpilgrimage.app.BuildConfig.VERSION_NAME}",
+    updateBadge:Boolean=false,
+    onCheckUpdate:()->Unit={},
+) {
     var signOut by rememberSaveable{mutableStateOf(false)}
     val list=rememberLazyListState()
     val showCollapsedTitle by remember {
@@ -279,6 +298,7 @@ import org.json.JSONObject
         }
         item {
             AccountSection("03","应用信息") {
+                AccountLink("检查更新",Icons.Outlined.SystemUpdate,subtitle=updateSubtitle,badgeDot=updateBadge,tag="settings-check-update"){onCheckUpdate()}
                 AccountLink("关于听踪",Icons.Outlined.Info,last=true){onRoute("account-about")}
             }
         }

@@ -384,10 +384,14 @@ private fun usesEdgeToEdgeArchiveLayout(route:String?)=when(route) {
    val sourceCatalog by session.services.catalog.collectAsStateWithLifecycle()
    val performanceLibrary:PerformanceLibraryViewModel=viewModel()
    val performanceLibraryUi by performanceLibrary.state.collectAsStateWithLifecycle()
+   val appUpdate=session.services.appUpdate
+   val appUpdateState by appUpdate.state.collectAsStateWithLifecycle()
    LaunchedEffect(online){
     if(online) {
      delay(600)
      performanceLibrary.warmCatalog()
+     delay(600)
+     appUpdate.checkOnStartup()
     }
    }
    LaunchedEffect(route,online){
@@ -963,7 +967,11 @@ private fun usesEdgeToEdgeArchiveLayout(route:String?)=when(route) {
      }
      page("settings"){RoomSettings(pref,owner!=null,sessionBusy,sessionError,
        {value->scope.launch{runCatching{preferences.setMuted(value)}.onFailure{session.error.value="无法保存设置，请重试"}}},{value->scope.launch{runCatching{preferences.setReducedMotion(value)}.onFailure{session.error.value="无法保存设置，请重试"}}},navigate,
-       {session.signOut{if(!requireAccount)nav.navigate("auth"){popUpTo(nav.graph.id){inclusive=true}}}},onCollapsedTitleChanged={settingsTitleCollapsed=it})}
+       {session.signOut{if(!requireAccount)nav.navigate("auth"){popUpTo(nav.graph.id){inclusive=true}}}},
+       onCollapsedTitleChanged={settingsTitleCollapsed=it},
+       updateSubtitle=appUpdateState.settingsSubtitle,
+       updateBadge=appUpdateState.hasAvailableUpdate,
+       onCheckUpdate={appUpdate.checkForUpdate(manual=true)})}
      listOf("email","privacy","storage","about").forEach{kind->page("account-$kind"){
       RoomAccountInfo(kind,session.services.accountEmail(owner),owner!=null,sessionBusy,sessionError,
        {session.deleteAccount{if(!requireAccount)nav.navigate("auth"){popUpTo(nav.graph.id){inclusive=true}}}},login)
@@ -1027,6 +1035,14 @@ private fun usesEdgeToEdgeArchiveLayout(route:String?)=when(route) {
      if(onSource)showSaved("已加入行程")
     },onClose=::closeAddTrip)
    }
+   AppUpdateHost(
+    controller=appUpdate,
+    state=appUpdateState,
+    onFeedback={message,isError->
+     if(isError) android.widget.Toast.makeText(context,message,android.widget.Toast.LENGTH_SHORT).show()
+     else showSaved(message)
+    },
+   )
    sheetCoordinator.entries.forEach { portalEntry ->
     key(portalEntry.id) { portalEntry.content() }
    }
