@@ -244,10 +244,7 @@ private fun PlaceCommunityTabs(selected: Int, onSelect: (Int) -> Unit) {
     }
 }
 
-@Composable internal fun RoomPersonalContentScreen(
-    kind:String,vm:PersonalViewModel,session:SessionViewModel,onForm:(String,String,ContentItem?)->Unit,onProfile:(String)->Unit,
-    onOpenCamera:(String)->Unit={},onOpenPlace:((String)->Unit)?=null
-) {
+@Composable internal fun RoomPersonalContentScreen(kind:String,vm:PersonalViewModel,session:SessionViewModel,onForm:(String,String,ContentItem?)->Unit,onProfile:(String)->Unit) {
     val owner by session.signedIn.collectAsState()
     val account=owner ?: return
     val load by vm.records.collectAsState()
@@ -255,12 +252,10 @@ private fun PlaceCommunityTabs(selected: Int, onSelect: (Int) -> Unit) {
     val page=current?.page ?: vm.cachedRecords(account,kind)
     val rows=page?.rows.orEmpty()
     val revision by session.services.changed.collectAsState()
-    val catalog by session.services.catalog.collectAsState()
-    val recreatableScenes=remember(catalog){catalog.places.flatMap{it.scenes}.filter{it.canRecreate}.mapTo(HashSet()){it.id}}
     val list=rememberLazyListState()
     LaunchedEffect(account,kind,revision){vm.refreshRecords(kind)}
     LazyColumn(Modifier.fillMaxSize().testTag("room-personal-records"),state=list,
-        contentPadding=PaddingValues(SwissTokens.ContentInset,16.dp,SwissTokens.ContentInset,88.dp),verticalArrangement=Arrangement.spacedBy(20.dp)) {
+        contentPadding=PaddingValues(SwissTokens.ContentInset,16.dp,SwissTokens.ContentInset,88.dp),verticalArrangement=Arrangement.spacedBy(16.dp)) {
         item("status"){Column {
             ViewModelStatus(vm)
             if(current?.error!=null){
@@ -273,18 +268,5 @@ private fun PlaceCommunityTabs(selected: Int, onSelect: (Int) -> Unit) {
         }}
         items(rows,key={it.id}){item->RoomContentCard(item,session,vm,{onForm(it.kind,if(it.kind=="recreation")it.sceneId else it.location,it)},onProfile)}
         if(page?.nextOffset!=null)item("more"){SwissTextButton({vm.refreshRecords(kind,more=true)},enabled=current?.loading!=true){Text("加载更多")}}
-        if(kind=="recreation") {
-            item("samples-heading") {
-                Text("精选复刻示例",color=RoomColors.Muted,fontSize=12.sp,letterSpacing=0.8.sp,modifier=Modifier.padding(top=4.dp))
-            }
-            items(BundledRecreationSamples.all,key={it.id}) { sample ->
-                BundledRecreationMonographCard(
-                    sample=sample,
-                    canOpenCamera=sample.sceneId in recreatableScenes,
-                    onOpenCamera={onOpenCamera(sample.sceneId)},
-                    onOpenPlace=onOpenPlace?.let{{it(sample.placeId)}},
-                )
-            }
-        }
     }
 }

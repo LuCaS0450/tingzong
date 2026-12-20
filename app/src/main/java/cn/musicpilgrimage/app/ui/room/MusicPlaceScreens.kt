@@ -61,7 +61,6 @@ import cn.musicpilgrimage.app.data.*
             )
             Box(Modifier.weight(1f)) {
                 RoomPlaceCommunity(place,vm,session,onLogin,onForm,onProfile,listState=listState) {
-                    val sample=remember(place.id){BundledRecreationSamples.forPlace(place.id)}
                     Column(verticalArrangement=Arrangement.spacedBy(20.dp)) {
                         NativePlaceArchive(place,archivePlace,photo,targets,favorite,favoriteBusy,
                             onFavorite,onAdd,onMap,onMusicArchive,{sources=true})
@@ -76,19 +75,6 @@ import cn.musicpilgrimage.app.data.*
                                     Spacer(Modifier.width(8.dp))
                                     Text("打开复刻取景器",fontSize=13.5.sp)
                                 }
-                            }
-                        }
-                        if(sample!=null) {
-                            Column(
-                                Modifier.fillMaxWidth().padding(horizontal=SwissTokens.ContentInset),
-                                verticalArrangement=Arrangement.spacedBy(10.dp),
-                            ) {
-                                Text("双时空复刻对照",color=RoomColors.Muted,fontSize=12.sp,letterSpacing=0.8.sp)
-                                BundledRecreationMonographCard(
-                                    sample=sample,
-                                    canOpenCamera=recreation!=null,
-                                    onOpenCamera={recreation?.let{onOpenCamera(it.id)}},
-                                )
                             }
                         }
                     }

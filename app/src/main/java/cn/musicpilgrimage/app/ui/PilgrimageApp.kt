@@ -953,13 +953,8 @@ private fun usesEdgeToEdgeArchiveLayout(route:String?)=when(route) {
        RoomPlaceFavorites(archiveState,places,openPlace,{id->musicUndo?.let{music.dismissUndo(it.token)};archive.removePlace(id)},login,archive::reload)
       },footprints={
        RoomFootprints(archiveState,places,initialFootprint,openPlace,login,archive::reload,
-        {item->if(item.owner==owner)openForm("visit",item.location,item)},archive::deleteVisitContent,session.services,
-        onOpenCamera={navigate("camera/${Uri.encode(it)}")}) { recordKind->
-         RoomPersonalContentScreen(
-          recordKind,viewModel(key="footprint-$recordKind-$owner"),session,openForm,openProfile,
-          onOpenCamera={navigate("camera/${Uri.encode(it)}")},
-          onOpenPlace=openPlace,
-         )
+        {item->if(item.owner==owner)openForm("visit",item.location,item)},archive::deleteVisitContent,session.services) { recordKind->
+         RoomPersonalContentScreen(recordKind,viewModel(key="footprint-$recordKind-$owner"),session,openForm,openProfile)
         }
       })
      }}
