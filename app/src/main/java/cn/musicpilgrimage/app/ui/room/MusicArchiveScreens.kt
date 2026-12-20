@@ -168,15 +168,40 @@ import kotlinx.coroutines.delay
 @Composable internal fun RoomFootprints(
     archive:MusicArchiveState,places:List<Place>,initialTab:String,onPlace:(String)->Unit,onLogin:()->Unit,
     onReload:()->Unit,onEdit:(ContentItem)->Unit,onDelete:(ContentItem,(String?)->Unit)->Unit,services:AppServices,
+    onOpenCamera:(String)->Unit={},
     records:@Composable (String)->Unit
 ) {
     var tab by rememberSaveable(initialTab) {mutableStateOf(initialTab)}
     val visitScroll=rememberLazyListState()
+    val sampleScroll=rememberLazyListState()
     val tabState=rememberSaveableStateHolder()
+    val recreatableScenes=remember(places){places.flatMap{it.scenes}.filter{it.canRecreate}.mapTo(HashSet()){it.id}}
     Column(Modifier.fillMaxSize().testTag("room-footprints")) {
         ArchiveTabs(tab,listOf("visits" to "到访","recreations" to "复刻","messages" to "留言")){tab=it}
-        if(archive.owner==null)Box(Modifier.padding(horizontal=24.dp)) {
-            ArchiveLogin("足迹",onLogin)
+        if(archive.owner==null) {
+            if(tab=="recreations") {
+                LazyColumn(
+                    Modifier.fillMaxSize().testTag("room-recreation-samples"),
+                    state=sampleScroll,
+                    contentPadding=PaddingValues(SwissTokens.ContentInset,12.dp,SwissTokens.ContentInset,88.dp),
+                    verticalArrangement=Arrangement.spacedBy(22.dp),
+                ) {
+                    item("login"){ArchiveLogin("足迹",onLogin)}
+                    item("samples-heading") {
+                        Text("精选复刻示例",color=RoomColors.Muted,fontSize=12.sp,letterSpacing=0.8.sp)
+                    }
+                    items(BundledRecreationSamples.all,key={it.id}) { sample ->
+                        BundledRecreationMonographCard(
+                            sample=sample,
+                            canOpenCamera=sample.sceneId in recreatableScenes,
+                            onOpenCamera={onOpenCamera(sample.sceneId)},
+                            onOpenPlace={onPlace(sample.placeId)},
+                        )
+                    }
+                }
+            } else Box(Modifier.padding(horizontal=24.dp)) {
+                ArchiveLogin("足迹",onLogin)
+            }
         }
         else tabState.SaveableStateProvider(tab) {
             if(tab!="visits")records(if(tab=="messages")"message" else "recreation")

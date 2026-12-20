@@ -31,7 +31,7 @@ import cn.musicpilgrimage.app.data.*
     favorite:Boolean,favoriteBusy:Boolean,onFavorite:()->Unit,onLogin:()->Unit,
     onForm:(String,String,ContentItem?)->Unit,onProfile:(String)->Unit,onAdd:()->Unit,
     catalog:MusicCatalogue,onMusicArchive:(MusicArchiveTarget)->Unit,
-    onBack:()->Unit,onMap:()->Unit={}
+    onBack:()->Unit,onMap:()->Unit={},onOpenCamera:(String)->Unit={}
 ) {
     val owner by session.signedIn.collectAsStateWithLifecycle()
     val own by vm.ownItems.collectAsStateWithLifecycle()
@@ -61,8 +61,37 @@ import cn.musicpilgrimage.app.data.*
             )
             Box(Modifier.weight(1f)) {
                 RoomPlaceCommunity(place,vm,session,onLogin,onForm,onProfile,listState=listState) {
-                    NativePlaceArchive(place,archivePlace,photo,targets,favorite,favoriteBusy,
-                        onFavorite,onAdd,onMap,onMusicArchive,{sources=true})
+                    val sample=remember(place.id){BundledRecreationSamples.forPlace(place.id)}
+                    Column(verticalArrangement=Arrangement.spacedBy(20.dp)) {
+                        NativePlaceArchive(place,archivePlace,photo,targets,favorite,favoriteBusy,
+                            onFavorite,onAdd,onMap,onMusicArchive,{sources=true})
+                        if(recreation!=null) {
+                            Box(Modifier.fillMaxWidth().padding(horizontal=SwissTokens.ContentInset)) {
+                                SwissOutlinedButton(
+                                    onClick={onOpenCamera(recreation.id)},
+                                    modifier=Modifier.fillMaxWidth().heightIn(min=46.dp).testTag("place-open-optical-camera"),
+                                    shape=SwissTokens.SharpShape,
+                                ) {
+                                    Icon(Icons.Outlined.PhotoCamera,null,Modifier.size(17.dp))
+                                    Spacer(Modifier.width(8.dp))
+                                    Text("打开复刻取景器",fontSize=13.5.sp)
+                                }
+                            }
+                        }
+                        if(sample!=null) {
+                            Column(
+                                Modifier.fillMaxWidth().padding(horizontal=SwissTokens.ContentInset),
+                                verticalArrangement=Arrangement.spacedBy(10.dp),
+                            ) {
+                                Text("双时空复刻对照",color=RoomColors.Muted,fontSize=12.sp,letterSpacing=0.8.sp)
+                                BundledRecreationMonographCard(
+                                    sample=sample,
+                                    canOpenCamera=recreation!=null,
+                                    onOpenCamera={recreation?.let{onOpenCamera(it.id)}},
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }

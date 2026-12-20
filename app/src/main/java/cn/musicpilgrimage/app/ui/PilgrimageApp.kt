@@ -953,8 +953,13 @@ private fun usesEdgeToEdgeArchiveLayout(route:String?)=when(route) {
        RoomPlaceFavorites(archiveState,places,openPlace,{id->musicUndo?.let{music.dismissUndo(it.token)};archive.removePlace(id)},login,archive::reload)
       },footprints={
        RoomFootprints(archiveState,places,initialFootprint,openPlace,login,archive::reload,
-        {item->if(item.owner==owner)openForm("visit",item.location,item)},archive::deleteVisitContent,session.services) { recordKind->
-         RoomPersonalContentScreen(recordKind,viewModel(key="footprint-$recordKind-$owner"),session,openForm,openProfile)
+        {item->if(item.owner==owner)openForm("visit",item.location,item)},archive::deleteVisitContent,session.services,
+        onOpenCamera={navigate("camera/${Uri.encode(it)}")}) { recordKind->
+         RoomPersonalContentScreen(
+          recordKind,viewModel(key="footprint-$recordKind-$owner"),session,openForm,openProfile,
+          onOpenCamera={navigate("camera/${Uri.encode(it)}")},
+          onOpenPlace=openPlace,
+         )
         }
       })
      }}
@@ -970,7 +975,8 @@ private fun usesEdgeToEdgeArchiveLayout(route:String?)=when(route) {
        viewModel(key="place-$owner-${place.id}"),session,place.id in archiveState.places,archiveState.loading,{togglePlace(place.id)},login,openForm,openProfile,
        {addToTrip(place)},musicCatalog,
        onMusicArchive={target->followMusicArchiveLink(e,"${if(target.isRelease)"album" else "song"}/${Uri.encode(target.id)}")},
-       onBack=back,onMap={wallBrowse.focusWorld(place.id);chooseModule("explore")})
+       onBack=back,onMap={wallBrowse.focusWorld(place.id);chooseModule("explore")},
+       onOpenCamera={navigate("camera/${Uri.encode(it)}")})
      }?:Text("这个地点暂未收录，请返回重试。",Modifier.padding(24.dp))}
      page("trips"){if(!canUseTrips)LaunchedEffect(Unit){login()}else key(libraryOwner){RoomTripList(tripState,libraryOwner,tripCities,trips){navigate("trip/${Uri.encode(it)}")}}}
      page("trip/{id}"){e->if(!canUseTrips)LaunchedEffect(Unit){login()}else key(libraryOwner){tripState.trips.find{it.id==e.arguments?.getString("id")}?.let{RoomTripDetail(it,tripState,libraryOwner,trips,{id->navigate("place/${Uri.encode(id)}")},onBack=back,onDiscover={chooseModule("explore")},catalog=publicCatalog)}?:Text(if(tripState.busy)"正在载入行程…"else "这个行程暂不可用，请返回重试。",Modifier.padding(24.dp))}}
