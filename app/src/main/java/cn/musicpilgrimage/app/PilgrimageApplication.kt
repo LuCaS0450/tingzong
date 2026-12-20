@@ -42,6 +42,9 @@ class PilgrimageApplication : Application(), ImageLoaderFactory {
     override fun newImageLoader(): ImageLoader {
         return ImageLoader.Builder(this)
             .okHttpClient { AppHttp.shared }
+            // User media assets use immutable UUID media_ids and both memory & disk caches are
+            // cleared on signOut(), so skip server no-cache revalidation stalls on cached photos.
+            .respectCacheHeaders(false)
             .memoryCache {
                 MemoryCache.Builder(this)
                     .maxSizePercent(0.18)

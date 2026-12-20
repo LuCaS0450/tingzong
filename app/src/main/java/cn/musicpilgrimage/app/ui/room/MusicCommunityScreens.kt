@@ -12,6 +12,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
@@ -43,8 +44,16 @@ import org.json.JSONObject
     val busy by vm.busy.collectAsState()
     val error by vm.error.collectAsState()
     val notice by vm.notice.collectAsState()
+    val catalog by session.services.catalog.collectAsState()
+    val context=LocalContext.current
     var tab by rememberSaveable(place.id){mutableIntStateOf(0)}
     LaunchedEffect(place.id,owner,revision){vm.load(place.id)}
+    // Proactively prefetch recreation photos while user reads place archive / messages tab
+    LaunchedEffect(rows,owner,catalog){
+        if(owner!=null && rows.isNotEmpty()) {
+            prefetchRecreationMedia(context,rows,catalog,owner,session.services)
+        }
+    }
     val visit=own.firstOrNull{it.kind=="visit"&&it.owner==owner}
     RoomCommunityFeedContent(owner,rows,loaded,busy,error,notice,tab,{tab=it},
         {onForm("message",place.id,own.firstOrNull{it.kind=="message"&&it.owner==owner})},
@@ -194,9 +203,18 @@ private fun PlaceCommunityTabs(selected: Int, onSelect: (Int) -> Unit) {
 ) {
     val profile by vm.publicProfile.collectAsState()
     val revision by session.services.changed.collectAsState()
+    val owner by session.signedIn.collectAsState()
+    val catalog by session.services.catalog.collectAsState()
+    val context=LocalContext.current
     val busy by vm.busy.collectAsState()
     val error by vm.error.collectAsState()
     LaunchedEffect(id,revision){vm.profile(id)}
+    LaunchedEffect(profile,owner,catalog) {
+        val recs = profile?.optJSONArray("recreations")?.objects()?.map(::ContentItem).orEmpty()
+        if(owner!=null && recs.isNotEmpty()) {
+            prefetchRecreationMedia(context,recs,catalog,owner,session.services)
+        }
+    }
     key(id) {
         RoomProfileContent(profile?.takeIf{it.optString("id")==id},busy,error,{vm.profile(id)},ownerName,ownerAvatar,ownerManagement) {item->
             RoomContentCard(item,session,vm,{onForm(it.kind,if(it.kind=="recreation")it.sceneId else it.location,it)},onProfile,showAuthor=false)
@@ -216,7 +234,7 @@ private fun PlaceCommunityTabs(selected: Int, onSelect: (Int) -> Unit) {
     val name=ownerName?:profile?.optString("nickname","听众")
     Column(Modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxWidth().weight(1f).testTag("room-profile"),state=list,
-            contentPadding=PaddingValues(horizontal=SwissTokens.ContentInset,vertical=20.dp),verticalArrangement=Arrangement.spacedBy(18.dp)) {
+            contentPadding=PaddingValues(horizontal=SwissTokens.ContentInset,vertical=20.dp),verticalArrangement=Arrangement.spacedBy(if(tab==1) 24.dp else 18.dp)) {
             if(name!=null)item("identity") {
                 RoomPaper(Modifier.fillMaxWidth()) {
                     Row(Modifier.padding(16.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(14.dp)) {
@@ -252,11 +270,24 @@ private fun PlaceCommunityTabs(selected: Int, onSelect: (Int) -> Unit) {
     val page=current?.page ?: vm.cachedRecords(account,kind)
     val rows=page?.rows.orEmpty()
     val revision by session.services.changed.collectAsState()
+    val catalog by session.services.catalog.collectAsState()
+    val context=LocalContext.current
+    val vmBusy by vm.busy.collectAsState()
+    val vmError by vm.error.collectAsState()
+    val vmNotice by vm.notice.collectAsState()
+    val showStatus = vmBusy || vmError != null || vmNotice != null || current?.error != null || page == null || rows.isEmpty()
     val list=rememberLazyListState()
     LaunchedEffect(account,kind,revision){vm.refreshRecords(kind)}
+    LaunchedEffect(rows,account,kind,catalog) {
+        if(kind=="recreation" && rows.size > 2) {
+            // Prefetch off-screen recreation cards below the fold so scrolling down hits cache immediately
+            prefetchRecreationMedia(context,rows.drop(2),catalog,account,session.services)
+        }
+    }
     LazyColumn(Modifier.fillMaxSize().testTag("room-personal-records"),state=list,
-        contentPadding=PaddingValues(SwissTokens.ContentInset,16.dp,SwissTokens.ContentInset,88.dp),verticalArrangement=Arrangement.spacedBy(16.dp)) {
-        item("status"){Column {
+        contentPadding=PaddingValues(SwissTokens.ContentInset,16.dp,SwissTokens.ContentInset,88.dp),
+        verticalArrangement=Arrangement.spacedBy(if(kind=="recreation") 24.dp else 16.dp)) {
+        if(showStatus) item("status"){Column {
             ViewModelStatus(vm)
             if(current?.error!=null){
                 Text("暂时无法更新记录。",fontSize=13.sp,color=RoomColors.Muted)

@@ -11,6 +11,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -27,14 +28,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import cn.musicpilgrimage.app.ui.AppCenterConfirmDialog
 import cn.musicpilgrimage.app.ui.AppConfirmation
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
@@ -82,7 +87,8 @@ import kotlin.math.roundToInt
     val scene=remember(catalog,item.sceneId){if(item.sceneId.isBlank())null else catalog.places.firstNotNullOfOrNull{p->p.scenes.firstOrNull{it.id==item.sceneId}}}
     val original=remember(scene?.id,scene?.imageUrl){scene?.let{BundledCovers.model(context,"reference-${it.id}",it.imageUrl)}}
     RoomContentEntry(item,owner,profile?.optString("id")==owner&&profile?.optString("status")=="active",busy,
-        roomPrivatePhotoModel(item.mediaId,session.services),original,scene?.let{"${it.kindLabel} · 《${it.work}》"},showAuthor,
+        roomPrivatePhotoModel(item.mediaId,session.services,maxDimension=if(item.kind=="recreation")1280 else null),
+        original,scene?.let{"${it.kindLabel} · 《${it.work}》"},showAuthor,
         {onEdit(item)},onProfile,{action,payload->vm.mutation(action,payload){if(action=="report")vm.notice.value="举报已提交"}},
         likeState=reaction?.takeIf{it.owner==owner},
         onLike={owner?.let{likes.toggle(it,item.id,item.liked)}})
@@ -115,124 +121,168 @@ import kotlin.math.roundToInt
         }
     }
     if (item.kind == "recreation" && original != null && photo != null) {
-        Column(
-            Modifier.fillMaxWidth().padding(bottom = 8.dp).testTag("room-content-${item.id}"),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            RecreationCurtainStage(
-                originalModel = original,
-                recreationModel = photo,
-                testTagPrefix = "room-curtain-${item.id}",
-            )
-            Column(
-                Modifier.fillMaxWidth().padding(horizontal = 4.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                if (item.hidden) Text("此条内容已被管理员隐藏，仅自己可管理。", color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    if (item.placeName.isNotBlank()) {
-                        Text(
-                            item.placeName,
-                            color = RoomColors.Ink,
-                            fontSize = 15.5.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            letterSpacing = (-0.25).sp,
-                            modifier = Modifier.weight(1f, fill = false),
-                        )
-                    }
-                    if (work.isNotBlank()) {
-                        Text(
-                            work,
-                            color = RoomColors.Muted,
-                            fontSize = 11.5.sp,
-                            modifier = Modifier.padding(start = 10.dp),
-                        )
-                    }
-                }
-                if (item.body.isNotBlank()) {
-                    Text(
-                        item.body,
-                        color = Color(0xFF42403C),
-                        fontSize = 13.sp,
-                        lineHeight = 21.sp,
+        val monographDate = date.replace('-', '.')
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .testTag("room-content-${item.id}")
+                .shadow(
+                    elevation = 7.dp,
+                    shape = RectangleShape,
+                    ambientColor = Color(0x1E000000),
+                    spotColor = Color(0x16000000),
+                )
+                .background(Color(0xFFFBFAF7))
+                .drawBehind {
+                    drawRect(
+                        brush = Brush.linearGradient(
+                            colors = listOf(Color(0xE0FFFFFF), Color(0x6BF4F1EA)),
+                            start = Offset(0f, 0f),
+                            end = Offset(size.width * 0.48f, size.height),
+                        ),
+                    )
+                    // 1dp top inset gallery paper sheen
+                    drawLine(
+                        color = Color(0xF0FFFFFF),
+                        start = Offset(0f, 0.5.dp.toPx()),
+                        end = Offset(size.width, 0.5.dp.toPx()),
+                        strokeWidth = 1.dp.toPx(),
                     )
                 }
-                HorizontalDivider(
-                    modifier = Modifier.padding(top = 4.dp),
-                    thickness = 0.5.dp,
-                    color = RoomColors.Ink.copy(alpha = 0.09f),
+                .border(0.5.dp, Color(0x1A141414), RectangleShape),
+        ) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(start = 12.dp, top = 12.dp, end = 12.dp, bottom = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                RecreationCurtainStage(
+                    originalModel = original,
+                    recreationModel = photo,
+                    testTagPrefix = "room-curtain-${item.id}",
                 )
-                Row(
-                    Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
+                Column(
+                    Modifier.fillMaxWidth().padding(top = 2.dp, start = 4.dp, end = 4.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
+                    if (item.hidden) Text("此条内容已被管理员隐藏，仅自己可管理。", color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
                     Row(
-                        Modifier
-                            .weight(1f)
-                            .clickable(enabled = showAuthor && item.owner.isNotBlank()) { onProfile(item.owner) },
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        if (showAuthor) {
-                            Text(item.nickname, color = RoomColors.Ink, fontSize = 11.5.sp, fontWeight = FontWeight.Medium)
-                            Text("·", color = RoomColors.Muted, fontSize = 11.5.sp)
-                        }
-                        Text(date, color = RoomColors.Muted, fontSize = 11.5.sp)
-                        if (item.visibility == "private") {
-                            Text("· 仅自己可见", color = RoomColors.Muted, fontSize = 11.sp)
-                        }
-                    }
-                    if (item.visibility != "private") {
-                        IconButton(onLike, enabled = active && !busy && !item.hidden, modifier = Modifier.size(36.dp)) {
-                            Icon(
-                                if (liked) Icons.Filled.ThumbUp else Icons.Outlined.ThumbUp,
-                                if (liked) "取消点赞" else "点赞",
-                                Modifier.size(16.dp).graphicsLayer { translationY = -3.dp.toPx() * lift.value; rotationZ = -9f * lift.value },
-                                tint = RoomColors.Ink,
+                        if (item.placeName.isNotBlank()) {
+                            Text(
+                                item.placeName,
+                                color = RoomColors.Ink,
+                                fontSize = 15.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                letterSpacing = (-0.25).sp,
+                                modifier = Modifier.weight(1f, fill = false),
                             )
                         }
-                        val count = likeState?.count(item.liked, item.likes) ?: item.likes
-                        if (count > 0) Text("$count", fontSize = 11.5.sp, color = RoomColors.Muted, modifier = Modifier.padding(end = 2.dp))
-                    }
-                    IconButton(
-                        onClick = { fullscreenCurtain = true },
-                        modifier = Modifier.size(36.dp).testTag("room-curtain-fullscreen-${item.id}"),
-                    ) {
-                        FullscreenExpandIcon(tint = RoomColors.Muted)
-                    }
-                    if (own) {
-                        SwissTextButton({ manage = !manage }, enabled = !busy, modifier = Modifier.testTag("room-manage-${item.id}")) {
-                            Icon(Icons.Outlined.Settings, null, Modifier.size(15.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text("管理", fontSize = 11.5.sp)
-                        }
-                    } else if (active && !item.hidden && item.visibility == "public") {
-                        SwissTextButton({ reporting = true }, enabled = !busy) {
-                            Icon(Icons.Outlined.Flag, null, Modifier.size(15.dp))
+                        if (work.isNotBlank()) {
+                            Text(
+                                work,
+                                color = RoomColors.Muted,
+                                fontSize = 11.5.sp,
+                                modifier = Modifier.padding(start = 10.dp),
+                            )
                         }
                     }
-                }
-                likeState?.failedTarget?.let { failedLike ->
-                    Text(
-                        if (failedLike) "点赞未保存，请重试" else "取消点赞未保存，请重试",
-                        Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                        color = MaterialTheme.colorScheme.error,
-                        fontSize = 12.sp,
+                    if (item.body.isNotBlank()) {
+                        Text(
+                            item.body,
+                            color = Color(0xFF42403C),
+                            fontSize = 13.sp,
+                            lineHeight = 21.sp,
+                        )
+                    }
+                    HorizontalDivider(
+                        modifier = Modifier.padding(top = 4.dp),
+                        thickness = 0.5.dp,
+                        color = RoomColors.Ink.copy(alpha = 0.09f),
                     )
-                }
-                AnimatedVisibility(
-                    own && manage,
-                    enter = fadeIn(tween(if (motion) 160 else 0)) + expandVertically(tween(if (motion) 160 else 0)),
-                    exit = fadeOut(tween(if (motion) 160 else 0)) + shrinkVertically(tween(if (motion) 160 else 0)),
-                ) {
-                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        if (active && !item.hidden) SwissTextButton(onEdit, enabled = !busy) { Icon(Icons.Outlined.Edit, null, Modifier.size(17.dp)); Spacer(Modifier.width(7.dp)); Text("编辑") }
-                        if (item.visibility == "public") SwissTextButton({ onAction("make_private", JSONObject().put("id", item.id)) }, enabled = !busy) { Icon(Icons.Outlined.Lock, null, Modifier.size(17.dp)); Spacer(Modifier.width(7.dp)); Text("转为私密") }
-                        SwissTextButton({ removing = true }, enabled = !busy) { Icon(Icons.Outlined.DeleteOutline, null, Modifier.size(17.dp)); Spacer(Modifier.width(7.dp)); Text("删除内容") }
+                    Row(
+                        Modifier.fillMaxWidth().padding(top = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Row(
+                            Modifier
+                                .weight(1f)
+                                .clickable(enabled = showAuthor && item.owner.isNotBlank()) { onProfile(item.owner) },
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            if (showAuthor) {
+                                Text(item.nickname, color = RoomColors.Ink, fontSize = 11.5.sp, fontWeight = FontWeight.Medium)
+                                Text("·", color = RoomColors.Muted, fontSize = 11.5.sp)
+                            }
+                            Text(monographDate, color = RoomColors.Muted, fontSize = 11.5.sp)
+                            if (item.visibility == "private") {
+                                Text("· 仅自己可见", color = RoomColors.Muted, fontSize = 11.sp)
+                            }
+                        }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            if (item.visibility != "private") {
+                                IconButton(onLike, enabled = active && !busy && !item.hidden, modifier = Modifier.size(34.dp)) {
+                                    Icon(
+                                        if (liked) Icons.Filled.ThumbUp else Icons.Outlined.ThumbUp,
+                                        if (liked) "取消点赞" else "点赞",
+                                        Modifier.size(15.dp).graphicsLayer { translationY = -3.dp.toPx() * lift.value; rotationZ = -9f * lift.value },
+                                        tint = if (liked) RoomColors.Ink else RoomColors.Muted,
+                                    )
+                                }
+                                val count = likeState?.count(item.liked, item.likes) ?: item.likes
+                                if (count > 0) Text("$count", fontSize = 11.5.sp, color = RoomColors.Muted, modifier = Modifier.padding(end = 2.dp))
+                            }
+                            IconButton(
+                                onClick = { fullscreenCurtain = true },
+                                modifier = Modifier.size(34.dp).testTag("room-curtain-fullscreen-${item.id}"),
+                            ) {
+                                FullscreenExpandIcon(tint = RoomColors.Muted)
+                            }
+                            if (own) {
+                                IconButton(
+                                    onClick = { manage = !manage },
+                                    enabled = !busy,
+                                    modifier = Modifier.size(34.dp).testTag("room-manage-${item.id}"),
+                                ) {
+                                    Icon(Icons.Outlined.Settings, "管理记录", Modifier.size(15.dp), tint = RoomColors.Muted)
+                                }
+                            } else if (active && !item.hidden && item.visibility == "public") {
+                                IconButton(
+                                    onClick = { reporting = true },
+                                    enabled = !busy,
+                                    modifier = Modifier.size(34.dp),
+                                ) {
+                                    Icon(Icons.Outlined.Flag, "举报", Modifier.size(15.dp), tint = RoomColors.Muted)
+                                }
+                            }
+                        }
+                    }
+                    likeState?.failedTarget?.let { failedLike ->
+                        Text(
+                            if (failedLike) "点赞未保存，请重试" else "取消点赞未保存，请重试",
+                            Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                            color = MaterialTheme.colorScheme.error,
+                            fontSize = 12.sp,
+                        )
+                    }
+                    AnimatedVisibility(
+                        own && manage,
+                        enter = fadeIn(tween(if (motion) 160 else 0)) + expandVertically(tween(if (motion) 160 else 0)),
+                        exit = fadeOut(tween(if (motion) 160 else 0)) + shrinkVertically(tween(if (motion) 160 else 0)),
+                    ) {
+                        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            if (active && !item.hidden) SwissTextButton(onEdit, enabled = !busy) { Icon(Icons.Outlined.Edit, null, Modifier.size(17.dp)); Spacer(Modifier.width(7.dp)); Text("编辑") }
+                            if (item.visibility == "public") SwissTextButton({ onAction("make_private", JSONObject().put("id", item.id)) }, enabled = !busy) { Icon(Icons.Outlined.Lock, null, Modifier.size(17.dp)); Spacer(Modifier.width(7.dp)); Text("转为私密") }
+                            SwissTextButton({ removing = true }, enabled = !busy) { Icon(Icons.Outlined.DeleteOutline, null, Modifier.size(17.dp)); Spacer(Modifier.width(7.dp)); Text("删除内容") }
+                        }
                     }
                 }
             }

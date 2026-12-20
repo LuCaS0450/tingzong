@@ -346,6 +346,7 @@ class AppServices(context:Context) {
   recovery.value=uri.getQueryParameter("mode")=="recovery";changed.update { it+1 }
   }
  }
+ @OptIn(coil.annotation.ExperimentalCoilApi::class)
  suspend fun signOut() {
   authMutation.withLock {
   try { withTimeoutOrNull(5000) {client?.auth?.signOut()} }
@@ -355,6 +356,7 @@ class AppServices(context:Context) {
    client?.auth?.clearSession()
    recovery.value=false
    coil.Coil.imageLoader(app).memoryCache?.clear()
+   withContext(Dispatchers.IO) { runCatching { coil.Coil.imageLoader(app).diskCache?.clear() } }
    changed.update { it+1 }
   } }
   }

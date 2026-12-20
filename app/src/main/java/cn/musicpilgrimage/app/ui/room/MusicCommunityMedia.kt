@@ -16,21 +16,85 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.*
 import cn.musicpilgrimage.app.data.AppServices
+import cn.musicpilgrimage.app.data.Catalog
+import cn.musicpilgrimage.app.data.ContentItem
 import cn.musicpilgrimage.app.ui.InPlacePhotoViewerStandalone
 import cn.musicpilgrimage.app.ui.LocalPhotoViewerCoordinator
 import cn.musicpilgrimage.app.ui.PhotoViewerRequest
 import coil.compose.AsyncImage
+import coil.imageLoader
 import coil.request.CachePolicy
 import coil.request.ImageRequest
 
-@Composable internal fun roomPrivatePhotoModel(id:String?,services:AppServices):Any? {
-    val context=LocalContext.current
+internal fun roomPrivatePhotoRequest(
+    context: android.content.Context,
+    id: String,
+    owner: String?,
+    services: AppServices,
+    maxDimension: Int? = null,
+): ImageRequest {
+    val cacheKey = "user-media:${owner.orEmpty()}:$id"
+    return ImageRequest.Builder(context)
+        .data(services.mediaUrl(id))
+        .addHeader("Authorization", "Bearer ${services.token().orEmpty()}")
+        .addHeader("apikey", cn.musicpilgrimage.app.BuildConfig.SUPABASE_ANON_KEY)
+        .memoryCacheKey(cacheKey)
+        .diskCacheKey(cacheKey)
+        .memoryCachePolicy(CachePolicy.ENABLED)
+        .diskCachePolicy(CachePolicy.ENABLED)
+        .crossfade(false)
+        .apply {
+            if (maxDimension != null) size(maxDimension, maxDimension)
+            else size(coil.size.Size.ORIGINAL)
+        }
+        .build()
+}
+
+@Composable internal fun roomPrivatePhotoModel(id: String?, services: AppServices, maxDimension: Int? = null): ImageRequest? {
+    val context = LocalContext.current
     val owner by services.userId.collectAsState()
-    val revision by services.changed.collectAsState()
-    return remember(id,owner,revision){id?.let{ImageRequest.Builder(context).data(services.mediaUrl(it))
-        .addHeader("Authorization","Bearer ${services.token().orEmpty()}")
-        .addHeader("apikey",cn.musicpilgrimage.app.BuildConfig.SUPABASE_ANON_KEY)
-        .diskCachePolicy(CachePolicy.DISABLED).memoryCachePolicy(CachePolicy.DISABLED).size(coil.size.Size.ORIGINAL).build()}}
+    // media_id is an immutable UUID; never key on services.changed or every unrelated
+    // state update will cancel and re-download all visible photos.
+    return remember(id, owner, maxDimension) {
+        id?.let { roomPrivatePhotoRequest(context, it, owner, services, maxDimension) }
+    }
+}
+
+/** Proactively warms both the user's recreation photo and the original reference into Coil cache. */
+internal fun prefetchRecreationMedia(
+    context: android.content.Context,
+    items: List<ContentItem>,
+    catalog: Catalog,
+    owner: String?,
+    services: AppServices,
+) {
+    val loader = context.imageLoader
+    val memoryCache = loader.memoryCache
+    items.asSequence()
+        .filter { it.kind == "recreation" || it.mediaId != null }
+        .take(12)
+        .forEach { item ->
+            item.mediaId?.takeIf { it.isNotBlank() }?.let { mediaId ->
+                val key = coil.memory.MemoryCache.Key("user-media:${owner.orEmpty()}:$mediaId")
+                if (memoryCache?.get(key) == null) {
+                    loader.enqueue(roomPrivatePhotoRequest(context, mediaId, owner, services, maxDimension = 1280))
+                }
+            }
+            if (item.kind == "recreation" && item.sceneId.isNotBlank()) {
+                val scene = catalog.places.firstNotNullOfOrNull { p -> p.scenes.firstOrNull { it.id == item.sceneId } }
+                val refModel = scene?.let { BundledCovers.model(context, "reference-${it.id}", it.imageUrl) }
+                if (refModel != null) {
+                    loader.enqueue(
+                        ImageRequest.Builder(context)
+                            .data(refModel)
+                            .memoryCachePolicy(CachePolicy.ENABLED)
+                            .diskCachePolicy(CachePolicy.ENABLED)
+                            .size(1280, 1280)
+                            .build()
+                    )
+                }
+            }
+        }
 }
 
 @Composable internal fun RoomCommunityAvatar(name:String,modifier:Modifier=Modifier) {
