@@ -662,8 +662,10 @@ private fun usesEdgeToEdgeArchiveLayout(route:String?)=when(route) {
      }
      val foreground=destination.id==detail?.top
      val openness=detail?.let {
-      transition.animateFloat({it.progressSpec},label="detail-progress") { state ->
-       if((state==EnterExitState.Visible)==foreground)1f else 0f
+      key(it) {
+       transition.animateFloat({it.progressSpec},label="detail-progress") { state ->
+        if((state==EnterExitState.Visible)==foreground)1f else 0f
+       }
       }
      }
      val detailLayer=if(detail!=null&&openness!=null&&moving) {
