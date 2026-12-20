@@ -101,7 +101,7 @@ internal fun NavGraphBuilder.appDestination(
 private fun isArchiveRoute(route:String?)=route=="archive/{kind}"||route=="music-favorites/{kind}"
 
 private fun usesEdgeToEdgeArchiveLayout(route:String?)=when(route) {
- "album/{id}","song/{id}","place/{id}","trip/{id}"->true
+ "album/{id}","song/{id}","place/{id}","trip/{id}","camera/{scene}"->true
  else->false
 }
 
@@ -606,11 +606,28 @@ private fun usesEdgeToEdgeArchiveLayout(route:String?)=when(route) {
    }
    val archiveEdgeToEdge=usesEdgeToEdgeArchiveLayout(route)
    val gameFullscreen=route=="perform/{song}"&&performanceImmersive
+   val cameraDarkBars=route=="camera/{scene}"
    DisposableEffect(gameFullscreen,context) {
     val window=(context as? Activity)?.window
     val controller=window?.let{WindowCompat.getInsetsController(it,it.decorView)}
     if(gameFullscreen){controller?.systemBarsBehavior=WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE;controller?.hide(WindowInsetsCompat.Type.systemBars())}
     onDispose{if(gameFullscreen)controller?.show(WindowInsetsCompat.Type.systemBars())}
+   }
+   DisposableEffect(cameraDarkBars,context) {
+    val window=(context as? Activity)?.window
+    val controller=window?.let{WindowCompat.getInsetsController(it,it.decorView)}
+    val prevStatus=controller?.isAppearanceLightStatusBars
+    val prevNav=controller?.isAppearanceLightNavigationBars
+    if(cameraDarkBars){
+     controller?.isAppearanceLightStatusBars=false
+     controller?.isAppearanceLightNavigationBars=false
+    }
+    onDispose{
+     if(cameraDarkBars){
+      prevStatus?.let{controller?.isAppearanceLightStatusBars=it}
+      prevNav?.let{controller?.isAppearanceLightNavigationBars=it}
+     }
+    }
    }
    val wallSection=wallSection(route)
    var interactivePopProgress by remember{mutableFloatStateOf(0f)}
@@ -1007,8 +1024,13 @@ private fun usesEdgeToEdgeArchiveLayout(route:String?)=when(route) {
      }
      page("camera/{scene}"){e->
       val sceneId=e.arguments?.getString("scene")
-      val scene=remember(sourceCatalog,sceneId){sourceCatalog.places.firstNotNullOfOrNull{p->p.scenes.firstOrNull{it.id==sceneId}}}
-      CameraScreen(scene,back){uri->nav.previousBackStackEntry?.savedStateHandle?.set("camera_photo",uri.toString());nav.popBackStack()}
+      val placeAndScene=remember(sourceCatalog,sceneId){sourceCatalog.places.firstNotNullOfOrNull{p->p.scenes.firstOrNull{it.id==sceneId}?.let{p to it}}}
+      CameraScreen(
+       scene=placeAndScene?.second,
+       onBack=back,
+       onPhoto={uri->nav.previousBackStackEntry?.savedStateHandle?.set("camera_photo",uri.toString());nav.popBackStack()},
+       placeName=placeAndScene?.first?.name,
+      )
      }
     }
     CoverTransitionOverlay(coverCoordinator)

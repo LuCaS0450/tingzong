@@ -214,27 +214,18 @@ class MusicCommunityUiTest {
         compose.onAllNodesWithText("123",substring=true).assertCountEquals(0)
         compose.onNodeWithText("本人管理").assertDoesNotExist()
         compose.onNodeWithTag("account-edit-profile").assertDoesNotExist()
-        awaitPhoto("room-original-recreation");awaitPhoto("room-user-photo-recreation")
+        compose.onNodeWithTag("room-curtain-recreation").assertIsDisplayed()
+        compose.onNodeWithTag("room-curtain-recreation-handle").assertIsDisplayed()
         capture("public-profile")
-        val partialTop=compose.onNodeWithTag("room-user-photo-recreation").fetchSemanticsNode().boundsInRoot.top
-        // The photo is partly below the viewport; tap its visible upper edge.
-        compose.onNodeWithTag("room-user-photo-recreation").performTouchInput{click(Offset(center.x,40f))}
+        compose.onNodeWithTag("room-curtain-fullscreen-recreation").performScrollTo().performClick()
+        compose.waitUntil(5000){compose.onAllNodesWithTag("room-curtain-fullscreen-dialog",useUnmergedTree=true).fetchSemanticsNodes().isNotEmpty()}
+        compose.onNodeWithTag("room-curtain-fullscreen-dialog",useUnmergedTree=true).assertIsDisplayed()
         capture("photo-viewer")
-        compose.waitUntil(5000){compose.onAllNodesWithTag("room-community-photo-viewer",useUnmergedTree=true).fetchSemanticsNodes().isNotEmpty()}
-        compose.onNodeWithTag("room-community-photo-viewer",useUnmergedTree=true).assertIsDisplayed()
-        compose.onNodeWithContentDescription("关闭大图").performClick()
-        compose.waitUntil(5000){compose.onAllNodesWithTag("room-community-photo-viewer",useUnmergedTree=true).fetchSemanticsNodes().isEmpty()}
-        assertEquals(partialTop,compose.onNodeWithTag("room-user-photo-recreation").fetchSemanticsNode().boundsInRoot.top,2f)
-        compose.onNodeWithTag("room-user-photo-recreation").performScrollTo()
-        val originalBounds=compose.onNodeWithTag("room-original-recreation").fetchSemanticsNode().boundsInRoot
-        val userBounds=compose.onNodeWithTag("room-user-photo-recreation").fetchSemanticsNode().boundsInRoot
-        assertTrue(originalBounds.top<userBounds.top)
-        assertEquals(2f/3f,userBounds.width/userBounds.height,.03f)
+        compose.onNodeWithTag("room-curtain-fullscreen-toggle",useUnmergedTree=true).performClick()
+        compose.onNodeWithTag("room-curtain-fullscreen-toggle",useUnmergedTree=true).performClick()
+        compose.onNodeWithTag("room-curtain-fullscreen-close",useUnmergedTree=true).performClick()
+        compose.waitUntil(5000){compose.onAllNodesWithTag("room-curtain-fullscreen-dialog",useUnmergedTree=true).fetchSemanticsNodes().isEmpty()}
         capture("recreation-photo")
-        compose.onNodeWithTag("room-original-recreation").performScrollTo().performClick()
-        compose.waitUntil(5000){compose.onAllNodesWithTag("room-community-photo-viewer",useUnmergedTree=true).fetchSemanticsNodes().isNotEmpty()}
-        compose.onNodeWithContentDescription("关闭大图").performClick()
-        compose.waitUntil(5000){compose.onAllNodesWithTag("room-community-photo-viewer",useUnmergedTree=true).fetchSemanticsNodes().isEmpty()}
         compose.onNodeWithTag("room-profile").performScrollToKey("tabs")
         compose.onNodeWithText("公开到访").performScrollTo().performClick()
         compose.onNodeWithText("到访于 2026-10-18").assertExists()

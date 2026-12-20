@@ -46,7 +46,7 @@ class MaterialsUiTest {
         show{CameraScreen(scene,{},{})}
         compose.waitUntil(15000){compose.onAllNodesWithText("原图加载失败，叠图已关闭").fetchSemanticsNodes().isNotEmpty()}
         compose.onNodeWithText("重试原图").assertIsDisplayed()
-        compose.onAllNodesWithText("拍摄").assertCountEquals(0)
+        compose.onAllNodesWithContentDescription("拍摄").assertCountEquals(0)
         compose.onAllNodesWithContentDescription("原作叠图参考").assertCountEquals(0)
         screenshot("07-material-failed-overlay.png")
     }
@@ -57,11 +57,11 @@ class MaterialsUiTest {
         ins.uiAutomation.grantRuntimePermission(ins.targetContext.packageName,android.Manifest.permission.CAMERA)
         val scene=Scene("isolated-camera","jay","周杰伦","说好不哭",imageUrl=Uri.fromFile(image).toString(),imageStatus="approved",imageWidth=1280,imageHeight=720,verificationStatus="verified",associationPrecision="landmark",overlayEligible=true)
         show{CameraScreen(scene,{},{saved.set(it)})}
-        try {compose.waitUntil(30000){compose.onAllNodesWithText("拍摄").fetchSemanticsNodes().any{isEnabled().matches(it)}}}
+        try {compose.waitUntil(30000){compose.onAllNodesWithContentDescription("拍摄").fetchSemanticsNodes().any{isEnabled().matches(it)}}}
         catch(failure:Exception){screenshot("09-material-camera-failure.png");throw failure}
         compose.onNodeWithContentDescription("原作叠图参考").assertIsDisplayed()
         screenshot("09-material-camera-frame.png")
-        compose.onNodeWithText("拍摄").performClick()
+        compose.onNodeWithContentDescription("拍摄").performClick()
         compose.waitUntil(20000){saved.get()!=null}
         val file=File(requireNotNull(saved.get()).path!!)
         try {
