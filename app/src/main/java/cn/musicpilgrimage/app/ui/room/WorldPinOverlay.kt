@@ -38,15 +38,15 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-// Matte slate-charcoal harmonizing with the cool ceramic ocean and Swiss ink typography.
-private val PinSlateHighlight = Color(0xFF42525E)
-private val PinSlateMid = Color(0xFF243039)
-private val PinSlateDeep = Color(0xFF151C22)
+// Fresh sunlit coral — vibrant, airy, and uplifting against the pastel-blue ceramic globe.
+private val PinPrimaryHighlight = Color(0xFFFFA082)
+private val PinPrimaryMid = Color(0xFFF07152)
+private val PinPrimaryDeep = Color(0xFFC84D34)
 
-// Warm muted champagne bronze for visited places — refined archival contrast without harsh red or dark green.
-private val PinBronzeHighlight = Color(0xFFD5AE76)
-private val PinBronzeMid = Color(0xFFAD8047)
-private val PinBronzeDeep = Color(0xFF815B2B)
+// Clear coastal aqua for visited landmarks — bright, breezy, and distinct without murky dark green.
+private val PinVisitedHighlight = Color(0xFF63D4C8)
+private val PinVisitedMid = Color(0xFF2AA99F)
+private val PinVisitedDeep = Color(0xFF1A7D76)
 
 private val PinAirRim = Color(0xFFFCFBF8)
 
@@ -554,9 +554,9 @@ internal fun renderWorldPinArtwork(
     val r = headRadiusDp * density
     val cy = tipY - tipDistanceDp * density
 
-    val highlight = if (visited) PinBronzeHighlight else PinSlateHighlight
-    val mid = if (visited) PinBronzeMid else PinSlateMid
-    val deep = if (visited) PinBronzeDeep else PinSlateDeep
+    val highlight = if (visited) PinVisitedHighlight else PinPrimaryHighlight
+    val mid = if (visited) PinVisitedMid else PinPrimaryMid
+    val deep = if (visited) PinVisitedDeep else PinPrimaryDeep
 
     val pinPath = buildTeardropPath(cx, cy, r, tipY)
     val innerPath = buildTeardropPath(cx, cy, (r - 0.85f * density).coerceAtLeast(1f), tipY - 0.95f * density)
@@ -612,38 +612,38 @@ internal fun renderWorldPinArtwork(
         // 2. Crisp warm-paper air separation rim so the teardrop floats cleanly above both ocean and streets.
         drawPath(
             path = pinPath,
-            color = PinAirRim.copy(alpha = if (selected) 0.94f else 0.86f),
+            color = PinAirRim.copy(alpha = if (selected) 0.96f else 0.92f),
             style = Stroke(
-                width = (if (selected) 1.85f else 1.45f) * density,
+                width = (if (selected) 1.95f else 1.55f) * density,
                 cap = StrokeCap.Round,
                 join = StrokeJoin.Round,
             ),
         )
 
-        // 3. Sculpted matte-anodized teardrop body lit from upper-left (315 deg) to match the globe.
+        // 3. Luminous glazed-ceramic teardrop body lit from upper-left (315 deg) to match the globe.
         drawPath(
             path = pinPath,
             brush = Brush.radialGradient(
                 0f to highlight,
-                0.48f to mid,
+                0.50f to mid,
                 1f to deep,
                 center = Offset(cx - r * 0.34f, cy - r * 0.38f),
                 radius = r * 2.55f,
             ),
         )
 
-        // 4. Subtle upper bevel rim-light for precision machined elegance.
+        // 4. Subtle upper bevel rim-light for crisp luminous elegance.
         drawPath(
             path = innerPath,
             brush = Brush.linearGradient(
-                0f to Color(0xFFFFFDF8).copy(alpha = if (visited) 0.36f else 0.28f),
-                0.45f to Color(0xFFFFFDF8).copy(alpha = 0.06f),
+                0f to Color(0xFFFFFDF8).copy(alpha = 0.44f),
+                0.45f to Color(0xFFFFFDF8).copy(alpha = 0.10f),
                 1f to Color.Transparent,
                 start = Offset(cx - r * 0.5f, cy - r),
                 end = Offset(cx + r * 0.3f, tipY),
             ),
             style = Stroke(
-                width = 0.72f * density,
+                width = 0.78f * density,
                 cap = StrokeCap.Round,
                 join = StrokeJoin.Round,
             ),
@@ -703,7 +703,7 @@ internal fun renderWorldSelectionRing(density: Float, visited: Boolean = false):
     val cy = size * 0.5f
     val rx = 15.5f * density
     val ry = 8.4f * density
-    val tint = if (visited) PinBronzeMid else PinSlateMid
+    val tint = if (visited) PinVisitedMid else PinPrimaryMid
 
     CanvasDrawScope().draw(
         Density(density),
