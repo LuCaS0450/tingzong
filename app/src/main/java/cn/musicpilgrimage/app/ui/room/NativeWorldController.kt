@@ -404,8 +404,12 @@ internal class NativeWorldController(
     private var satelliteVisible = true
     private var localEarthLoaded = false
     private var localEarthCoverReady = false
+    @Volatile
+    private var createdArtwork: Map<String, android.graphics.Bitmap>? = null
     private val artwork by lazy {
-        scope.async(Dispatchers.Default) { WorldMapboxPins.createArtwork(density) }
+        scope.async(Dispatchers.Default) {
+            WorldMapboxPins.createArtwork(density).also { createdArtwork = it }
+        }
     }
     private var pinsInstalled = false
     private var firstFrameSubscription: Cancelable? = null
@@ -1052,10 +1056,12 @@ internal class NativeWorldController(
 
     private fun queryTap(point: ScreenCoordinate) {
         if (!ready || destroyed || hudState.streetOffline) return
-        val radius = 7.0 * density
+        val radiusX = 14.0 * density
+        val radiusTop = 10.0 * density
+        val radiusBottom = 18.0 * density
         val hitArea = ScreenBox(
-            ScreenCoordinate(point.x - radius, point.y - radius),
-            ScreenCoordinate(point.x + radius, point.y + radius),
+            ScreenCoordinate(point.x - radiusX, point.y - radiusTop),
+            ScreenCoordinate(point.x + radiusX, point.y + radiusBottom),
         )
         tapQuery?.cancel()
         tapQuery = map.queryRenderedFeatures(
@@ -1077,28 +1083,7 @@ internal class NativeWorldController(
     }
 
     private fun selectFeature(feature: Feature) {
-        if (!feature.hasProperty("cluster_id")) {
-            feature.getStringProperty("id")?.let { onTapEvent?.invoke(WorldTapEvent.SelectPlace(it)) }
-            return
-        }
-        val point = feature.geometry() as? Point ?: return
-        map.getGeoJsonClusterExpansionZoom(WorldMapboxPins.PLACES, feature) { result ->
-            if (destroyed) return@getGeoJsonClusterExpansionZoom
-            val nextZoom = (result.value?.value?.contents as? Number)?.toDouble()?.plus(0.35)
-                ?: (map.cameraState.zoom + 2.0)
-            if (nextZoom < WorldMaxZoom) {
-                moveCamera(point.latitude(), point.longitude(), max(nextZoom, map.cameraState.zoom + 0.8), 550, fly = true)
-            } else {
-                map.getGeoJsonClusterLeaves(WorldMapboxPins.PLACES, feature, entries.size.toLong(), 0) { leaves ->
-                    if (destroyed) return@getGeoJsonClusterLeaves
-                    val ids = leaves.value?.featureCollection.orEmpty().mapNotNull { it.getStringProperty("id") }.distinct()
-                    when {
-                        ids.size > 1 -> onTapEvent?.invoke(WorldTapEvent.ChoosePlaces(ids))
-                        ids.size == 1 -> onTapEvent?.invoke(WorldTapEvent.SelectPlace(ids.first()))
-                    }
-                }
-            }
-        }
+        feature.getStringProperty("id")?.let { onTapEvent?.invoke(WorldTapEvent.SelectPlace(it)) }
     }
 
     private fun refreshAccessiblePins() {
@@ -1112,12 +1097,8 @@ internal class NativeWorldController(
             if (destroyed || !started || isMoving || hudState.streetOffline) return@queryRenderedFeatures
             val features = result.value.orEmpty().map { it.queriedFeature.feature }
             val visible = features.mapNotNull { feature ->
-                val id = when {
-                    feature.hasProperty("id") -> feature.getStringProperty("id")
-                    feature.hasProperty("cluster_id") -> "cluster-${feature.getNumberProperty("cluster_id")}"
-                    else -> null
-                } ?: return@mapNotNull null
-                id to feature
+                val id = if (feature.hasProperty("id")) feature.getStringProperty("id") else null
+                id?.let { it to feature }
             }.toMap()
             pinFeatures = visible
             if (!exposeAccessiblePins) return@queryRenderedFeatures
@@ -1127,8 +1108,7 @@ internal class NativeWorldController(
             for ((key, feature) in visible) {
                 if (key in accessibilityPins) continue
                 val point = feature.geometry() as? Point ?: continue
-                val label = if (feature.hasProperty("name")) feature.getStringProperty("name")
-                    else "${feature.getNumberProperty("point_count").toInt()} 个地点"
+                val label = feature.getStringProperty("name").orEmpty().ifBlank { "地点" }
                 val size = (44 * density).roundToInt()
                 val node = View(mapView.context).apply {
                     layoutParams = FrameLayout.LayoutParams(size, size)
@@ -1271,6 +1251,8 @@ internal class NativeWorldController(
         pinQuery?.cancel()
         streetQuery?.cancel()
         tapQuery?.cancel()
+        createdArtwork?.values?.forEach { if (!it.isRecycled) it.recycle() }
+        createdArtwork = null
         scope.cancel()
         mapTexture?.close()
         lightingView.release()

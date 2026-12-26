@@ -200,20 +200,33 @@ class WorldPinProjectionTest {
         assertFalse(offlineSources.has("earth-dem"))
         assertFalse(offlineSources.has("streets"))
         assertFalse(offlineSources.has("earth-hd"))
+        val placesSource = offlineSources.getJSONObject("world-places-source")
+        assertFalse("Places source should disable clustering for progressive reveal", placesSource.optBoolean("cluster", false))
         val offlineLayers = offlineStyle.getJSONArray("layers")
-        var hasPinShadowLayer = false
+        var hasProgressivePlacesLayer = false
+        var hasSelectionHaloLayer = false
         for (i in 0 until offlineLayers.length()) {
             val layer = offlineLayers.getJSONObject(i)
-            if (layer.getString("id") == "world-place-pin-shadows") {
-                hasPinShadowLayer = true
-                assertEquals("map", layer.getJSONObject("layout").getString("icon-pitch-alignment"))
+            when (layer.getString("id")) {
+                "world-place-pins" -> {
+                    hasProgressivePlacesLayer = true
+                    val layout = layer.getJSONObject("layout")
+                    assertEquals("bottom", layout.getString("icon-anchor"))
+                    assertFalse(layout.getBoolean("icon-allow-overlap"))
+                    assertFalse(layout.getBoolean("icon-ignore-placement"))
+                }
+                "world-selected-pin-ring" -> {
+                    hasSelectionHaloLayer = true
+                    assertEquals("map", layer.getJSONObject("layout").getString("icon-pitch-alignment"))
+                }
             }
             if (layer.getString("type") == "raster") {
                 assertFalse(layer.has("maxzoom"))
                 assertEquals(1, layer.getJSONObject("paint").getInt("raster-opacity"))
             }
         }
-        assertTrue("Globe style must include tangent-plane pin contact shadow layer", hasPinShadowLayer)
+        assertTrue("Globe style must include progressive non-overlapping pin layer", hasProgressivePlacesLayer)
+        assertTrue("Globe style must include map-aligned selection halo layer", hasSelectionHaloLayer)
 
         val keyedStyle = JSONObject(WorldTilePipeline.buildWorldStyleJson(rawKey = "test-key"))
         val keyedSources = keyedStyle.getJSONObject("sources")

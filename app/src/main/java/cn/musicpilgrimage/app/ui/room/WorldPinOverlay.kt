@@ -13,24 +13,42 @@ import android.view.View
 import android.view.ViewOutlineProvider
 import android.widget.FrameLayout
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect as ComposeRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Canvas as GraphicsCanvas
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import kotlin.math.abs
+import kotlin.math.asin
 import kotlin.math.atan2
 import kotlin.math.ceil
+import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.roundToInt
+import kotlin.math.sin
 import kotlin.math.sqrt
 
-private val PinAccentColor = Color(0xFFBD382B)
-private val PinVisitedColor = Color(0xFF1E1D1B)
+// Matte slate-charcoal harmonizing with the cool ceramic ocean and Swiss ink typography.
+private val PinSlateHighlight = Color(0xFF42525E)
+private val PinSlateMid = Color(0xFF243039)
+private val PinSlateDeep = Color(0xFF151C22)
+
+// Warm muted champagne bronze for visited places — refined archival contrast without harsh red or dark green.
+private val PinBronzeHighlight = Color(0xFFD5AE76)
+private val PinBronzeMid = Color(0xFFAD8047)
+private val PinBronzeDeep = Color(0xFF815B2B)
+
+private val PinAirRim = Color(0xFFFCFBF8)
 
 /**
  * Native overlay mounted directly above `MapView` inside the same host container.
@@ -505,119 +523,210 @@ internal class GlobeLightingView(context: Context) : FrameLayout(context) {
         android.graphics.Color.argb((alpha * 255f).roundToInt().coerceIn(0, 255), r, g, b)
 }
 
+internal const val WorldPinTipBottomInsetDp = 5.0f
+internal const val WorldSelectedTipBottomInsetDp = 6.5f
+
 internal fun renderWorldPinArtwork(
     density: Float,
     snapToStreet: Boolean,
     visited: Boolean = false,
     selected: Boolean = false,
-    cluster: Boolean = false,
 ): Bitmap {
-    val bitmap = worldPinBitmap(density)
-    val bitmapSize = bitmap.width
-    val center = bitmapSize / 2f
-    val radiusDp = when {
-        selected -> 7.6f
-        cluster && snapToStreet -> 8.4f
-        cluster -> 6.0f
-        snapToStreet -> 5.8f
-        else -> 4.6f
+    val headRadiusDp = when {
+        selected -> 8.2f
+        snapToStreet -> 6.6f
+        else -> 5.7f
     }
-    val radiusPx = radiusDp * density
-    val fillColor = if (visited && !cluster && !selected) PinVisitedColor else PinAccentColor
+    val bottomInsetDp = if (selected) WorldSelectedTipBottomInsetDp else WorldPinTipBottomInsetDp
+    val liftDp = if (selected) 1.4f else 0.35f
+    val tipDistanceDp = headRadiusDp * 1.84f
+    val pinHeightDp = headRadiusDp + tipDistanceDp
+    val widthDp = if (selected) 34f else if (snapToStreet) 28f else 24f
+    val heightDp = ceil(pinHeightDp + bottomInsetDp + liftDp + 4.0f)
+
+    val widthPx = (widthDp * density).roundToInt().coerceAtLeast(2)
+    val heightPx = (heightDp * density).roundToInt().coerceAtLeast(2)
+    val bitmap = Bitmap.createBitmap(widthPx, heightPx, Bitmap.Config.ARGB_8888)
+
+    val cx = widthPx * 0.5f
+    val groundY = heightPx - bottomInsetDp * density
+    val tipY = groundY - liftDp * density
+    val r = headRadiusDp * density
+    val cy = tipY - tipDistanceDp * density
+
+    val highlight = if (visited) PinBronzeHighlight else PinSlateHighlight
+    val mid = if (visited) PinBronzeMid else PinSlateMid
+    val deep = if (visited) PinBronzeDeep else PinSlateDeep
+
+    val pinPath = buildTeardropPath(cx, cy, r, tipY)
+    val innerPath = buildTeardropPath(cx, cy, (r - 0.85f * density).coerceAtLeast(1f), tipY - 0.95f * density)
 
     CanvasDrawScope().draw(
         Density(density),
         LayoutDirection.Ltr,
         GraphicsCanvas(bitmap.asImageBitmap()),
-        Size(bitmapSize.toFloat(), bitmapSize.toFloat()),
+        Size(widthPx.toFloat(), heightPx.toFloat()),
     ) {
-        if (snapToStreet || selected) {
-            val shadowRadius = radiusPx + (if (selected) 2.8f else 2.0f) * density
-            val shadowCenter = Offset(center + 0.5f * density, center + 1.1f * density)
+        // 1. Layered ground separation shadow: directional cast shadow + tight contact AO under the tip.
+        val castRx = r * (if (selected) 1.32f else 1.12f)
+        val castRy = r * (if (selected) 0.44f else 0.38f)
+        val castCx = cx + r * (if (selected) 0.48f else 0.38f)
+        val castCy = groundY + (if (selected) 1.35f else 0.95f) * density
+        withTransform({
+            translate(castCx, castCy)
+            rotate(16f, pivot = Offset.Zero)
+            scale(scaleX = 1f, scaleY = castRy / max(1f, castRx), pivot = Offset.Zero)
+        }) {
             drawCircle(
                 brush = Brush.radialGradient(
-                    0f to Color(0xFF141414).copy(alpha = if (selected) 0.24f else 0.18f),
-                    0.62f to Color(0xFF141414).copy(alpha = if (selected) 0.09f else 0.06f),
+                    0f to Color(0xFF0E1820).copy(alpha = if (selected) 0.30f else 0.24f),
+                    0.52f to Color(0xFF0E1820).copy(alpha = if (selected) 0.13f else 0.09f),
                     1f to Color.Transparent,
-                    center = shadowCenter,
-                    radius = shadowRadius,
+                    center = Offset.Zero,
+                    radius = castRx,
                 ),
-                radius = shadowRadius,
-                center = shadowCenter,
+                radius = castRx,
+                center = Offset.Zero,
             )
         }
 
-        drawCircle(
-            color = fillColor,
-            radius = radiusPx,
-            center = Offset(center, center),
-        )
-    }
-    return bitmap
-}
+        val aoRx = r * (if (selected) 0.56f else 0.48f)
+        val aoRy = aoRx * 0.44f
+        withTransform({
+            translate(cx + 0.35f * density, groundY + 0.25f * density)
+            scale(scaleX = 1f, scaleY = aoRy / max(1f, aoRx), pivot = Offset.Zero)
+        }) {
+            drawCircle(
+                brush = Brush.radialGradient(
+                    0f to Color(0xFF0B1319).copy(alpha = if (selected) 0.40f else 0.36f),
+                    0.58f to Color(0xFF0B1319).copy(alpha = 0.14f),
+                    1f to Color.Transparent,
+                    center = Offset.Zero,
+                    radius = aoRx,
+                ),
+                radius = aoRx,
+                center = Offset.Zero,
+            )
+        }
 
-private fun worldPinBitmap(density: Float): Bitmap {
-    val size = (60f * density).roundToInt()
-    return Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-}
-
-internal fun renderWorldSelectionRing(density: Float): Bitmap {
-    val bitmap = worldPinBitmap(density)
-    val bitmapSize = bitmap.width
-    val center = bitmapSize / 2f
-    val haloRadius = 15.5f * density
-    CanvasDrawScope().draw(
-        Density(density),
-        LayoutDirection.Ltr,
-        GraphicsCanvas(bitmap.asImageBitmap()),
-        Size(bitmapSize.toFloat(), bitmapSize.toFloat()),
-    ) {
-        drawCircle(
-            brush = Brush.radialGradient(
-                0f to PinAccentColor.copy(alpha = 0.28f),
-                0.55f to PinAccentColor.copy(alpha = 0.14f),
-                1f to Color.Transparent,
-                center = Offset(center, center),
-                radius = haloRadius,
+        // 2. Crisp warm-paper air separation rim so the teardrop floats cleanly above both ocean and streets.
+        drawPath(
+            path = pinPath,
+            color = PinAirRim.copy(alpha = if (selected) 0.94f else 0.86f),
+            style = Stroke(
+                width = (if (selected) 1.85f else 1.45f) * density,
+                cap = StrokeCap.Round,
+                join = StrokeJoin.Round,
             ),
-            radius = haloRadius,
-            center = Offset(center, center),
+        )
+
+        // 3. Sculpted matte-anodized teardrop body lit from upper-left (315 deg) to match the globe.
+        drawPath(
+            path = pinPath,
+            brush = Brush.radialGradient(
+                0f to highlight,
+                0.48f to mid,
+                1f to deep,
+                center = Offset(cx - r * 0.34f, cy - r * 0.38f),
+                radius = r * 2.55f,
+            ),
+        )
+
+        // 4. Subtle upper bevel rim-light for precision machined elegance.
+        drawPath(
+            path = innerPath,
+            brush = Brush.linearGradient(
+                0f to Color(0xFFFFFDF8).copy(alpha = if (visited) 0.36f else 0.28f),
+                0.45f to Color(0xFFFFFDF8).copy(alpha = 0.06f),
+                1f to Color.Transparent,
+                start = Offset(cx - r * 0.5f, cy - r),
+                end = Offset(cx + r * 0.3f, tipY),
+            ),
+            style = Stroke(
+                width = 0.72f * density,
+                cap = StrokeCap.Round,
+                join = StrokeJoin.Round,
+            ),
         )
     }
     return bitmap
 }
 
 /**
- * Subtle map-aligned contact shadow on the 3D globe tangent plane so flat solid markers
- * rest cleanly on the matte ceramic sphere without heavy cast silhouettes.
+ * Smooth G1-continuous teardrop silhouette whose upper arc transitions tangentially
+ * into a gently tapered lower point aimed directly at the map coordinate.
  */
-internal fun renderWorldPinContactShadow(
-    density: Float,
-    cluster: Boolean = false,
-    selected: Boolean = false,
-): Bitmap {
-    val bitmap = worldPinBitmap(density)
-    val bitmapSize = bitmap.width
-    val center = bitmapSize / 2f
+private fun buildTeardropPath(cx: Float, cy: Float, r: Float, tipY: Float): Path {
+    val d = (tipY - cy).coerceAtLeast(r * 1.15f)
+    val sinAlpha = (r / d).coerceIn(0.1f, 0.92f)
+    val alpha = asin(sinAlpha)
+    val alphaDeg = Math.toDegrees(alpha.toDouble()).toFloat()
+    val cosAlpha = cos(alpha)
+
+    val rightTx = cx + r * cosAlpha
+    val rightTy = cy + r * sinAlpha
+    val leftTx = cx - r * cosAlpha
+    val leftTy = rightTy
+
+    // Tangent direction along the right side heading downward toward the tip.
+    val tanX = -sinAlpha
+    val tanY = cosAlpha
+    val c1Len = r * 0.44f
+    val c2OffsetX = r * 0.14f
+    val c2OffsetY = r * 0.36f
+
+    return Path().apply {
+        arcTo(
+            rect = ComposeRect(cx - r, cy - r, cx + r, cy + r),
+            startAngleDegrees = 180f - alphaDeg,
+            sweepAngleDegrees = 180f + 2f * alphaDeg,
+            forceMoveTo = false,
+        )
+        cubicTo(
+            rightTx + tanX * c1Len, rightTy + tanY * c1Len,
+            cx + c2OffsetX, tipY - c2OffsetY,
+            cx, tipY,
+        )
+        cubicTo(
+            cx - c2OffsetX, tipY - c2OffsetY,
+            leftTx - tanX * c1Len, leftTy + tanY * c1Len,
+            leftTx, leftTy,
+        )
+        close()
+    }
+}
+
+internal fun renderWorldSelectionRing(density: Float, visited: Boolean = false): Bitmap {
+    val size = (38f * density).roundToInt().coerceAtLeast(2)
+    val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+    val cx = size * 0.5f
+    val cy = size * 0.5f
+    val rx = 15.5f * density
+    val ry = 8.4f * density
+    val tint = if (visited) PinBronzeMid else PinSlateMid
+
     CanvasDrawScope().draw(
         Density(density),
         LayoutDirection.Ltr,
         GraphicsCanvas(bitmap.asImageBitmap()),
-        Size(bitmapSize.toFloat(), bitmapSize.toFloat()),
+        Size(size.toFloat(), size.toFloat()),
     ) {
-        val shadowR = (if (selected) 9.8f else if (cluster) 7.8f else 6.0f) * density
-        val offsetCenter = Offset(center + 0.9f * density, center + 1.1f * density)
-        drawCircle(
-            brush = Brush.radialGradient(
-                0f to Color(0xFF10191E).copy(alpha = if (selected) 0.28f else 0.22f),
-                0.56f to Color(0xFF10191E).copy(alpha = if (selected) 0.10f else 0.08f),
-                1f to Color.Transparent,
-                center = offsetCenter,
-                radius = shadowR,
-            ),
-            radius = shadowR,
-            center = offsetCenter,
-        )
+        withTransform({
+            translate(cx, cy)
+            scale(scaleX = 1f, scaleY = ry / max(1f, rx), pivot = Offset.Zero)
+        }) {
+            drawCircle(
+                brush = Brush.radialGradient(
+                    0f to tint.copy(alpha = 0.28f),
+                    0.56f to tint.copy(alpha = 0.12f),
+                    1f to Color.Transparent,
+                    center = Offset.Zero,
+                    radius = rx,
+                ),
+                radius = rx,
+                center = Offset.Zero,
+            )
+        }
     }
     return bitmap
 }
