@@ -9,7 +9,6 @@ import android.graphics.Path as AndroidPath
 import android.graphics.RadialGradient
 import android.graphics.Rect
 import android.graphics.Shader
-import android.graphics.Typeface
 import android.view.View
 import android.view.ViewOutlineProvider
 import android.widget.FrameLayout
@@ -20,11 +19,6 @@ import androidx.compose.ui.graphics.Canvas as GraphicsCanvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.withTransform
-import androidx.compose.ui.graphics.nativeCanvas
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import kotlin.math.abs
@@ -35,10 +29,8 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
-private val RedEnamel = intArrayOf(189, 56, 43)
-private val VisitedEnamel = intArrayOf(59, 68, 63)
-private val IvoryEnamel = intArrayOf(245, 242, 234)
-private val IvoryEdge = intArrayOf(196, 191, 178)
+private val PinAccentColor = Color(0xFFBD382B)
+private val PinVisitedColor = Color(0xFF1E1D1B)
 
 /**
  * Native overlay mounted directly above `MapView` inside the same host container.
@@ -523,28 +515,43 @@ internal fun renderWorldPinArtwork(
     val bitmap = worldPinBitmap(density)
     val bitmapSize = bitmap.width
     val center = bitmapSize / 2f
-    val zoom = if (snapToStreet) 11.0 else 1.0
-    val pointRadius = if (snapToStreet) 6.4f else 5.0f
-    val radius = if (cluster) 7.6f else if (selected) pointRadius + 2.4f else pointRadius
-    val stem = if (snapToStreet) {
-        if (cluster) 5.5f else if (selected) 16.5f else 11.5f
-    } else {
-        if (selected) 3.3f else 1.8f
+    val radiusDp = when {
+        selected -> 7.6f
+        cluster && snapToStreet -> 8.4f
+        cluster -> 6.0f
+        snapToStreet -> 5.8f
+        else -> 4.6f
     }
-    val artwork = ProjectedPin(
-        key = "", placeId = null, clusterId = null, name = "", pointCount = if (cluster) 2 else 0,
-        visited = visited, isSelected = selected, x = center, y = center,
-        hx = center, hy = center - stem * density, radius = radius, ratio = 1f, angle = 0f,
-        face = 1f, stand = if (snapToStreet) 1f else 0f, opacity = 1f, light = 1f,
-        highlight = 0f, lat = 0.0, lon = 0.0,
-    )
+    val radiusPx = radiusDp * density
+    val fillColor = if (visited && !cluster && !selected) PinVisitedColor else PinAccentColor
+
     CanvasDrawScope().draw(
         Density(density),
         LayoutDirection.Ltr,
         GraphicsCanvas(bitmap.asImageBitmap()),
         Size(bitmapSize.toFloat(), bitmapSize.toFloat()),
     ) {
-        drawEnamelPin(artwork, zoom, density)
+        if (snapToStreet || selected) {
+            val shadowRadius = radiusPx + (if (selected) 2.8f else 2.0f) * density
+            val shadowCenter = Offset(center + 0.5f * density, center + 1.1f * density)
+            drawCircle(
+                brush = Brush.radialGradient(
+                    0f to Color(0xFF141414).copy(alpha = if (selected) 0.24f else 0.18f),
+                    0.62f to Color(0xFF141414).copy(alpha = if (selected) 0.09f else 0.06f),
+                    1f to Color.Transparent,
+                    center = shadowCenter,
+                    radius = shadowRadius,
+                ),
+                radius = shadowRadius,
+                center = shadowCenter,
+            )
+        }
+
+        drawCircle(
+            color = fillColor,
+            radius = radiusPx,
+            center = Offset(center, center),
+        )
     }
     return bitmap
 }
@@ -556,23 +563,33 @@ private fun worldPinBitmap(density: Float): Bitmap {
 
 internal fun renderWorldSelectionRing(density: Float): Bitmap {
     val bitmap = worldPinBitmap(density)
-    val center = bitmap.width / 2f
-    val canvas = android.graphics.Canvas(bitmap)
-    val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        color = Color(247, 246, 242).copy(alpha = 0.92f).toArgb()
-        strokeWidth = 2.2f * density
+    val bitmapSize = bitmap.width
+    val center = bitmapSize / 2f
+    val haloRadius = 15.5f * density
+    CanvasDrawScope().draw(
+        Density(density),
+        LayoutDirection.Ltr,
+        GraphicsCanvas(bitmap.asImageBitmap()),
+        Size(bitmapSize.toFloat(), bitmapSize.toFloat()),
+    ) {
+        drawCircle(
+            brush = Brush.radialGradient(
+                0f to PinAccentColor.copy(alpha = 0.28f),
+                0.55f to PinAccentColor.copy(alpha = 0.14f),
+                1f to Color.Transparent,
+                center = Offset(center, center),
+                radius = haloRadius,
+            ),
+            radius = haloRadius,
+            center = Offset(center, center),
+        )
     }
-    canvas.drawCircle(center, center, 10.4f * density, ring)
-    ring.color = shadedColor(RedEnamel, 1f, 0f, 0.92f).toArgb()
-    ring.strokeWidth = 1.15f * density
-    canvas.drawCircle(center, center, 9.1f * density, ring)
     return bitmap
 }
 
 /**
- * Map-aligned ground contact shadow projected onto the tangent plane of the 3D globe.
- * Stretches along the bottom-right direction to match the fixed top-left (315 deg) key light.
+ * Subtle map-aligned contact shadow on the 3D globe tangent plane so flat solid markers
+ * rest cleanly on the matte ceramic sphere without heavy cast silhouettes.
  */
 internal fun renderWorldPinContactShadow(
     density: Float,
@@ -588,229 +605,19 @@ internal fun renderWorldPinContactShadow(
         GraphicsCanvas(bitmap.asImageBitmap()),
         Size(bitmapSize.toFloat(), bitmapSize.toFloat()),
     ) {
-        val coreR = (if (selected) 5.6f else if (cluster) 5.2f else 3.8f) * density
-        val castRx = (if (selected) 9.0f else if (cluster) 7.4f else 5.6f) * density
-        val castRy = castRx * 0.60f
-        val castOffset = (if (selected) 3.4f else if (cluster) 2.6f else 2.0f) * density
-
-        // Directional cast shadow angled bottom-right from top-left key light.
-        withTransform({
-            translate(center + castOffset, center + castOffset * 1.06f)
-            rotate(42f, pivot = Offset.Zero)
-            scale(scaleX = 1f, scaleY = castRy / max(1f, castRx), pivot = Offset.Zero)
-        }) {
-            drawCircle(
-                brush = Brush.radialGradient(
-                    0f to Color(0xFF0A151B).copy(alpha = if (selected) 0.42f else 0.34f),
-                    0.52f to Color(0xFF0D1B22).copy(alpha = if (selected) 0.18f else 0.14f),
-                    1f to Color.Transparent,
-                    center = Offset.Zero,
-                    radius = castRx,
-                ),
-                radius = castRx,
-                center = Offset.Zero,
-            )
-        }
-
-        // Tighter ambient-occlusion contact pool right where the pin meets the globe surface.
+        val shadowR = (if (selected) 9.8f else if (cluster) 7.8f else 6.0f) * density
+        val offsetCenter = Offset(center + 0.9f * density, center + 1.1f * density)
         drawCircle(
             brush = Brush.radialGradient(
-                0f to Color(0xFF071014).copy(alpha = if (selected) 0.54f else 0.46f),
-                0.55f to Color(0xFF0A161B).copy(alpha = if (selected) 0.24f else 0.18f),
+                0f to Color(0xFF10191E).copy(alpha = if (selected) 0.28f else 0.22f),
+                0.56f to Color(0xFF10191E).copy(alpha = if (selected) 0.10f else 0.08f),
                 1f to Color.Transparent,
-                center = Offset(center + 0.6f * density, center + 0.7f * density),
-                radius = coreR,
-            ),
-            radius = coreR,
-            center = Offset(center + 0.6f * density, center + 0.7f * density),
-        )
-    }
-    return bitmap
-}
-
-private fun DrawScope.drawEnamelPin(
-    pin: ProjectedPin,
-    zoom: Double,
-    density: Float,
-) {
-    val opacity = pin.opacity
-    val stand = pin.stand
-    val isCluster = pin.pointCount > 0
-    val isSelected = pin.isSelected
-    val rPx = pin.radius * density
-    val baseRgb = if (pin.visited) VisitedEnamel else RedEnamel
-
-    // 1. Ground contact shadow aligned with sphere tangent ellipse.
-    val shadowOffset = stand * (if (isSelected) 3.0f else 2.0f) * density
-    val shadowR = ((if (isSelected) 4.8f else if (isCluster) 3.8f else 2.9f) + stand * 1.4f) * density
-    val angleDeg = Math.toDegrees(pin.angle.toDouble()).toFloat()
-    withTransform({
-        translate(pin.x + shadowOffset * 0.85f, pin.y + shadowOffset * 0.55f)
-        rotate(angleDeg, pivot = Offset.Zero)
-        scale(pin.ratio, 1f, pivot = Offset.Zero)
-    }) {
-        drawCircle(
-            brush = Brush.radialGradient(
-                0f to Color(20, 28, 30).copy(alpha = 0.42f * opacity),
-                0.55f to Color(20, 28, 30).copy(alpha = 0.16f * opacity),
-                1f to Color.Transparent,
-                center = Offset.Zero,
+                center = offsetCenter,
                 radius = shadowR,
             ),
             radius = shadowR,
-            center = Offset.Zero,
+            center = offsetCenter,
         )
     }
-
-    // 2. Small metal washer for unselected street pins.
-    if (!isSelected && stand > 0.15f) {
-        val padR = (1.5f + 0.8f * stand) * density
-        withTransform({
-            translate(pin.x, pin.y)
-            rotate(angleDeg, pivot = Offset.Zero)
-            scale(pin.ratio, 1f, pivot = Offset.Zero)
-        }) {
-            drawCircle(
-                color = Color(36, 43, 39).copy(alpha = 0.55f * opacity * stand),
-                radius = padR,
-                center = Offset.Zero,
-            )
-        }
-    }
-
-    // 3. Steel pin stem connecting exact coordinate (x, y) to enamel bead (hx, hy).
-    val dx = pin.hx - pin.x
-    val dy = pin.hy - pin.y
-    val stemLen = kotlin.math.hypot(dx, dy)
-    if (stemLen > 1.2f * density) {
-        drawLine(
-            color = Color(42, 48, 45).copy(alpha = 0.88f * opacity),
-            start = Offset(pin.x, pin.y),
-            end = Offset(pin.hx, pin.hy),
-            strokeWidth = (if (isSelected) 1.85f else 1.4f) * density,
-            cap = androidx.compose.ui.graphics.StrokeCap.Round,
-        )
-        val nx = -dy / stemLen * 0.38f * density
-        val ny = dx / stemLen * 0.38f * density
-        drawLine(
-            color = Color.White.copy(alpha = 0.42f * opacity * pin.light),
-            start = Offset(pin.x + nx, pin.y + ny),
-            end = Offset(pin.hx + nx, pin.hy + ny),
-            strokeWidth = 0.55f * density,
-            cap = androidx.compose.ui.graphics.StrokeCap.Round,
-        )
-    }
-
-    // 4. Spherical enamel bead head.
-    val headCenter = Offset(pin.hx, pin.hy)
-    drawCircle(
-        color = Color(24, 30, 27).copy(alpha = 0.22f * opacity),
-        radius = rPx + 0.4f * density,
-        center = Offset(pin.hx + 0.5f * density, pin.hy + 1.1f * density),
-    )
-
-    val gradCenter = Offset(pin.hx - rPx * 0.36f, pin.hy - rPx * 0.40f)
-    val beadBrush = if (isCluster) {
-        Brush.radialGradient(
-            0f to shadedColor(IvoryEnamel, pin.light * 1.04f, 38f * pin.highlight + 18f, opacity),
-            0.52f to shadedColor(IvoryEnamel, pin.light, 10f * pin.highlight, opacity),
-            1f to shadedColor(IvoryEdge, pin.light * 0.88f, 0f, opacity),
-            center = gradCenter,
-            radius = rPx * 1.15f,
-        )
-    } else {
-        Brush.radialGradient(
-            0f to shadedColor(baseRgb, pin.light * 1.12f, 72f * pin.light + 40f * pin.highlight, opacity),
-            0.46f to shadedColor(baseRgb, pin.light, 18f * pin.highlight, opacity),
-            1f to shadedColor(baseRgb, pin.light * 0.56f, 0f, opacity),
-            center = gradCenter,
-            radius = rPx * 1.15f,
-        )
-    }
-    drawCircle(brush = beadBrush, radius = rPx, center = headCenter)
-
-    when {
-        isSelected -> {
-            drawCircle(
-                color = Color(247, 246, 242).copy(alpha = 0.96f * opacity),
-                radius = rPx,
-                center = headCenter,
-                style = Stroke(1.65f * density),
-            )
-            drawCircle(
-                color = Color(36, 43, 39).copy(alpha = 0.38f * opacity),
-                radius = rPx + 1.1f * density,
-                center = headCenter,
-                style = Stroke(0.85f * density),
-            )
-        }
-        isCluster -> {
-            drawCircle(
-                color = Color(36, 43, 39).copy(alpha = 0.46f * opacity),
-                radius = rPx,
-                center = headCenter,
-                style = Stroke(1.15f * density),
-            )
-            val innerClusterR = max(1.5f * density, rPx - 2.1f * density)
-            drawCircle(
-                color = shadedColor(RedEnamel, pin.light, 0f, 0.58f * opacity),
-                radius = innerClusterR,
-                center = headCenter,
-                style = Stroke(0.85f * density),
-            )
-        }
-        else -> {
-            drawCircle(
-                color = Color(247, 246, 242).copy(alpha = 0.82f * opacity),
-                radius = rPx,
-                center = headCenter,
-                style = Stroke(0.95f * density),
-            )
-            drawCircle(
-                color = Color(24, 30, 27).copy(alpha = 0.28f * opacity),
-                radius = rPx + 0.55f * density,
-                center = headCenter,
-                style = Stroke(0.55f * density),
-            )
-        }
-    }
-
-    // Specular enamel highlight dot.
-    withTransform({
-        translate(pin.hx - rPx * 0.33f, pin.hy - rPx * 0.37f)
-        rotate(-39f, pivot = Offset.Zero)
-    }) {
-        val hw = rPx * 0.27f
-        val hh = rPx * 0.16f
-        drawOval(
-            color = Color.White.copy(
-                alpha = (if (isCluster) 0.68f else 0.54f) * opacity * (pin.light + 0.15f).coerceIn(0.5f, 1.1f)
-            ),
-            topLeft = Offset(-hw, -hh),
-            size = Size(hw * 2f, hh * 2f),
-        )
-    }
-
-    // 5. Cluster vermilion core (low zoom / near limb) transitioning to count numeral.
-    if (isCluster) {
-        val zoomShow = WorldMapMath.smoothstep(1.65f, 2.55f, zoom.toFloat())
-        val limbShow = WorldMapMath.smoothstep(0.28f, 0.52f, pin.face)
-        val numOpacity = zoomShow * limbShow
-        if (numOpacity < 0.98f) {
-            val coreAlpha = opacity * (1f - numOpacity * 0.92f)
-            val coreR = WorldMapMath.mix(rPx * 0.36f, rPx * 0.22f, numOpacity)
-            drawCircle(
-                color = shadedColor(RedEnamel, pin.light, 0f, coreAlpha),
-                radius = coreR,
-                center = headCenter,
-            )
-        }
-    }
-}
-
-private fun shadedColor(rgb: IntArray, scale: Float, add: Float, alpha: Float): Color {
-    val r = (rgb[0] * scale + add).roundToInt().coerceIn(0, 255)
-    val g = (rgb[1] * scale + add).roundToInt().coerceIn(0, 255)
-    val b = (rgb[2] * scale + add).roundToInt().coerceIn(0, 255)
-    return Color(r, g, b, (alpha * 255).roundToInt().coerceIn(0, 255))
+    return bitmap
 }

@@ -74,14 +74,14 @@ internal object WorldMapboxPins {
         clusters.put("filter", clusterFlag)
         clusters.getJSONObject("layout").apply {
             put("text-field", zoomChoice(2.5, "", JSONArray(listOf("to-string", JSONArray(listOf("get", "point_count"))))))
-            put("text-size", 8.5)
+            put("text-size", 9.5)
             put("text-font", JSONArray(listOf("DIN Pro Medium")))
-            put("text-offset", JSONArray(listOf(0, -0.64)))
+            put("text-offset", JSONArray(listOf(0, 0)))
             put("text-allow-overlap", true)
             put("text-ignore-placement", true)
             put("text-optional", true)
         }
-        clusters.put("paint", JSONObject().put("text-color", "#242b27"))
+        clusters.put("paint", JSONObject().put("text-color", "#FCFBF8"))
         target.put(clusters)
 
         val selectedShadow = shadowLayer(SELECTION_SHADOW_LAYER, SELECTION, SELECTED_PIN_SHADOW)
