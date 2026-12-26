@@ -44,6 +44,8 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -297,12 +299,12 @@ private fun PersonalCabinet(onRoute: (String) -> Unit) {
                     }
                 }
 
-                // Subtle top-edge warm glaze bounce & gentle 2700K lamp edge catch
+                // Gentle 2700K lamp edge catch along the top rim (clipped strictly inside cabinet body)
                 CabinetTopLightFx(
                     u = u,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(u * 14f)
+                        .height(u * 10f)
                         .align(Alignment.TopCenter)
                         .zIndex(9f),
                 )
@@ -414,32 +416,27 @@ private fun CabinetTopOrnaments(
 private fun CabinetTopLightFx(u: Dp, modifier: Modifier = Modifier) {
     Spacer(modifier.drawWithCache {
         val uPx = u.toPx()
-        val vaseCenter = Offset(108f * uPx, 0f)
-        val vaseBrush = Brush.radialGradient(
-            0f to Color(0xFFDA4818).copy(alpha = 0.05f),
-            1f to Color.Transparent,
-            center = vaseCenter,
-            radius = 28f * uPx,
-        )
+        val lampRx = 52f * uPx
+        val lampRy = 7f * uPx
         val lampCenter = Offset(231f * uPx, 0f)
         val lampBrush = Brush.radialGradient(
-            0f to Color(0xFFFFE09C).copy(alpha = 0.16f),
-            0.55f to Color(0xFFFFDA90).copy(alpha = 0.05f),
+            0f to Color(0xFFFFE09C).copy(alpha = 0.11f),
+            0.52f to Color(0xFFFFDA90).copy(alpha = 0.035f),
             1f to Color.Transparent,
             center = lampCenter,
-            radius = 55f * uPx,
+            radius = lampRx,
         )
         onDrawBehind {
-            drawOval(
-                brush = vaseBrush,
-                topLeft = Offset(80f * uPx, -6f * uPx),
-                size = Size(56f * uPx, 12f * uPx),
-            )
-            drawOval(
-                brush = lampBrush,
-                topLeft = Offset(176f * uPx, -10f * uPx),
-                size = Size(110f * uPx, 20f * uPx),
-            )
+            clipRect(0f, 0f, size.width, size.height) {
+                // True elliptical falloff (scaled Y axis) so alpha reaches 0 smoothly with ZERO hard arc edge.
+                scale(scaleX = 1f, scaleY = lampRy / lampRx, pivot = lampCenter) {
+                    drawCircle(
+                        brush = lampBrush,
+                        radius = lampRx,
+                        center = lampCenter,
+                    )
+                }
+            }
         }
     })
 }
