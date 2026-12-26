@@ -38,15 +38,16 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-// Fresh sunlit coral — vibrant, airy, and uplifting against the pastel-blue ceramic globe.
-private val PinPrimaryHighlight = Color(0xFFFFA082)
-private val PinPrimaryMid = Color(0xFFF07152)
-private val PinPrimaryDeep = Color(0xFFC84D34)
+// Fresh luminous cherry-vermilion — crisp, vibrant red tuned to harmonize with the pastel globe
+// while tying back to the page's Swiss red eyebrow (#BD382B) at its lower shading contour.
+private val PinPrimaryHighlight = Color(0xFFFF7A70)
+private val PinPrimaryMid = Color(0xFFE6463E)
+private val PinPrimaryDeep = Color(0xFFBD2E2A)
 
-// Clear coastal aqua for visited landmarks — bright, breezy, and distinct without murky dark green.
-private val PinVisitedHighlight = Color(0xFF63D4C8)
-private val PinVisitedMid = Color(0xFF2AA99F)
-private val PinVisitedDeep = Color(0xFF1A7D76)
+// Clear coastal aqua for visited landmarks — bright, breezy contrast without murky dark green.
+private val PinVisitedHighlight = Color(0xFF5CD4C8)
+private val PinVisitedMid = Color(0xFF26A69A)
+private val PinVisitedDeep = Color(0xFF177A72)
 
 private val PinAirRim = Color(0xFFFCFBF8)
 
@@ -579,8 +580,8 @@ internal fun renderWorldPinArtwork(
         }) {
             drawCircle(
                 brush = Brush.radialGradient(
-                    0f to Color(0xFF0E1820).copy(alpha = if (selected) 0.30f else 0.24f),
-                    0.52f to Color(0xFF0E1820).copy(alpha = if (selected) 0.13f else 0.09f),
+                    0f to Color(0xFF14222B).copy(alpha = if (selected) 0.25f else 0.20f),
+                    0.52f to Color(0xFF14222B).copy(alpha = if (selected) 0.10f else 0.07f),
                     1f to Color.Transparent,
                     center = Offset.Zero,
                     radius = castRx,
@@ -590,7 +591,7 @@ internal fun renderWorldPinArtwork(
             )
         }
 
-        val aoRx = r * (if (selected) 0.56f else 0.48f)
+        val aoRx = r * (if (selected) 0.54f else 0.46f)
         val aoRy = aoRx * 0.44f
         withTransform({
             translate(cx + 0.35f * density, groundY + 0.25f * density)
@@ -598,8 +599,8 @@ internal fun renderWorldPinArtwork(
         }) {
             drawCircle(
                 brush = Brush.radialGradient(
-                    0f to Color(0xFF0B1319).copy(alpha = if (selected) 0.40f else 0.36f),
-                    0.58f to Color(0xFF0B1319).copy(alpha = 0.14f),
+                    0f to Color(0xFF101C24).copy(alpha = if (selected) 0.34f else 0.30f),
+                    0.58f to Color(0xFF101C24).copy(alpha = 0.11f),
                     1f to Color.Transparent,
                     center = Offset.Zero,
                     radius = aoRx,
@@ -612,7 +613,7 @@ internal fun renderWorldPinArtwork(
         // 2. Crisp warm-paper air separation rim so the teardrop floats cleanly above both ocean and streets.
         drawPath(
             path = pinPath,
-            color = PinAirRim.copy(alpha = if (selected) 0.96f else 0.92f),
+            color = PinAirRim.copy(alpha = if (selected) 0.98f else 0.95f),
             style = Stroke(
                 width = (if (selected) 1.95f else 1.55f) * density,
                 cap = StrokeCap.Round,
@@ -625,7 +626,7 @@ internal fun renderWorldPinArtwork(
             path = pinPath,
             brush = Brush.radialGradient(
                 0f to highlight,
-                0.50f to mid,
+                0.52f to mid,
                 1f to deep,
                 center = Offset(cx - r * 0.34f, cy - r * 0.38f),
                 radius = r * 2.55f,
@@ -636,14 +637,14 @@ internal fun renderWorldPinArtwork(
         drawPath(
             path = innerPath,
             brush = Brush.linearGradient(
-                0f to Color(0xFFFFFDF8).copy(alpha = 0.44f),
-                0.45f to Color(0xFFFFFDF8).copy(alpha = 0.10f),
+                0f to Color(0xFFFFFDF8).copy(alpha = 0.48f),
+                0.46f to Color(0xFFFFFDF8).copy(alpha = 0.11f),
                 1f to Color.Transparent,
                 start = Offset(cx - r * 0.5f, cy - r),
                 end = Offset(cx + r * 0.3f, tipY),
             ),
             style = Stroke(
-                width = 0.78f * density,
+                width = 0.80f * density,
                 cap = StrokeCap.Round,
                 join = StrokeJoin.Round,
             ),

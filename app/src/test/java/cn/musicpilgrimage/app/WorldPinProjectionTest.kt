@@ -148,7 +148,7 @@ class WorldPinProjectionTest {
         }
         WorldTilePipeline.gradePixels(
             pixels, width = pixels.size, height = 1, z = 0, tileX = 0, tileY = 0,
-            atlasWidth = 1, atlasHeight = 1, atlasPixels = intArrayOf(0xff91c9ee.toInt()),
+            atlasWidth = 1, atlasHeight = 1, atlasPixels = intArrayOf(0xff6daed9.toInt()),
             oceanMask = ByteArray(pixels.size) { -1 },
         )
         val red = pixels.map { (it ushr 16) and 0xff }
@@ -238,7 +238,7 @@ class WorldPinProjectionTest {
         assertTrue(keyedSources.has("streets"))
         assertEquals("mapbox://mapbox.mapbox-streets-v8", keyedSources.getJSONObject("streets").getString("url"))
         assertTrue(
-            keyedSources.getJSONObject("earth-hd").getJSONArray("tiles").getString(0).contains("/v8/"),
+            keyedSources.getJSONObject("earth-hd").getJSONArray("tiles").getString(0).contains("/v9/"),
         )
     }
 
