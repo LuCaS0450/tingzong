@@ -38,15 +38,15 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-// Luminous cobalt azure — crisp, airy, and harmonized with the ocean palette while standing out cleanly.
-private val PinPrimaryHighlight = Color(0xFF6AB2FF)
-private val PinPrimaryMid = Color(0xFF2F7CF0)
-private val PinPrimaryDeep = Color(0xFF1952B5)
+// Balanced neutral red — neither orange-coral nor candy-pink, clean and crisp against ocean and land.
+private val PinPrimaryHighlight = Color(0xFFE65A54)
+private val PinPrimaryMid = Color(0xFFD43F3A)
+private val PinPrimaryDeep = Color(0xFFA82B27)
 
-// Clear coastal aqua for visited landmarks — bright analogous companion to cobalt azure.
-private val PinVisitedHighlight = Color(0xFF5EE0D4)
-private val PinVisitedMid = Color(0xFF22B2A6)
-private val PinVisitedDeep = Color(0xFF13827A)
+// Soft neutral graphite for visited landmarks — restrained Swiss editorial contrast with neutral red.
+private val PinVisitedHighlight = Color(0xFF6B6E6B)
+private val PinVisitedMid = Color(0xFF4E524F)
+private val PinVisitedDeep = Color(0xFF353836)
 
 private val PinAirRim = Color(0xFFFCFBF8)
 
