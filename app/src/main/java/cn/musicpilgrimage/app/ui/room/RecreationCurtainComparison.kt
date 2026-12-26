@@ -30,7 +30,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -93,13 +93,16 @@ private val MonographPaperCanvas = Color(0xFFE7E4DC)
 private val DarkroomBg = Color(0xFF0F1210)
 private val DarkroomCanvas = Color(0xFF161917)
 private val DarkroomIvory = Color(0xFFF8F6F0)
+private val OpticalPillShape = RoundedCornerShape(percent = 50)
+private val OpticalPillWidth = 9.dp
+private val OpticalPillHeight = 24.dp
 
 /**
  * 100% Web-Fidelity Photo Monograph Then & Now Curtain Comparison Stage:
  * - Fixed 16:10 gallery monograph ratio (zero layout jump on decode)
- * - 1dp white optical hairline blade stopping cleanly at the 21dp circular lens knob edges
- * - 21x21dp frosted circular lens knob (0.85dp white rim, 0.5dp inner highlight bevel,
- *   1.35x8dp vertical crimson needle with subtle luminous halo, scales to 1.12x on drag)
+ * - 1dp white optical hairline blade stopping cleanly at the 9x24dp vertical optical pill edges
+ * - 9x24dp frosted vertical pill handle (0.85dp white rim, 0.5dp inner highlight bevel,
+ *   1.35x9dp vertical crimson needle with subtle luminous halo, scales to 1.12x on drag)
  * - Synchronized 0.5dp micro-track rail with 14x1.5dp crimson cursor 8dp below photo
  * - Interaction-revealed boxless 「原作」/「此刻」 labels (opacity 0 at rest, 180ms ease on drag,
  *   auto-hidden near <18% / >82% edges, yielding cleanly to vertical LazyColumn scrolling)
@@ -329,13 +332,13 @@ internal fun RecreationCurtainStage(
                 )
             }
 
-            // Optical 1dp white hairline blade — stops cleanly at top & bottom edges of the 21dp lens knob
+            // Optical 1dp white hairline blade — stops cleanly at top & bottom edges of the 9x24dp vertical pill
             Canvas(Modifier.fillMaxSize()) {
                 val x = size.width * fraction
                 val midY = size.height * 0.5f
-                val knobHalf = (10.5.dp * handleScale).toPx()
-                val topEnd = (midY - knobHalf).coerceAtLeast(0f)
-                val botStart = (midY + knobHalf).coerceAtMost(size.height)
+                val pillHalfHeight = ((OpticalPillHeight / 2) * handleScale).toPx()
+                val topEnd = (midY - pillHalfHeight).coerceAtLeast(0f)
+                val botStart = (midY + pillHalfHeight).coerceAtMost(size.height)
 
                 val haloW = 3.5.dp.toPx()
                 val bladeW = 1.dp.toPx()
@@ -352,40 +355,40 @@ internal fun RecreationCurtainStage(
                 }
             }
 
-            // 21dp Ultra-Refined Frosted Optical Lens Knob with Luminous 8dp Vertical Crimson Needle
+            // 9x24dp Ultra-Refined Frosted Vertical Optical Pill with Luminous 9dp Vertical Crimson Needle
             if (stageSize.width > 0 && stageSize.height > 0) {
-                val knobSize = 21.dp
-                val halfPx = with(density) { (knobSize / 2).toPx() }
-                val xPx = (stageSize.width * fraction - halfPx).roundToInt()
-                val yPx = (stageSize.height * 0.5f - halfPx).roundToInt()
+                val halfWPx = with(density) { (OpticalPillWidth / 2).toPx() }
+                val halfHPx = with(density) { (OpticalPillHeight / 2).toPx() }
+                val xPx = (stageSize.width * fraction - halfWPx).roundToInt()
+                val yPx = (stageSize.height * 0.5f - halfHPx).roundToInt()
 
                 Box(
                     Modifier
                         .offset { IntOffset(xPx, yPx) }
-                        .size(knobSize)
+                        .size(width = OpticalPillWidth, height = OpticalPillHeight)
                         .graphicsLayer {
                             scaleX = handleScale
                             scaleY = handleScale
                         }
-                        .shadow(4.dp, CircleShape, ambientColor = Color(0x88000000), spotColor = Color(0x88000000))
-                        .clip(CircleShape)
+                        .shadow(4.dp, OpticalPillShape, ambientColor = Color(0x88000000), spotColor = Color(0x88000000))
+                        .clip(OpticalPillShape)
                         .background(handleFill)
-                        .border(0.85.dp, Color(0xEBFFFFFF), CircleShape)
+                        .border(0.85.dp, Color(0xEBFFFFFF), OpticalPillShape)
                         .padding(0.85.dp)
-                        .border(0.5.dp, Color(0x59FFFFFF), CircleShape)
+                        .border(0.5.dp, Color(0x59FFFFFF), OpticalPillShape)
                         .testTag("$testTagPrefix-handle"),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Canvas(Modifier.size(width = 6.dp, height = 10.dp)) {
+                    Canvas(Modifier.size(width = 5.dp, height = 12.dp)) {
                         val cx = size.width * 0.5f
                         val cy = size.height * 0.5f
                         val nw = 1.35.dp.toPx()
-                        val nh = 8.dp.toPx()
-                        // Subtle white optical halo behind crimson needle (matches Web 0 0 4px rgba(255,255,255,0.55))
+                        val nh = 9.dp.toPx()
+                        // Subtle white optical halo behind crimson needle
                         drawRoundRect(
                             color = Color(0x8CFFFFFF),
-                            topLeft = Offset(cx - nw * 1.35f, cy - nh * 0.54f),
-                            size = Size(nw * 2.7f, nh * 1.08f),
+                            topLeft = Offset(cx - nw * 1.15f, cy - nh * 0.55f),
+                            size = Size(nw * 2.3f, nh * 1.1f),
                             cornerRadius = CornerRadius(2.dp.toPx(), 2.dp.toPx()),
                         )
                         drawRoundRect(
