@@ -38,16 +38,15 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-// Fresh luminous cherry-vermilion — crisp, vibrant red tuned to harmonize with the pastel globe
-// while tying back to the page's Swiss red eyebrow (#BD382B) at its lower shading contour.
-private val PinPrimaryHighlight = Color(0xFFFF7A70)
-private val PinPrimaryMid = Color(0xFFE6463E)
-private val PinPrimaryDeep = Color(0xFFBD2E2A)
+// Luminous cobalt azure — crisp, airy, and harmonized with the ocean palette while standing out cleanly.
+private val PinPrimaryHighlight = Color(0xFF6AB2FF)
+private val PinPrimaryMid = Color(0xFF2F7CF0)
+private val PinPrimaryDeep = Color(0xFF1952B5)
 
-// Clear coastal aqua for visited landmarks — bright, breezy contrast without murky dark green.
-private val PinVisitedHighlight = Color(0xFF5CD4C8)
-private val PinVisitedMid = Color(0xFF26A69A)
-private val PinVisitedDeep = Color(0xFF177A72)
+// Clear coastal aqua for visited landmarks — bright analogous companion to cobalt azure.
+private val PinVisitedHighlight = Color(0xFF5EE0D4)
+private val PinVisitedMid = Color(0xFF22B2A6)
+private val PinVisitedDeep = Color(0xFF13827A)
 
 private val PinAirRim = Color(0xFFFCFBF8)
 
@@ -613,9 +612,9 @@ internal fun renderWorldPinArtwork(
         // 2. Crisp warm-paper air separation rim so the teardrop floats cleanly above both ocean and streets.
         drawPath(
             path = pinPath,
-            color = PinAirRim.copy(alpha = if (selected) 0.98f else 0.95f),
+            color = PinAirRim.copy(alpha = if (selected) 0.98f else 0.96f),
             style = Stroke(
-                width = (if (selected) 1.95f else 1.55f) * density,
+                width = (if (selected) 2.0f else 1.6f) * density,
                 cap = StrokeCap.Round,
                 join = StrokeJoin.Round,
             ),
@@ -637,8 +636,8 @@ internal fun renderWorldPinArtwork(
         drawPath(
             path = innerPath,
             brush = Brush.linearGradient(
-                0f to Color(0xFFFFFDF8).copy(alpha = 0.48f),
-                0.46f to Color(0xFFFFFDF8).copy(alpha = 0.11f),
+                0f to Color(0xFFFFFDF8).copy(alpha = 0.50f),
+                0.46f to Color(0xFFFFFDF8).copy(alpha = 0.12f),
                 1f to Color.Transparent,
                 start = Offset(cx - r * 0.5f, cy - r),
                 end = Offset(cx + r * 0.3f, tipY),

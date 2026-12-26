@@ -58,16 +58,16 @@ import kotlin.math.roundToInt
 internal object WorldTilePipeline {
     private const val MAPTILER_HOST = "api.maptiler.com"
     private const val GRADED_EARTH_HOST = "earth-grade.tingzong.local"
-    private const val GRADED_EARTH_VERSION = "v9"
+    private const val GRADED_EARTH_VERSION = "v10"
     private val USER_AGENT =
         "cn.musicpilgrimage.app/${BuildConfig.VERSION_NAME} (${BuildConfig.APPLICATION_ID})"
 
     private val TILE_PATH_REGEX = Regex("^/$GRADED_EARTH_VERSION/(\\d+)/(\\d+)/(\\d+)\\.jpg$")
     private val POW_LUT = DoubleArray(256) { i -> (i / 255.0).pow(0.55) }
 
-    // Match the deeper ceramic open-water and smoother coastal shallows in the atlas and globe texture.
-    private val DEEP_WATER = intArrayOf(102, 168, 217)
-    private val SHALLOW_WATER = intArrayOf(156, 209, 237)
+    // Match the balanced ceramic open-water and smooth coastal shallows in the atlas and globe texture.
+    private val DEEP_WATER = intArrayOf(116, 181, 226)
+    private val SHALLOW_WATER = intArrayOf(168, 217, 242)
     private val PAPER_RGB = intArrayOf(245, 249, 241)
     private val LAND_TINT = doubleArrayOf(1.00, 1.02, 0.955)
 
@@ -157,6 +157,7 @@ internal object WorldTilePipeline {
             File(cacheDir, "graded-earth-v6"),
             File(cacheDir, "graded-earth-v7"),
             File(cacheDir, "graded-earth-v8"),
+            File(cacheDir, "graded-earth-v9"),
         )
         if (legacyGradedDirs.any(File::exists)) {
             cacheMaintenance.execute { legacyGradedDirs.forEach { runCatching { it.deleteRecursively() } } }
@@ -993,7 +994,7 @@ internal object WorldTilePipeline {
         fillLayer("world-landuse", "landuse", "#dee2cf", exprInClass(
             "park", "cemetery", "pitch", "recreation_ground", "garden", "wood", "grass", "agriculture",
         ))
-        val streetWater = "#9cd1ed"
+        val streetWater = "#a8d9f2"
         fillLayer("world-water", "water", streetWater,
             opacity = exprInterpolateLinearZoom(5.0 to 0.0, 6.0 to 0.14, 7.2 to 0.55, 8.0 to 1.0))
         lineLayer("world-waterway", "waterway", streetWater, exprExpZoom(1.4, 8 to 0.5, 15 to 3.0, 18 to 10.0))
