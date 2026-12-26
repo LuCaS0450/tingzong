@@ -176,7 +176,7 @@ private object PersonalCabinetAssets {
     fun lacquer(): ImageBitmap? {
         val context = LocalContext.current
         return rememberRoomTexture(LacquerPath, RackImages.cached(LacquerPath)) {
-            runCatching { RackImages.loadAsset(context, LacquerPath, rgb565 = true) }.getOrNull()
+            runCatching { RackImages.loadAsset(context, LacquerPath) }.getOrNull()
         }
     }
 
