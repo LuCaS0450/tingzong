@@ -9,6 +9,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
 import java.io.File
+import java.io.IOException
 import java.net.InetSocketAddress
 import java.nio.file.Files
 import java.security.MessageDigest
@@ -210,6 +211,27 @@ class AppUpdateTest {
                 ex.sendResponseHeaders(404, -1)
                 ex.close()
             }
+            server.createContext("/manifest-supabase-bucket-missing.json") { ex ->
+                val body = """{"statusCode":"404","error":"Bucket not found","message":"Bucket not found","code":"NoSuchBucket"}"""
+                    .toByteArray(Charsets.UTF_8)
+                ex.responseHeaders.add("Content-Type", "application/json; charset=utf-8")
+                ex.sendResponseHeaders(400, body.size.toLong())
+                ex.responseBody.use { it.write(body) }
+            }
+            server.createContext("/manifest-supabase-object-missing.json") { ex ->
+                val body = """{"statusCode":"404","error":"not_found","message":"Object not found"}"""
+                    .toByteArray(Charsets.UTF_8)
+                ex.responseHeaders.add("Content-Type", "application/json; charset=utf-8")
+                ex.sendResponseHeaders(400, body.size.toLong())
+                ex.responseBody.use { it.write(body) }
+            }
+            server.createContext("/manifest-real-400.json") { ex ->
+                val body = """{"statusCode":"400","error":"InvalidRequest","message":"Malformed query"}"""
+                    .toByteArray(Charsets.UTF_8)
+                ex.responseHeaders.add("Content-Type", "application/json; charset=utf-8")
+                ex.sendResponseHeaders(400, body.size.toLong())
+                ex.responseBody.use { it.write(body) }
+            }
             server.createContext("/manifest.json") { ex ->
                 val body = """
                     {
@@ -241,6 +263,40 @@ class AppUpdateTest {
                 fail("Expected 404 to throw AppUpdateManifestMissingException")
             } catch (_: AppUpdateManifestMissingException) {
                 // expected
+            }
+
+            try {
+                AppUpdateTransfer.fetchManifest(
+                    client = client,
+                    manifestUrl = "http://127.0.0.1:$port/manifest-supabase-bucket-missing.json",
+                    allowLoopbackHttp = true,
+                )
+                fail("Expected Supabase HTTP 400 NoSuchBucket to throw AppUpdateManifestMissingException")
+            } catch (_: AppUpdateManifestMissingException) {
+                // expected
+            }
+
+            try {
+                AppUpdateTransfer.fetchManifest(
+                    client = client,
+                    manifestUrl = "http://127.0.0.1:$port/manifest-supabase-object-missing.json",
+                    allowLoopbackHttp = true,
+                )
+                fail("Expected Supabase HTTP 400 Object not found to throw AppUpdateManifestMissingException")
+            } catch (_: AppUpdateManifestMissingException) {
+                // expected
+            }
+
+            try {
+                AppUpdateTransfer.fetchManifest(
+                    client = client,
+                    manifestUrl = "http://127.0.0.1:$port/manifest-real-400.json",
+                    allowLoopbackHttp = true,
+                )
+                fail("Expected genuine HTTP 400 to throw IOException")
+            } catch (err: IOException) {
+                assertFalse(err is AppUpdateManifestMissingException)
+                assertTrue(err.message.orEmpty().contains("HTTP 400"))
             }
 
             val manifest = AppUpdateTransfer.fetchManifest(

@@ -10,6 +10,7 @@ import kotlinx.coroutines.sync.withLock
 import okhttp3.Call
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
@@ -75,6 +76,12 @@ internal object AppUpdateTransfer {
         client.newCall(request).execute().use { response ->
             if (response.code == 404) {
                 throw AppUpdateManifestMissingException("暂未发布云端更新清单")
+            }
+            if (response.code == 400) {
+                val errorText = readLimitedBodyText(response.body, maxBytes = 8 * 1024L)
+                if (isSupabaseManifestMissing(response.code, errorText)) {
+                    throw AppUpdateManifestMissingException("暂未发布云端更新清单")
+                }
             }
             if (!response.isSuccessful) {
                 throw IOException("检查更新失败（HTTP ${response.code}）")
@@ -263,6 +270,42 @@ internal object AppUpdateTransfer {
                 throw IOException("下载提前中断（已接收 $copied / $expectedBytes 字节）")
             }
         }
+    }
+
+    internal fun isSupabaseManifestMissing(httpCode: Int, errorBody: String?): Boolean {
+        if (httpCode == 404) return true
+        if (httpCode != 400 || errorBody.isNullOrBlank()) return false
+        val json = runCatching { JSONObject(errorBody) }.getOrNull() ?: return false
+        val embeddedStatus = json.opt("statusCode")?.toString()?.trim()
+        if (embeddedStatus == "404") return true
+        val code = json.optString("code", "").trim()
+        if (code.equals("NoSuchBucket", ignoreCase = true) || code.equals("NoSuchKey", ignoreCase = true)) {
+            return true
+        }
+        val error = json.optString("error", "").trim()
+        val message = json.optString("message", "").trim()
+        return error.equals("Bucket not found", ignoreCase = true) ||
+            error.equals("Object not found", ignoreCase = true) ||
+            error.equals("not_found", ignoreCase = true) ||
+            message.equals("Bucket not found", ignoreCase = true) ||
+            message.equals("Object not found", ignoreCase = true)
+    }
+
+    private fun readLimitedBodyText(body: okhttp3.ResponseBody?, maxBytes: Long): String {
+        if (body == null) return ""
+        val buffer = ByteArrayOutputStream()
+        body.byteStream().use { input ->
+            val chunk = ByteArray(2048)
+            var total = 0L
+            while (total < maxBytes) {
+                val toRead = minOf(chunk.size.toLong(), maxBytes - total).toInt()
+                val count = input.read(chunk, 0, toRead)
+                if (count < 0) break
+                buffer.write(chunk, 0, count)
+                total += count
+            }
+        }
+        return buffer.toString(Charsets.UTF_8.name())
     }
 
     private fun moveAtomically(source: File, target: File) {
