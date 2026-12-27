@@ -160,14 +160,8 @@ internal class PerformanceController(application:Application,val song:SongPackag
     }
 
     private fun loadAudio(engine:NativePiano) {
-        val application=getApplication<Application>()
-        if(song.recording!=null)song.recording.load(application,song,engine,options.speed,localAudioDirectory)
-        else {
-            PianoSamples.load(application,engine)
-            val events=song.nativeEvents()
-            song.events.forEach{event->events[event.id*5+4]=0.0}
-            check(engine.setScore(engine.handle,events)){"音乐资源无法读取"}
-        }
+        val recording=requireNotNull(song.recording){"音乐资源无法读取"}
+        recording.load(getApplication<Application>(),song,engine,options.speed,localAudioDirectory)
     }
 
     /** A failed Oboe stream cannot restart. Recreate it, then wait for an explicit Continue. */
@@ -316,8 +310,7 @@ internal class PerformanceController(application:Application,val song:SongPackag
                 dao.save(row)
             }.await()
             if(cleared || generation!=startGeneration || mutableUi.value.state!=PlayState.STARTING)return@launch
-            if(engine.start(engine.handle,position/1e6,endUs/1e6,options.speed,
-                    0,60.0,3)) {
+            if(engine.start(engine.handle,position/1e6,endUs/1e6,options.speed,60.0,3)) {
                 publish(PlayState.PLAYING,position,countInOverride=3)
             } else if(engine.failed(engine.handle)){recoverAudioOutput()}
             else {focus.abandon();publish(PlayState.PAUSED,position,"音频输出暂时不可用，请稍后重试")}

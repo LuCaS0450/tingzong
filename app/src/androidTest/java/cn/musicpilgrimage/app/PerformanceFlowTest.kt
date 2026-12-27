@@ -22,17 +22,22 @@ import java.util.UUID
 class PerformanceFlowTest {
     @get:Rule val compose=createEmptyComposeRule()
     private val context get()=InstrumentationRegistry.getInstrumentation().targetContext
-    private fun fixture():SongPackage {
-        val events=listOf(MusicEvent(0,1_700_000,250_000,69,100,3),MusicEvent(1,3_000_000,1_400_000,72,100,3),MusicEvent(2,6_000_000,300_000,76,100,3),
-            MusicEvent(3,6_000_000,600_000,48,65,0)).sortedBy{it.onsetUs}.mapIndexed{i,e->e.copy(id=i)}
-        val targets=listOf(Target(0,listOf(0),0,1_700_000,250_000,false),Target(1,listOf(1),1,3_000_000,1_400_000,true),Target(2,listOf(2),2,6_000_000,300_000,false))
-        return SongPackage("greatest-works",999,"操作测试音符（非原曲）","测试","人工测试序列",8_000_000,events,targets,targets,
-            listOf(SongSection("测试大厅",0,2_000_000,"hall",120.0),SongSection("测试画框",2_000_000,5_000_000,"gallery",120.0),SongSection("测试天光",5_000_000,8_000_000,"sky",120.0)),emptyList(),JSONObject())
+    private var audioFixture:TestRecordingFixture?=null
+    private fun ensureFixture():Pair<SongPackage,java.io.File> {
+        val audio=audioFixture ?: createTestRecordingFixture(context.cacheDir,8_000_000L).also{audioFixture=it}
+        val targets=listOf(Target(0,0,1_700_000,250_000,false),Target(1,1,3_000_000,1_400_000,true),Target(2,2,6_000_000,300_000,false))
+        val song=SongPackage("greatest-works",999,"操作测试音符（非原曲）","测试","人工测试序列",8_000_000,targets,targets,
+            listOf(SongSection("测试大厅",0,2_000_000,"hall",120.0),SongSection("测试画框",2_000_000,5_000_000,"gallery",120.0),SongSection("测试天光",5_000_000,8_000_000,"sky",120.0)),emptyList(),JSONObject(),audio.recording)
+        return song to audio.directory
     }
-    private fun create(store:ViewModelStore,owner:String,options:PlayOptions):PerformanceController=ViewModelProvider(store,object:ViewModelProvider.Factory {
-        @Suppress("UNCHECKED_CAST") override fun <T:ViewModel> create(modelClass:Class<T>):T=PerformanceController(context.applicationContext as Application,fixture(),owner,options) as T
-    })[PerformanceController::class.java]
+    private fun create(store:ViewModelStore,owner:String,options:PlayOptions):PerformanceController {
+        val (song,audioDir)=ensureFixture()
+        return ViewModelProvider(store,object:ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST") override fun <T:ViewModel> create(modelClass:Class<T>):T=PerformanceController(context.applicationContext as Application,song,owner,options,audioDir) as T
+        })[PerformanceController::class.java]
+    }
     @Before fun useRealAudioTime(){compose.mainClock.autoAdvance=false}
+    @After fun releaseAudioFixture(){audioFixture?.close();audioFixture=null}
     private fun await(condition:()->Boolean) {
         val deadline=android.os.SystemClock.elapsedRealtime()+15000
         while(!condition() && android.os.SystemClock.elapsedRealtime()<deadline){compose.mainClock.advanceTimeByFrame();Thread.sleep(10)}

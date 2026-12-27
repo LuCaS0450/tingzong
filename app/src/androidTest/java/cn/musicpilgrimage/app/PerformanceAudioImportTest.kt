@@ -23,7 +23,7 @@ class PerformanceAudioImportTest {
         val bytes=ByteArray(128){it.toByte()}
         val digest=MessageDigest.getInstance("SHA-256").digest(bytes).joinToString(""){"%02x".format(it)}
         val recording=RecordedMusic(44100,mapOf(1.0 to "original.pcmz"),true,44100,mapOf("original.pcmz" to RecordingFile(bytes.size.toLong(),digest)))
-        val song=SongPackage("import-test",1,"测试","测试","测试",1_000_000,emptyList(),emptyList(),emptyList(),emptyList(),emptyList(),JSONObject(),recording)
+        val song=SongPackage("import-test",1,"测试","测试","测试",1_000_000,emptyList(),emptyList(),emptyList(),emptyList(),JSONObject(),recording)
         val store=PerformanceAudioStore(context,root)
         try {
             assertNull(store.directory(song))

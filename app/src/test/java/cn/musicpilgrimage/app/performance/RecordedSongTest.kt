@@ -15,14 +15,15 @@ class RecordedSongTest {
                   "standard":[{"onsetUs":1000000,"durationUs":100000,"lane":0,"hold":false},{"onsetUs":1500000,"durationUs":750000,"lane":1,"hold":true}]},
         "sections":[{"name":"测试","startUs":0,"endUs":3000000,"scene":"hall","bpm":80}]
     }""")
-    @Test fun recordingTargetsHaveNoAudioOwnershipAndPreserveIndependentTiming() {
+    @Test fun recordingTargetsPreserveIndependentTiming() {
         val song=SongPackage.from(packageJson())
-        assertTrue(song.events.isEmpty());assertTrue(song.easy.single().eventIds.isEmpty())
         assertEquals(1_500_000L,song.standard[1].onsetUs);assertEquals(750_000L,song.standard[1].durationUs)
         assertEquals(setOf(1.0,.9),song.recording!!.variants.keys)
     }
     @Test fun unverifiedContentAndUnsafeAudioPathsRemainRejected() {
         assertThrows(IllegalArgumentException::class.java){SongPackage.from(packageJson().put("releaseRhythmVerified",false))}
+        val missingRecording=packageJson().apply{remove("recording")}
+        assertThrows(IllegalArgumentException::class.java){SongPackage.from(missingRecording)}
         val unsafe=packageJson();unsafe.getJSONObject("recording").getJSONArray("variants").getJSONObject(0).put("file","../other.pcmz")
         assertThrows(IllegalArgumentException::class.java){SongPackage.from(unsafe)}
         val ownership=packageJson();ownership.getJSONObject("charts").getJSONArray("easy").getJSONObject(0).put("eventIds",org.json.JSONArray())
@@ -77,10 +78,10 @@ class RecordedSongTest {
     @Test
     @Category(LocalAssetCheck::class)
     fun configuredAssetPackagesMatchTheCatalogue() {
-        // APK bundles only piano samples; songs are synced from cloud catalog.
+        // APK bundles no performance audio or songs; all tracks sync from cloud catalog.
         val bundledRoot=java.io.File("src/main/assets/performance")
-        val bundledSongs=bundledRoot.listFiles()?.filter{it.isDirectory&&it.name!="piano"}.orEmpty()
-        assertTrue("Expected zero bundled songs in APK assets, found: ${bundledSongs.map{it.name}}",bundledSongs.isEmpty())
+        val bundledSongs=bundledRoot.listFiles()?.filter{it.isDirectory}.orEmpty()
+        assertTrue("Expected zero bundled performance assets in APK, found: ${bundledSongs.map{it.name}}",bundledSongs.isEmpty())
         assertFalse("Bundled opus.json should be removed",java.io.File(bundledRoot,"opus.json").exists())
 
         val sourceRoot=java.io.File("../content/performance/catalog-source")

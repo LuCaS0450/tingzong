@@ -33,7 +33,7 @@ class RhythmJudgeTest {
         assertEquals(1,judge.combo)
         assertEquals(66666,judge.score())
     }
-    private fun target(id:Int,lane:Int,time:Long,duration:Long=100_000,hold:Boolean=false)=Target(id,listOf(id),lane,time,duration,hold)
+    private fun target(id:Int,lane:Int,time:Long,duration:Long=100_000,hold:Boolean=false)=Target(id,lane,time,duration,hold)
     @Test fun slowerSourceClockKeepsTheSamePhysicalJudgmentWindowsAfterRestore() {
         val targets=listOf(target(0,0,1_000_000),target(1,1,2_000_000),target(2,2,3_000_000))
         val judge=RhythmJudge(targets,speed=.9)
@@ -148,7 +148,7 @@ class RhythmJudgeTest {
         assertEquals(100000,judge.score())
     }
     @Test fun flickTargetDoesNotPenalizeInitialTouchAndResolvesOnSwipe() {
-        val targets=listOf(Target(0,emptyList(),1,1_000_000,160_000,hold=false,flick=true))
+        val targets=listOf(Target(0,1,1_000_000,160_000,hold=false,flick=true))
         val judge=RhythmJudge(targets)
         assertTrue(judge.isFlickPending(1,1_010_000))
         assertNull(judge.down(1,1_010_000))

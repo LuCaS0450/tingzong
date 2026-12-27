@@ -57,7 +57,6 @@ import cn.musicpilgrimage.app.data.ReleaseArtwork
 import cn.musicpilgrimage.app.data.Scene
 import cn.musicpilgrimage.app.performance.Judgment
 import cn.musicpilgrimage.app.performance.LibraryDatabase
-import cn.musicpilgrimage.app.performance.MusicEvent
 import cn.musicpilgrimage.app.performance.PerformanceController
 import cn.musicpilgrimage.app.performance.PerformanceScreen
 import cn.musicpilgrimage.app.performance.PerformanceUi
@@ -420,7 +419,6 @@ class PrototypeMotionUiTest {
             artist = "示例音乐人",
             referenceEdition = "标准版",
             durationUs = 12_000_000L,
-            events = emptyList(),
             easy = emptyList(),
             standard = emptyList(),
             sections = emptyList(),
@@ -830,7 +828,6 @@ class PrototypeMotionUiTest {
             artist = "示例音乐人",
             referenceEdition = "标准版",
             durationUs = 10_000_000L,
-            events = emptyList(),
             easy = emptyList(),
             standard = emptyList(),
             sections = emptyList(),
@@ -987,15 +984,11 @@ class PrototypeMotionUiTest {
     fun performanceScreen_reduceMotionParity_and_staticLiveScore_withRollingSettlement() {
         val ctx = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
         val uid = UUID.randomUUID().toString()
-        val events = listOf(
-            MusicEvent(0, 1_500_000L, 250_000L, 69, 100, 3),
-            MusicEvent(1, 3_000_000L, 900_000L, 72, 100, 3),
-            MusicEvent(2, 5_300_000L, 250_000L, 76, 100, 3),
-        )
+        val audioFixture = createTestRecordingFixture(ctx.cacheDir, 7_500_000L)
         val targets = listOf(
-            Target(0, listOf(0), 0, 1_500_000L, 250_000L, false),
-            Target(1, listOf(1), 1, 3_000_000L, 900_000L, true),
-            Target(2, listOf(2), 2, 5_300_000L, 250_000L, false),
+            Target(0, 0, 1_500_000L, 250_000L, false),
+            Target(1, 1, 3_000_000L, 900_000L, true),
+            Target(2, 2, 5_300_000L, 250_000L, false),
         )
         val fixtureSong = SongPackage(
             id = "parity-song-$uid",
@@ -1004,7 +997,6 @@ class PrototypeMotionUiTest {
             artist = "测试演奏家",
             referenceEdition = "标准版",
             durationUs = 7_500_000L,
-            events = events,
             easy = emptyList(),
             standard = targets,
             sections = listOf(
@@ -1013,6 +1005,7 @@ class PrototypeMotionUiTest {
             ),
             placeIds = emptyList(),
             sources = JSONObject(),
+            recording = audioFixture.recording,
         )
 
         data class RunSummary(val score: Int, val bestCombo: Int, val judgments: List<Judgment>)
@@ -1047,7 +1040,13 @@ class PrototypeMotionUiTest {
                 object : ViewModelProvider.Factory {
                     @Suppress("UNCHECKED_CAST")
                     override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T =
-                        PerformanceController(ctx.applicationContext as Application, fixtureSong, owner, PlayOptions()) as T
+                        PerformanceController(
+                            ctx.applicationContext as Application,
+                            fixtureSong,
+                            owner,
+                            PlayOptions(),
+                            audioFixture.directory,
+                        ) as T
                 },
             )[PerformanceController::class.java]
 
@@ -1138,6 +1137,7 @@ class PrototypeMotionUiTest {
             assertEquals(3, fullMotionRun.bestCombo)
             assertTrue(fullMotionRun.score > 0 && toggledMotionRun.score > 0)
         } finally {
+            audioFixture.close()
             compose.mainClock.autoAdvance = true
         }
     }

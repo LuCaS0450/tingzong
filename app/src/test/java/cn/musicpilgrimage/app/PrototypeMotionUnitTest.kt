@@ -322,17 +322,16 @@ class PrototypeMotionUnitTest {
             artist = "Artist",
             referenceEdition = "Ref",
             durationUs = 10_000_000L,
-            events = emptyList(),
             easy = emptyList(),
             standard = listOf(
                 // Boundary 1 (2_000_000, cue 1_860_000..3_180_000): clean clearance before & after -> eligible
-                Target(id = 0, eventIds = emptyList(), lane = 0, onsetUs = 1_100_000L, durationUs = 0L, hold = false),
-                Target(id = 1, eventIds = emptyList(), lane = 1, onsetUs = 3_900_000L, durationUs = 0L, hold = false),
+                Target(id = 0, lane = 0, onsetUs = 1_100_000L, durationUs = 0L, hold = false),
+                Target(id = 1, lane = 1, onsetUs = 3_900_000L, durationUs = 0L, hold = false),
                 // Boundary 2 (5_500_000): dense run across boundary -> suppressed
-                Target(id = 2, eventIds = emptyList(), lane = 0, onsetUs = 5_000_000L, durationUs = 0L, hold = false),
-                Target(id = 3, eventIds = emptyList(), lane = 1, onsetUs = 5_350_000L, durationUs = 0L, hold = false),
-                Target(id = 4, eventIds = emptyList(), lane = 2, onsetUs = 5_700_000L, durationUs = 0L, hold = false),
-                Target(id = 5, eventIds = emptyList(), lane = 3, onsetUs = 6_050_000L, durationUs = 0L, hold = false),
+                Target(id = 2, lane = 0, onsetUs = 5_000_000L, durationUs = 0L, hold = false),
+                Target(id = 3, lane = 1, onsetUs = 5_350_000L, durationUs = 0L, hold = false),
+                Target(id = 4, lane = 2, onsetUs = 5_700_000L, durationUs = 0L, hold = false),
+                Target(id = 5, lane = 3, onsetUs = 6_050_000L, durationUs = 0L, hold = false),
             ),
             sections = listOf(
                 SongSection("Intro", 0L, 2_000_000L, "scene-1", 92.0),
@@ -363,13 +362,12 @@ class PrototypeMotionUnitTest {
             artist = "Artist",
             referenceEdition = "Ref",
             durationUs = 12_000_000L,
-            events = emptyList(),
             easy = emptyList(),
             standard = listOf(
                 // Boundary 1 (2_500_000, cue 2_360_000..3_680_000): hold starts earlier & extends into checkStart -> suppressed
-                Target(id = 0, eventIds = emptyList(), lane = 0, onsetUs = 1_200_000L, durationUs = 1_000_000L, hold = true),
+                Target(id = 0, lane = 0, onsetUs = 1_200_000L, durationUs = 1_000_000L, hold = true),
                 // Boundary 2 (7_500_000, cue 7_360_000..8_680_000): tap falls inside second half of cue window -> suppressed
-                Target(id = 1, eventIds = emptyList(), lane = 2, onsetUs = 8_200_000L, durationUs = 0L, hold = false),
+                Target(id = 1, lane = 2, onsetUs = 8_200_000L, durationUs = 0L, hold = false),
             ),
             sections = listOf(
                 SongSection("A", 0L, 2_500_000L, "scene-1", 90.0),

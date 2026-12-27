@@ -10,7 +10,7 @@
 | Natural Earth 国家或地区轮廓 | `app/src/main/assets/design/swiss-world/countries.json` | 使用 Natural Earth 1:110m 轮廓，中国香港使用 [1:10m Map Units v5.1.2](https://github.com/nvkelso/natural-earth-vector/blob/v5.1.2/geojson/ne_10m_admin_0_map_units.geojson)。按 [Natural Earth 条款](https://www.naturalearthdata.com/about/terms-of-use/) 属于公有领域。用于世界页层级路径和地点档案的地图示意。 |
 | 听踪启动图标 | `app/src/main/design/launcher/tingzong-pin-note.svg`、`app/src/main/res/drawable-xxxhdpi/launcher_{background,foreground}.png` | 项目自有图标，按用户确认的音符与定位点方案矢量重绘。Android 的前景与背景均由该 SVG 渲染。使用 `resvg-py==0.5.0` 运行 `python app/src/main/design/launcher/render.py` 可重新生成两层。 |
 
-注：原内置 39 MB Salamander Grand Piano 合成采样（`app/src/main/assets/performance/piano/`）已于 2026-11-30 移出 APK（当前 187 首云端演奏曲目均为纯录音室 Opus 音轨，`PianoSamples` 保留轻量内存合成回退用于测试与兜底，原采样保留在 Git 历史中）。
+注：原内置 39 MB Salamander Grand Piano 合成采样（`app/src/main/assets/performance/piano/`）已于 2026-11-30 移出 APK，原 `PianoSamples` 纯钢琴合成备用模式与原生合成器路径已于 2026-12-27 彻底清理（当前云端演奏曲目均为纯录音室 Opus 音轨，历史采样与代码保留在 Git 历史中）。
 
 字体 manifest 位于 `app/src/main/assets/design/fonts/manifest.json`。完整第三方许可证随对应目录保存，本说明不替换原文。
 
